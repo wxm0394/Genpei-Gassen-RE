@@ -54,6 +54,8 @@ typedef struct {
     // V27: Main.exe covert-ops intelligence state (密偵 / かむろ)
     uint8_t scouted[MAX_CASTLES];
     int     kamuro_level;           // 0..3 (かむろ spy network level)
+    // V29: Shrine pilgrimage blessing counter (参拝 / 加護)
+    int     blessing_turns;
 } TurnState;
 
 typedef struct {
@@ -245,6 +247,24 @@ const char *turn_covert_op_ascii(TurnCovertOp op);
 bool        turn_run_covert_op(TurnState *ts, Scenario *sc, int from_castle,
                                int target_castle, int officer_id,
                                TurnCovertOp op, TurnCovertResult *out);
+
+// V29: Main.exe (0x51a71..0x51f90) transport, waka banquet, shrine pilgrimage,
+//      merchant treasure trade & officer appoint/dismiss
+bool turn_transport_supplies(TurnState *ts, Scenario *sc, int from_castle,
+                             int to_castle, int officer_id,
+                             int gold_amt, int rice_amt, int troop_amt,
+                             TurnResult *res);
+bool turn_hold_waka_banquet(TurnState *ts, Scenario *sc, int castle_id,
+                            int officer_id, TurnResult *res);
+bool turn_shrine_pilgrimage(TurnState *ts, Scenario *sc, int castle_id,
+                            int officer_id, TurnResult *res);
+bool turn_merchant_treasure(TurnState *ts, Scenario *sc, int castle_id,
+                            int officer_id, int item_id, bool buy,
+                            TurnResult *res);
+bool turn_appoint_lord(TurnState *ts, Scenario *sc, int castle_id,
+                       int new_lord_id, TurnResult *res);
+bool turn_dismiss_officer(TurnState *ts, Scenario *sc, int castle_id,
+                          int target_officer_id, TurnResult *res);
 
 // Testbench cheats (子任务 14): fill the selected castle's coffers/garrison
 // and clear every officer's monthly action flag.

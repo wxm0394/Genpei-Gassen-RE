@@ -1458,3 +1458,250 @@ bool turn_run_covert_op(TurnState *ts, Scenario *sc, int from_castle,
              o->full_name_sjis, turn_covert_op_name(op), tc->name_sjis);
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// V29: Main.exe (0x51a71..0x51f90) transport, waka banquet, shrine pilgrimage,
+//      merchant treasure trade & officer appoint/dismiss
+// ---------------------------------------------------------------------------
+
+bool turn_transport_supplies(TurnState *ts, Scenario *sc, int from_castle,
+                             int to_castle, int officer_id,
+                             int gold_amt, int rice_amt, int troop_amt,
+                             TurnResult *res) {
+    if (!ts || !sc || !res) return false;
+    memset(res, 0, sizeof(*res));
+    res->cmd = TURN_CMD_MOVE;
+    res->castle_id = from_castle;
+    res->officer_id = -1;
+
+    if (from_castle < 0 || from_castle >= sc->num_castles ||
+        to_castle < 0 || to_castle >= sc->num_castles ||
+        from_castle == to_castle) return false;
+    if (gold_amt < 0 || rice_amt < 0 || troop_amt < 0) return false;
+    if (gold_amt == 0 && rice_amt == 0 && troop_amt == 0) return false;
+
+    ScenarioCastle *src_c = &sc->castles[from_castle];
+    ScenarioCastle *dst_c = &sc->castles[to_castle];
+    if (src_c->faction_id != ts->player_faction ||
+        dst_c->faction_id != ts->player_faction) return false;
+
+    // Verify road/sea adjacency
+    bool adj = false;
+    for (int i = 0; i < src_c->num_conns; i++) {
+        if (src_c->conns[i] == to_castle) { adj = true; break; }
+    }
+    if (!adj) return false;
+
+    int oid = (officer_id >= 0) ? officer_id
+                                : turn_find_idle_officer(sc, ts, from_castle);
+    if (oid < 0 || oid >= sc->num_officers || ts->acted[oid]) return false;
+
+    if (gold_amt > src_c->gold || rice_amt > src_c->rice ||
+        troop_amt > src_c->troops) return false;
+
+    src_c->gold -= gold_amt;
+    src_c->rice -= rice_amt;
+    castle_sub_troops(src_c, troop_amt);
+
+    dst_c->rice += rice_amt;
+    castle_set_gold_bounded(dst_c, dst_c->gold + gold_amt);
+    castle_set_troops(dst_c, dst_c->troops + troop_amt);
+
+    res->d_gold = -gold_amt;
+    res->d_rice = -rice_amt;
+    res->d_troops = -troop_amt;
+    res->officer_id = oid;
+    ts->acted[oid] = 1;
+    res->ok = true;
+    snprintf(res->text, sizeof(res->text), "%s\n\x97\x41\x91\x97 %s->%s",
+             sc->officers[oid].full_name_sjis, src_c->name_sjis, dst_c->name_sjis);
+    return true;
+}
+
+bool turn_hold_waka_banquet(TurnState *ts, Scenario *sc, int castle_id,
+                            int officer_id, TurnResult *res) {
+    if (!ts || !sc || !res) return false;
+    memset(res, 0, sizeof(*res));
+    res->cmd = TURN_CMD_CHARITY;
+    res->castle_id = castle_id;
+    res->officer_id = -1;
+    if (castle_id < 0 || castle_id >= sc->num_castles) return false;
+
+    ScenarioCastle *cs = &sc->castles[castle_id];
+    if (cs->faction_id != ts->player_faction) return false;
+
+    int oid = (officer_id >= 0) ? officer_id
+                                : turn_find_idle_officer(sc, ts, castle_id);
+    if (oid < 0 || oid >= sc->num_officers || ts->acted[oid]) return false;
+    const ScenarioOfficer *o = &sc->officers[oid];
+
+    const int cost = 200;
+    if (cs->gold < cost) return false;
+    cs->gold -= cost;
+    res->d_gold = -cost;
+
+    int elegance = (o->charm + o->intel) / 2;
+    int loy_gain = 4 + elegance / 20;
+    int boosted = 0;
+    for (int i = 0; i < sc->num_officers; i++) {
+        ScenarioOfficer *u = &sc->officers[i];
+        if (!u->is_active || u->faction_id != ts->player_faction ||
+            u->castle_id != castle_id) continue;
+        u->loyalty += loy_gain;
+        if (u->loyalty > 100) u->loyalty = 100;
+        boosted++;
+    }
+
+    // Improve relations with adjacent clans & court prestige
+    for (int i = 0; i < cs->num_conns; i++) {
+        int nc = cs->conns[i];
+        if (nc >= 0 && nc < sc->num_castles) {
+            int nf = sc->castles[nc].faction_id;
+            if (nf != ts->player_faction) {
+                int rel = turn_relation(ts, ts->player_faction, nf) + 4;
+                turn_set_relation(ts, ts->player_faction, nf, rel);
+            }
+        }
+    }
+    ts->prestige += 12 + elegance / 10;
+    ts->court_rank = turn_court_rank_for_prestige(ts->prestige);
+
+    ts->acted[oid] = 1;
+    res->officer_id = oid;
+    res->ok = true;
+    snprintf(res->text, sizeof(res->text), "%s\n\x89\xcc\x89\xef +%d x%d",
+             o->full_name_sjis, loy_gain, boosted);
+    return true;
+}
+
+bool turn_shrine_pilgrimage(TurnState *ts, Scenario *sc, int castle_id,
+                            int officer_id, TurnResult *res) {
+    if (!ts || !sc || !res) return false;
+    memset(res, 0, sizeof(*res));
+    res->cmd = TURN_CMD_COURT;
+    res->castle_id = castle_id;
+    res->officer_id = -1;
+    if (castle_id < 0 || castle_id >= sc->num_castles) return false;
+
+    ScenarioCastle *cs = &sc->castles[castle_id];
+    if (cs->faction_id != ts->player_faction) return false;
+
+    int oid = (officer_id >= 0) ? officer_id
+                                : turn_find_idle_officer(sc, ts, castle_id);
+    if (oid < 0 || oid >= sc->num_officers || ts->acted[oid]) return false;
+
+    const int cost = 150;
+    if (cs->gold < cost) return false;
+    cs->gold -= cost;
+    res->d_gold = -cost;
+
+    int m_before = cs->morale;
+    castle_add_morale_capped_by_def(cs, 6);
+    res->d_morale = cs->morale - m_before;
+
+    ts->blessing_turns += 3;
+    if (ts->blessing_turns > 12) ts->blessing_turns = 12;
+    ts->prestige += 15;
+    ts->court_rank = turn_court_rank_for_prestige(ts->prestige);
+
+    ts->acted[oid] = 1;
+    res->officer_id = oid;
+    res->ok = true;
+    snprintf(res->text, sizeof(res->text), "%s\n\x8e\x51\x94\x71 \x89\xc1\x8c\xec+3",
+             sc->officers[oid].full_name_sjis);
+    return true;
+}
+
+bool turn_merchant_treasure(TurnState *ts, Scenario *sc, int castle_id,
+                            int officer_id, int item_id, bool buy,
+                            TurnResult *res) {
+    if (!ts || !sc || !res || item_id < 0 || item_id >= TREASURE_COUNT) return false;
+    memset(res, 0, sizeof(*res));
+    res->cmd = TURN_CMD_REWARD;
+    res->castle_id = castle_id;
+    res->officer_id = -1;
+    if (castle_id < 0 || castle_id >= sc->num_castles) return false;
+
+    ScenarioCastle *cs = &sc->castles[castle_id];
+    if (cs->faction_id != ts->player_faction) return false;
+
+    int oid = (officer_id >= 0) ? officer_id
+                                : turn_find_idle_officer(sc, ts, castle_id);
+    if (oid < 0 || oid >= sc->num_officers || ts->acted[oid]) return false;
+
+    int price = treasure_price(item_id);
+    if (buy) {
+        if (ts->treasures.owner_faction[item_id] == ts->player_faction) return false;
+        if (cs->gold < price) return false;
+        cs->gold -= price;
+        res->d_gold = -price;
+        ts->treasures.owner_faction[item_id] = ts->player_faction;
+        ts->treasures.owner_officer[item_id] = -1;
+        snprintf(res->text, sizeof(res->text), "%s\n\x8f\xa4\x90\x6c \x92\xbf\x95\xf3 -%dG",
+                 sc->officers[oid].full_name_sjis, price);
+    } else {
+        if (ts->treasures.owner_faction[item_id] != ts->player_faction) return false;
+        if (ts->treasures.owner_officer[item_id] >= 0) return false; // must confiscate first
+        int sell_val = (price * 70) / 100;
+        int before_g = cs->gold;
+        castle_set_gold_bounded(cs, cs->gold + sell_val);
+        res->d_gold = cs->gold - before_g;
+        ts->treasures.owner_faction[item_id] = -1;
+        ts->treasures.owner_officer[item_id] = -1;
+        snprintf(res->text, sizeof(res->text), "%s\n\x8f\xa4\x90\x6c +\x8d\xe0\x89\xdd %dG",
+                 sc->officers[oid].full_name_sjis, res->d_gold);
+    }
+
+    ts->acted[oid] = 1;
+    res->officer_id = oid;
+    res->ok = true;
+    return true;
+}
+
+bool turn_appoint_lord(TurnState *ts, Scenario *sc, int castle_id,
+                       int new_lord_id, TurnResult *res) {
+    if (!ts || !sc || !res) return false;
+    memset(res, 0, sizeof(*res));
+    res->cmd = TURN_CMD_REWARD;
+    res->castle_id = castle_id;
+    res->officer_id = new_lord_id;
+    if (castle_id < 0 || castle_id >= sc->num_castles ||
+        new_lord_id < 0 || new_lord_id >= sc->num_officers) return false;
+
+    ScenarioCastle *cs = &sc->castles[castle_id];
+    ScenarioOfficer *o = &sc->officers[new_lord_id];
+    if (cs->faction_id != ts->player_faction || !o->is_active ||
+        o->faction_id != ts->player_faction || o->castle_id != castle_id) return false;
+
+    cs->lord_officer_id = new_lord_id;
+    o->loyalty += 10;
+    if (o->loyalty > 100) o->loyalty = 100;
+    res->ok = true;
+    snprintf(res->text, sizeof(res->text), "\x94\x43\x96\xbd %s -> %s",
+             o->full_name_sjis, cs->name_sjis);
+    return true;
+}
+
+bool turn_dismiss_officer(TurnState *ts, Scenario *sc, int castle_id,
+                          int target_officer_id, TurnResult *res) {
+    if (!ts || !sc || !res) return false;
+    memset(res, 0, sizeof(*res));
+    res->cmd = TURN_CMD_REWARD;
+    res->castle_id = castle_id;
+    res->officer_id = target_officer_id;
+    if (castle_id < 0 || castle_id >= sc->num_castles ||
+        target_officer_id < 0 || target_officer_id >= sc->num_officers) return false;
+
+    ScenarioCastle *cs = &sc->castles[castle_id];
+    ScenarioOfficer *o = &sc->officers[target_officer_id];
+    if (cs->faction_id != ts->player_faction || !o->is_active ||
+        o->faction_id != ts->player_faction || o->castle_id != castle_id) return false;
+    if (cs->lord_officer_id == target_officer_id) return false; // cannot dismiss castle lord
+
+    o->faction_id = -1;
+    o->castle_id = -1;
+    o->troops = 0;
+    res->ok = true;
+    snprintf(res->text, sizeof(res->text), "\x89\xf0\x8c\xd9 %s", o->full_name_sjis);
+    return true;
+}

@@ -58,4 +58,9 @@ TreasureBonus treasure_officer_bonus(const TreasureState *tr, int officer);
 int treasure_seize(TreasureState *tr, int defeated_faction, int victor_faction,
                    uint32_t seed);
 
+
+// V29: Main.exe (0x5156c, 0x51ba3..0x51bb0) treasure pricing & confiscation (宝物没収)
+int  treasure_price(int item);
+bool treasure_confiscate(TreasureState *tr, Scenario *sc, int item, int faction);
+
 #endif // YPHZ_TREASURE_H

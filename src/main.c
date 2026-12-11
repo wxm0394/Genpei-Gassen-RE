@@ -2947,6 +2947,102 @@ static void v27_selftest_run(void) {
     free(sc);
 }
 
+static void v29_selftest_run(void) {
+    char sn_path[512];
+    snprintf(sn_path, sizeof(sn_path), "%s/Sndata.gp", s_asset_dir);
+
+    Scenario *sc = (Scenario *)calloc(1, sizeof(Scenario));
+    bool sc_ok = (sc && scenario_load(sn_path, 0, sc));
+
+    bool tr_ok = false, wk_ok = false, sh_ok = false, mr_ok = false, hr_ok = false;
+
+    if (sc_ok) {
+        TurnState ts;
+        turn_init(&ts, sc, 0);
+        int c_from = 30; // Kamakura (faction 0)
+        // Pick an adjacent castle and assign to faction 0 for logistics test
+        int c_to = sc->castles[c_from].conns[0];
+        sc->castles[c_to].faction_id = 0;
+        sc->castles[c_from].gold = 5000;
+        sc->castles[c_from].rice = 5000;
+        sc->castles[c_from].troops = 800;
+        int dst_rice_before = sc->castles[c_to].rice;
+        int dst_troops_before = sc->castles[c_to].troops;
+
+        // (a) Logistics transport (輸送)
+        TurnResult r_tr = {0};
+        turn_cheat_reset_actions(&ts);
+        tr_ok = turn_transport_supplies(&ts, sc, c_from, c_to, -1, 300, 500, 150, &r_tr) &&
+                (sc->castles[c_to].rice == dst_rice_before + 500) &&
+                (sc->castles[c_to].troops == dst_troops_before + 150);
+        printf("[V29] transport ok=%d rice+%d troops+%d\n",
+               tr_ok ? 1 : 0, sc->castles[c_to].rice - dst_rice_before,
+               sc->castles[c_to].troops - dst_troops_before);
+
+        // (b) Waka poetry banquet (歌会を開く)
+        int p_before = ts.prestige;
+        TurnResult r_wk = {0};
+        turn_cheat_reset_actions(&ts);
+        wk_ok = turn_hold_waka_banquet(&ts, sc, c_from, -1, &r_wk) &&
+                (ts.prestige > p_before);
+        printf("[V29] waka_banquet ok=%d prestige=%d->%d\n",
+               wk_ok ? 1 : 0, p_before, ts.prestige);
+
+        // (c) Shrine pilgrimage (参拝 / 加護)
+        TurnResult r_sh = {0};
+        turn_cheat_reset_actions(&ts);
+        sh_ok = turn_shrine_pilgrimage(&ts, sc, c_from, -1, &r_sh) &&
+                (ts.blessing_turns == 3);
+        printf("[V29] pilgrimage ok=%d blessing=%d morale+%d\n",
+               sh_ok ? 1 : 0, ts.blessing_turns, r_sh.d_morale);
+
+        // (d) Merchant treasure buy/grant/confiscate/sell (商人 / 珍宝 / 宝物没収)
+        int item = -1;
+        for (int i = 0; i < TREASURE_COUNT; i++) {
+            if (ts.treasures.owner_faction[i] != 0) { item = i; break; }
+        }
+        int oid = turn_find_idle_officer(sc, &ts, c_from);
+        if (oid < 0) { turn_cheat_reset_actions(&ts); oid = turn_find_idle_officer(sc, &ts, c_from); }
+        TurnResult r_buy = {0}, r_sell = {0};
+        turn_cheat_reset_actions(&ts);
+        bool b_ok = (item >= 0) && turn_merchant_treasure(&ts, sc, c_from, oid, item, true, &r_buy);
+        bool g_ok = b_ok && treasure_grant(&ts.treasures, sc, item, oid);
+        bool c_ok = g_ok && treasure_confiscate(&ts.treasures, sc, item, 0);
+        turn_cheat_reset_actions(&ts);
+        bool s_ok = c_ok && turn_merchant_treasure(&ts, sc, c_from, oid, item, false, &r_sell);
+        mr_ok = (b_ok && g_ok && c_ok && s_ok && ts.treasures.owner_faction[item] == -1);
+        printf("[V29] merchant item=%d price=%d buy=%d conf=%d sell+%dG\n",
+               item, treasure_price(item), b_ok ? 1 : 0, c_ok ? 1 : 0, r_sell.d_gold);
+
+        // (e) Personnel appoint lord & dismiss officer (任命 / 解雇)
+        int ids[16];
+        int n_off = turn_list_castle_officers(sc, 0, c_from, ids, 16);
+        int alt = -1;
+        for (int i = 0; i < n_off; i++) {
+            if (ids[i] != sc->castles[c_from].lord_officer_id) { alt = ids[i]; break; }
+        }
+        if (alt >= 0) {
+            int orig_lord = sc->castles[c_from].lord_officer_id;
+            TurnResult r_ap = {0}, r_dm = {0};
+            bool ap_ok = turn_appoint_lord(&ts, sc, c_from, alt, &r_ap) &&
+                         (sc->castles[c_from].lord_officer_id == alt);
+            bool dm_ok = ap_ok && turn_dismiss_officer(&ts, sc, c_from, orig_lord, &r_dm) &&
+                         (sc->officers[orig_lord].faction_id == -1);
+            hr_ok = (ap_ok && dm_ok);
+            printf("[V29] personnel appoint=%d dismiss=%d new_lord=%d\n",
+                   ap_ok ? 1 : 0, dm_ok ? 1 : 0, sc->castles[c_from].lord_officer_id);
+        }
+    }
+
+    if (sc_ok && tr_ok && wk_ok && sh_ok && mr_ok && hr_ok) {
+        printf("[V29-SELFTEST] ALL PASS\n");
+    } else {
+        printf("[V29-SELFTEST] FAIL\n");
+    }
+
+    free(sc);
+}
+
 int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     int max_frames = 0;
@@ -3096,6 +3192,7 @@ int main(int argc, char *argv[]) {
     bool        v25_selftest = false;          // --v25-selftest
     bool        v26_selftest = false;          // --v26-selftest
     bool        v27_selftest = false;          // --v27-selftest
+    bool        v29_selftest = false;          // --v29-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -3391,6 +3488,8 @@ int main(int argc, char *argv[]) {
             v26_selftest = true;
         } else if (strcmp(argv[i], "--v27-selftest") == 0) {
             v27_selftest = true;
+        } else if (strcmp(argv[i], "--v29-selftest") == 0) {
+            v29_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -3464,6 +3563,10 @@ int main(int argc, char *argv[]) {
     }
     if (v27_selftest) {
         v27_selftest_run();
+        return 0;
+    }
+    if (v29_selftest) {
+        v29_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {

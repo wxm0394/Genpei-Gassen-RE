@@ -173,3 +173,26 @@ int treasure_seize(TreasureState *tr, int defeated_faction, int victor_faction,
     tr->owner_officer[item] = -1;
     return item;
 }
+
+// ---------------------------------------------------------------------------
+// V29: Main.exe treasure market valuation & confiscation (宝物没収 @ 0x5156c)
+// ---------------------------------------------------------------------------
+
+int treasure_price(int item) {
+    if (item < 0 || item >= TREASURE_COUNT) return 0;
+    TreasureBonus b = treasure_bonus(item);
+    return 300 + (b.lead + b.war + b.intel + b.politics) * 40;
+}
+
+bool treasure_confiscate(TreasureState *tr, Scenario *sc, int item, int faction) {
+    if (!tr || item < 0 || item >= TREASURE_COUNT) return false;
+    if (tr->owner_faction[item] != faction) return false;
+    int oid = tr->owner_officer[item];
+    if (oid < 0) return false;
+    tr->owner_officer[item] = -1;
+    if (sc && oid < sc->num_officers) {
+        sc->officers[oid].loyalty -= 12;
+        if (sc->officers[oid].loyalty < 0) sc->officers[oid].loyalty = 0;
+    }
+    return true;
+}

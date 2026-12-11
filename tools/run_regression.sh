@@ -336,6 +336,14 @@ check "V27 regional typhoon & plague"   "\[V27\] disasters circuit=6 typhoon_def
 check "V27 covert kamuro/spy/arson/raid" "\[V27\] covert kamuro=1 spy=1 arson_rice-[1-9][0-9]*/def-[1-9][0-9]* raid\+[1-9][0-9]*" --v27-selftest
 check "V27 selftest summary"            "\[V27-SELFTEST\] ALL PASS" --v27-selftest
 
+echo "== sub-task 30 (V29): Main.exe transport, waka, pilgrimage, merchant & personnel =="
+check "V29 logistics transport"         "\[V29\] transport ok=1 rice\+500 troops\+150" --v29-selftest
+check "V29 waka poetry banquet"         "\[V29\] waka_banquet ok=1 prestige=0->[1-9][0-9]*" --v29-selftest
+check "V29 shrine pilgrimage"           "\[V29\] pilgrimage ok=1 blessing=3 morale\+[0-9]+" --v29-selftest
+check "V29 merchant treasure cycle"     "\[V29\] merchant item=[0-9]+ price=[1-9][0-9]* buy=1 conf=1 sell\+[1-9][0-9]*G" --v29-selftest
+check "V29 personnel appoint/dismiss"   "\[V29\] personnel appoint=1 dismiss=1 new_lord=[0-9]+" --v29-selftest
+check "V29 selftest summary"            "\[V29-SELFTEST\] ALL PASS" --v29-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
