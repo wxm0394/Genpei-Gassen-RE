@@ -23,4 +23,7 @@ $(TARGET): bin $(OBJS)
 clean:
 	rm -rf $(OBJS) $(TARGET) bin
 
-.PHONY: all clean bin
+dist:
+	bash tools/package_linux_release.sh
+
+.PHONY: all clean bin dist
