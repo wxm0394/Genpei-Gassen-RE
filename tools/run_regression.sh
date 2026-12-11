@@ -273,6 +273,14 @@ check "V17 6-way action dispatch 0..5" "\[V17\] actions0_5=0,1,2,3,4,5" --v17-se
 check "V17 original AI turn attacks"   "\[V17\] original_turn domestic=[1-9][0-9]* attacks=[1-9][0-9]* captures=[0-9]+ pending=[0-9]+" --v17-selftest
 check "V17 CLI --ai-original attacks"  "\[AI\] date=1180/10 domestic=[1-9][0-9]* attacks=[1-9][0-9]* captures=[0-9]+ pending=[0-9]+" --scenario 0 --castle 30 --ai-step --ai-original --frames 1
 
+echo "== sub-task 20 (V18): Fmdrv.com OPL2 FM audio & Music/Opmusic/Edmusic =="
+check "V18 OPL2 FM synth"           "\[V18\] opl2_synth peak=[1-9][0-9]*" --v18-selftest
+check "V18 load 26 music tracks"    "\[V18\] bank_load ok=1 tracks=26" --v18-selftest
+check "V18 render Music/Op/Ed PCM"  "\[V18\] render_1s music0_peak=[1-9][0-9]* op0_peak=[1-9][0-9]* ed0_peak=[1-9][0-9]*" --v18-selftest
+check "V18 dump-music 26 tracks"    "\[FMDRV\] loaded tracks=26" --dump-music
+check "V18 WAV offline export"      "\[FMDRV\] render_wav track=0 path=.* ok=1 peak=[1-9][0-9]*" --render-wav 0 "$TMP/t0.wav"
+SDL_AUDIODRIVER=dummy check "V18 SDL2 audio playback" "\[FMDRV\] playing track=00 .* audio_open=1" --play-music 0 --map -c 30 --frames 2
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -151,7 +151,9 @@ add_executable(yphz_engine
     src/encoding.c
     src/zh_hans_table.c
     src/hud.c
-    src/movie.c)
+    src/movie.c
+    src/opl2.c
+    src/fmdrv.c)
 
 target_include_directories(yphz_engine PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include")

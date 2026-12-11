@@ -22,6 +22,7 @@
 #include "encoding.h"
 #include "hud.h"
 #include "movie.h"
+#include "fmdrv.h"
 
 static char s_asset_dir[256] = "games/yphz";
 
@@ -2171,6 +2172,79 @@ static void v17_selftest_run(void) {
     free(sc);
 }
 
+
+static void dump_music_run(void) {
+    FmdrvBank bank;
+    if (!fmdrv_bank_load(&bank, s_asset_dir)) {
+        printf("[FMDRV] failed to load music packs from %s\n", s_asset_dir);
+        return;
+    }
+    printf("[FMDRV] loaded tracks=%d (Music.gp + Opmusic.gp + Edmusic.gp)\n",
+           bank.num_tracks);
+    for (int i = 0; i < bank.num_tracks; i++) {
+        const FmdrvTrackInfo *ti = &bank.tracks[i];
+        int active_ch = 0;
+        for (int c = 0; c < FMDRV_NUM_CHANNELS; c++) {
+            if (ti->ch_ptrs[c] >= 14) active_ch++;
+        }
+        printf("[FMDRV] track=%02d src=%s[%d] size=%u ch=%d patches=%d tempo=%u\n",
+               i, ti->source_name, ti->sub_index, ti->data_size,
+               active_ch, ti->num_instruments, ti->initial_tempo);
+    }
+    fmdrv_bank_free(&bank);
+}
+
+static void v18_selftest_run(void) {
+    Opl2Chip opl;
+    opl2_init(&opl, 44100);
+    opl2_write(&opl, 0x01, 0x20);
+    opl2_write(&opl, 0x20, 0x01);
+    opl2_write(&opl, 0x23, 0x01);
+    opl2_write(&opl, 0x40, 0x3F);
+    opl2_write(&opl, 0x43, 0x00);
+    opl2_write(&opl, 0x60, 0xF0);
+    opl2_write(&opl, 0x63, 0xF0);
+    opl2_write(&opl, 0x80, 0x77);
+    opl2_write(&opl, 0x83, 0x77);
+    opl2_write(&opl, 0xC0, 0x00);
+    opl2_write(&opl, 0xA0, 0x98);
+    opl2_write(&opl, 0xB0, 0x31);
+    int16_t buf[2048];
+    opl2_render_i16(&opl, buf, 2048);
+    int opl_peak = 0;
+    for (int i = 0; i < 2048; i++) {
+        int a = buf[i] < 0 ? -buf[i] : buf[i];
+        if (a > opl_peak) opl_peak = a;
+    }
+    printf("[V18] opl2_synth peak=%d\n", opl_peak);
+
+    FmdrvBank bank;
+    bool ok = fmdrv_bank_load(&bank, s_asset_dir);
+    printf("[V18] bank_load ok=%d tracks=%d\n", ok ? 1 : 0, bank.num_tracks);
+    if (!ok) return;
+
+    int peaks[3] = {0, 0, 0};
+    int tids[3] = {0, 22, 24};
+    for (int ti = 0; ti < 3; ti++) {
+        if (tids[ti] >= bank.num_tracks) continue;
+        FmdrvPlayer pl;
+        fmdrv_player_init(&pl, 44100, false);
+        fmdrv_play_track(&pl, &bank, tids[ti], true);
+        int16_t pcm[44100];
+        fmdrv_render_samples(&pl, pcm, 44100);
+        int pk = 0;
+        for (int i = 0; i < 44100; i++) {
+            int a = pcm[i] < 0 ? -pcm[i] : pcm[i];
+            if (a > pk) pk = a;
+        }
+        peaks[ti] = pk;
+        fmdrv_player_shutdown(&pl);
+    }
+    printf("[V18] render_1s music0_peak=%d op0_peak=%d ed0_peak=%d\n",
+           peaks[0], peaks[1], peaks[2]);
+    fmdrv_bank_free(&bank);
+}
+
 int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     int max_frames = 0;
@@ -2310,6 +2384,11 @@ int main(int argc, char *argv[]) {
     bool        v9_selftest = false;           // --v9-selftest
     bool        v10_selftest = false;          // --v10-selftest
     bool        v17_selftest = false;          // --v17-selftest
+    bool        v18_selftest = false;          // --v18-selftest
+    bool        dump_music = false;            // --dump-music
+    int         play_music_track = -1;       // --play-music <0..25>
+    int         render_wav_track = -1;       // --render-wav <0..25> <path>
+    const char *render_wav_path = NULL;
     bool        dump_officers = false;         // --dump-officers
     bool        dump_messages = false;         // --dump-messages
     const char *dump_table = NULL;             // --dump-code-table <koei|gbk|big5|all>
@@ -2580,6 +2659,15 @@ int main(int argc, char *argv[]) {
             v10_selftest = true;
         } else if (strcmp(argv[i], "--v17-selftest") == 0) {
             v17_selftest = true;
+        } else if (strcmp(argv[i], "--v18-selftest") == 0) {
+            v18_selftest = true;
+        } else if (strcmp(argv[i], "--dump-music") == 0) {
+            dump_music = true;
+        } else if (strcmp(argv[i], "--play-music") == 0 && i + 1 < argc) {
+            play_music_track = atoi(argv[++i]);
+        } else if (strcmp(argv[i], "--render-wav") == 0 && i + 2 < argc) {
+            render_wav_track = atoi(argv[++i]);
+            render_wav_path = argv[++i];
         } else if (strcmp(argv[i], "--dump-officers") == 0) {
             dump_officers = true;
             if (max_frames == 0) max_frames = 1;
@@ -2605,6 +2693,28 @@ int main(int argc, char *argv[]) {
     if (v17_selftest) {
         v17_selftest_run();
         return 0;
+    }
+    if (v18_selftest) {
+        v18_selftest_run();
+        return 0;
+    }
+    if (dump_music) {
+        dump_music_run();
+        return 0;
+    }
+    if (render_wav_track >= 0 && render_wav_path) {
+        FmdrvBank bank;
+        if (!fmdrv_bank_load(&bank, s_asset_dir)) {
+            fprintf(stderr, "[FMDRV] failed to load music bank\n");
+            return 1;
+        }
+        int peak = 0;
+        double rms = 0.0;
+        bool ok = fmdrv_render_wav(&bank, render_wav_track, render_wav_path, 5, &peak, &rms);
+        printf("[FMDRV] render_wav track=%d path=%s ok=%d peak=%d rms=%.1f\n",
+               render_wav_track, render_wav_path, ok ? 1 : 0, peak, rms);
+        fmdrv_bank_free(&bank);
+        return ok ? 0 : 1;
     }
 
     // 子任务 12: parse Plugins code tables and announce the text
@@ -2734,6 +2844,25 @@ int main(int argc, char *argv[]) {
                palette_lose ? "lose" : "main", palette_bank);
     } else {
         fprintf(stderr, "[WARN] cannot load %s\n", pld_file);
+    }
+    FmdrvBank g_music_bank;
+    FmdrvPlayer g_fmdrv;
+    bool g_music_loaded = false;
+    memset(&g_music_bank, 0, sizeof(g_music_bank));
+    memset(&g_fmdrv, 0, sizeof(g_fmdrv));
+    if (play_music_track >= 0 || max_frames == 0) {
+        g_music_loaded = fmdrv_bank_load(&g_music_bank, s_asset_dir);
+        fmdrv_player_init(&g_fmdrv, FMDRV_SAMPLE_RATE, true);
+        if (g_music_loaded) {
+            int start_t = (play_music_track >= 0) ? play_music_track : 0;
+            if (fmdrv_play_track(&g_fmdrv, &g_music_bank, start_t, true)) {
+                printf("[FMDRV] playing track=%02d (%s[%d]) audio_open=%d\n",
+                       start_t,
+                       g_music_bank.tracks[start_t].source_name,
+                       g_music_bank.tracks[start_t].sub_index,
+                       g_fmdrv.audio_open ? 1 : 0);
+            }
+        }
     }
     // 子任务 15: Enddat.gp plays against the defeat/loss palette.
     size_t lose_pld_size = 0;
@@ -5005,6 +5134,10 @@ int main(int argc, char *argv[]) {
     message_free(&g_messages);
     encoding_shutdown();
 
+    if (play_music_track >= 0 || max_frames == 0) {
+        fmdrv_player_shutdown(&g_fmdrv);
+        if (g_music_loaded) fmdrv_bank_free(&g_music_bank);
+    }
     hal_video_shutdown();
     printf("[+] Engine cleanly stopped.\n");
     return 0;
