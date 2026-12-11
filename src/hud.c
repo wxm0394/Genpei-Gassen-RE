@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 
 #include "encoding.h"
 #include "event.h"
@@ -128,9 +129,17 @@ const char *hud_button_ascii(int index) {
     return s_button_ascii[index];
 }
 
+static const RawSprite *s_maincmd_sheet = NULL;
+
+void hud_toolbar_set_maincmd(const RawSprite *sheet) {
+    s_maincmd_sheet = sheet;
+}
+
 void hud_toolbar_render(int hover) {
     hal_video_fill_rect(0, HUD_TOOLBAR_Y, PC98_WIDTH, HUD_TOOLBAR_H, 1);
     hal_video_draw_rect(0, HUD_TOOLBAR_Y, PC98_WIDTH, HUD_TOOLBAR_H, 7);
+    bool has_icons = (s_maincmd_sheet && s_maincmd_sheet->pixels &&
+                      s_maincmd_sheet->width >= 96 && s_maincmd_sheet->height >= 64);
     for (int i = 0; i < HUD_TOOLBAR_BUTTONS; i++) {
         int x = i * HUD_TOOLBAR_W;
         if (hover == i) {
@@ -141,8 +150,25 @@ void hud_toolbar_render(int hover) {
             hal_video_draw_rect(x, HUD_TOOLBAR_Y + 2, 1,
                                 HUD_TOOLBAR_H - 4, 6);
         }
-        text_centered(x, HUD_TOOLBAR_W, HUD_TOOLBAR_Y + 3,
-                      hud_button_label(i), (hover == i) ? 0 : 7);
+        if (has_icons) {
+            int sx = (i % 6) * 16;
+            int sy = (i < 6) ? 10 : 38;
+            int dx = x + 3;
+            int dy = HUD_TOOLBAR_Y + 2;
+            for (int py = 0; py < 16; py++) {
+                const uint8_t *row = s_maincmd_sheet->pixels +
+                                     (size_t)(sy + py) * s_maincmd_sheet->width + sx;
+                for (int px = 0; px < 16; px++) {
+                    uint8_t c = row[px];
+                    if (c != 0) hal_video_draw_pixel(dx + px, dy + py, c);
+                }
+            }
+            text_centered(x + 18, HUD_TOOLBAR_W - 20, HUD_TOOLBAR_Y + 3,
+                          hud_button_label(i), (hover == i) ? 0 : 7);
+        } else {
+            text_centered(x, HUD_TOOLBAR_W, HUD_TOOLBAR_Y + 3,
+                          hud_button_label(i), (hover == i) ? 0 : 7);
+        }
     }
 }
 
@@ -700,3 +726,139 @@ void hud_council_render(const HudCouncil *c, const Scenario *sc,
          sj("ESC:閉じる  ENTER:実行"), 6);
 }
 
+
+// ---------------------------------------------------------------------------
+// V20: Kisetsu.gp (seasonal 160x128) & Montage.gp (96x96) HUD presentation
+// ---------------------------------------------------------------------------
+
+bool hud_kisetsu_load(KisetsuBank *kb, const char *path) {
+    if (!kb || !path) return false;
+    memset(kb, 0, sizeof(*kb));
+
+    FILE *fp = fopen(path, "rb");
+    if (!fp) return false;
+    if (fseek(fp, 0, SEEK_END) != 0) { fclose(fp); return false; }
+    long fsize = ftell(fp);
+    if (fsize <= 0) { fclose(fp); return false; }
+    rewind(fp);
+
+    uint8_t *data = (uint8_t *)malloc((size_t)fsize);
+    if (!data) { fclose(fp); return false; }
+    size_t got = fread(data, 1, (size_t)fsize, fp);
+    fclose(fp);
+    if (got != (size_t)fsize) { free(data); return false; }
+
+    size_t off = 0;
+    while (off + 4 <= got && kb->count < HUD_KISETSU_MAX_FRAMES) {
+        size_t consumed = 0;
+        if (!kisetsu_decompress_block(data, got, off,
+                                      &kb->frames[kb->count], &consumed)) {
+            break;
+        }
+        if (consumed == 0) break;
+        off += consumed;
+        kb->count++;
+    }
+    free(data);
+    kb->loaded = (kb->count > 0);
+    return kb->loaded;
+}
+
+void hud_kisetsu_free(KisetsuBank *kb) {
+    if (!kb) return;
+    for (int i = 0; i < kb->count && i < HUD_KISETSU_MAX_FRAMES; i++) {
+        free_decoded_image(&kb->frames[i]);
+    }
+    kb->count = 0;
+    kb->loaded = false;
+}
+
+int hud_kisetsu_block_for_month(int month) {
+    static const int k_map[12] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 10 };
+    if (month < 1 || month > 12) return 0;
+    return k_map[month - 1];
+}
+
+const char *hud_season_label_sjis(int month) {
+    if (month >= 3 && month <= 5)  return sj("春");
+    if (month >= 6 && month <= 8)  return sj("夏");
+    if (month >= 9 && month <= 11) return sj("秋");
+    return sj("冬");
+}
+
+const char *hud_season_ascii(int month) {
+    if (month >= 3 && month <= 5)  return "Spring";
+    if (month >= 6 && month <= 8)  return "Summer";
+    if (month >= 9 && month <= 11) return "Autumn";
+    return "Winter";
+}
+
+void hud_kisetsu_render_panel(const KisetsuBank *kb, int month, bool expanded) {
+    if (!kb || !kb->loaded || kb->count <= 0) return;
+    int blk = hud_kisetsu_block_for_month(month);
+    if (blk < 0 || blk >= kb->count) blk = 0;
+    const ImageDecoded *img = &kb->frames[blk];
+    if (!img->pixels || img->width <= 0 || img->height <= 0) return;
+
+    char tag[48];
+    snprintf(tag, sizeof(tag), "%s %d [K]",
+             hud_season_label_sjis(month), (month >= 1 && month <= 12) ? month : 1);
+
+    if (!expanded) {
+        int px = 550, py = 24, pw = 84, ph = 82;
+        hal_video_fill_rect(px, py, pw, ph, 1);
+        hal_video_draw_rect(px, py, pw, ph, 6);
+        int dw = img->width / 2;
+        int dh = img->height / 2;
+        for (int y = 0; y < dh; y++) {
+            for (int x = 0; x < dw; x++) {
+                uint8_t c = img->pixels[(y * 2) * img->width + (x * 2)];
+                hal_video_draw_pixel(px + 2 + x, py + 2 + y, c);
+            }
+        }
+        text(px + 6, py + 66, tag, 6);
+    } else {
+        int px = 468, py = 24, pw = 164, ph = 148;
+        hal_video_fill_rect(px, py, pw, ph, 1);
+        hal_video_draw_rect(px, py, pw, ph, 6);
+        hal_video_blit_indexed(px + 2, py + 2, img->width, img->height,
+                               img->pixels, img->width);
+        text(px + 8, py + 131, tag, 6);
+    }
+}
+
+bool hud_kisetsu_hit(int mx, int my, bool expanded) {
+    if (!expanded) {
+        return (mx >= 550 && mx < 550 + 84 && my >= 24 && my < 24 + 82);
+    }
+    return (mx >= 468 && mx < 468 + 164 && my >= 24 && my < 24 + 148);
+}
+
+void hud_montage_render_modal(const RawSpriteBank *bank, int tile_idx) {
+    if (!bank || bank->count <= 0) return;
+    if (tile_idx < 0) tile_idx = 0;
+    if (tile_idx >= bank->count) tile_idx = bank->count - 1;
+
+    const int mx = 180, my = 100, mw = 280, mh = 152;
+    hal_video_fill_rect(mx, my, mw, mh, 1);
+    hal_video_draw_rect(mx, my, mw, mh, 6);
+    hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 7);
+
+    char hdr[64];
+    snprintf(hdr, sizeof(hdr), "%s (%d/%d)", sj("人物部品"), tile_idx + 1, bank->count);
+    text(mx + 14, my + 10, hdr, 6);
+
+    const RawSprite *spr = &bank->tiles[tile_idx];
+    if (spr->pixels && spr->width > 0 && spr->height > 0) {
+        hal_video_draw_rect(mx + 13, my + 33, spr->width + 2, spr->height + 2, 7);
+        hal_video_blit_indexed(mx + 14, my + 34, spr->width, spr->height,
+                               spr->pixels, spr->width);
+    }
+
+    char info1[48];
+    snprintf(info1, sizeof(info1), "Montage.gp #%d", tile_idx);
+    text(mx + 124, my + 42, info1, 7);
+    text(mx + 124, my + 64, "96x96 (4-plane)", 7);
+    text(mx + 124, my + 92, sj("[ / ] : 切替"), 6);
+    text(mx + 124, my + 112, sj("V / ESC : 閉じる"), 6);
+}

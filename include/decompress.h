@@ -24,6 +24,9 @@ bool nup4_decompress_block(const uint8_t *data, size_t data_len, size_t offset, 
 // Native Kaodata 0x728 decompressor (from Main.exe:0x728-0x966)
 bool kaodata_decompress_officer(const uint8_t *kaodata, size_t data_len, uint32_t file_offset, ImageDecoded *out_img);
 
+// Single-block 0x728 decompressor for Kisetsu.gp (11 consecutive 160x128 frames, no mask block)
+bool kisetsu_decompress_block(const uint8_t *data, size_t data_len, size_t offset, ImageDecoded *out_img, size_t *out_consumed);
+
 // KOEI LS11 (Message.gp) bitstream decompressor, byte-for-byte compatible with
 // tools/extractor/extract_text.py:decompress_ls11_stream(). MSB-first bit flow:
 // a unary run of 1s (ones) then (ones+1) bits, giving v = ((1<<ones)-1)<<1 + seg2.

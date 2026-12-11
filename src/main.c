@@ -2298,6 +2298,87 @@ static void v19_selftest_run(void) {
     kassen_terrain_free();
 }
 
+static void dump_kisetsu_run(void) {
+    char k_path[512];
+    snprintf(k_path, sizeof(k_path), "%s/Kisetsu.gp", s_asset_dir);
+    KisetsuBank kb;
+    if (!hud_kisetsu_load(&kb, k_path)) {
+        fprintf(stderr, "[WARN] --dump-kisetsu: cannot load %s\n", k_path);
+        return;
+    }
+    printf("[KISETSU] frames=%d\n", kb.count);
+    for (int i = 0; i < kb.count; i++) {
+        const ImageDecoded *f = &kb.frames[i];
+        int nz = 0;
+        for (int p = 0; p < f->width * f->height; p++) {
+            if (f->pixels[p] != 0) nz++;
+        }
+        printf("  frame[%2d]: %dx%d non_zero=%d\n", i, f->width, f->height, nz);
+    }
+    for (int m = 1; m <= 12; m++) {
+        printf("  month %2d (%s) -> frame[%d]\n",
+               m, hud_season_ascii(m), hud_kisetsu_block_for_month(m));
+    }
+    hud_kisetsu_free(&kb);
+}
+
+static void v20_selftest_run(void) {
+    char k_path[512], m_path[512], mo_path[512];
+    snprintf(k_path, sizeof(k_path), "%s/Kisetsu.gp", s_asset_dir);
+    snprintf(m_path, sizeof(m_path), "%s/Maincmd.gp", s_asset_dir);
+    snprintf(mo_path, sizeof(mo_path), "%s/Montage.gp", s_asset_dir);
+
+    KisetsuBank kb;
+    bool k_ok = hud_kisetsu_load(&kb, k_path);
+    int k_cnt = kb.count;
+    bool k_dims = (k_cnt == HUD_KISETSU_MAX_FRAMES);
+    for (int i = 0; i < k_cnt; i++) {
+        if (kb.frames[i].width != 160 || kb.frames[i].height != 128) k_dims = false;
+    }
+    bool k_map_ok = true;
+    for (int m = 1; m <= 12; m++) {
+        int b = hud_kisetsu_block_for_month(m);
+        if (b < 0 || b >= k_cnt) k_map_ok = false;
+    }
+    printf("[V20] kisetsu ok=%d frames=%d dims160x128=%d month_map=%d\n",
+           k_ok ? 1 : 0, k_cnt, k_dims ? 1 : 0, k_map_ok ? 1 : 0);
+
+    RawSprite mc = {0};
+    bool mc_ok = raw_sprite_load_sheet_width(m_path, 96, &mc);
+    int mc_nz = 0;
+    if (mc_ok && mc.pixels) {
+        for (int i = 0; i < (int)mc.width * mc.height; i++) {
+            if (mc.pixels[i] != 0) mc_nz++;
+        }
+    }
+    printf("[V20] maincmd ok=%d size=%dx%d non_zero=%d\n",
+           mc_ok ? 1 : 0, mc.width, mc.height, mc_nz);
+
+    RawSpriteBank mo = {0};
+    bool mo_ok = raw_sprite_load_tile_bank(mo_path, 96, 96, 64, &mo);
+    int mo_nz = 0;
+    if (mo_ok && mo.count > 0 && mo.tiles[0].pixels) {
+        for (int i = 0; i < 96 * 96; i++) {
+            if (mo.tiles[0].pixels[i] != 0) mo_nz++;
+        }
+    }
+    printf("[V20] montage ok=%d tiles=%d tile0=%dx%d non_zero=%d\n",
+           mo_ok ? 1 : 0, mo.count,
+           mo.count > 0 ? mo.tiles[0].width : 0,
+           mo.count > 0 ? mo.tiles[0].height : 0, mo_nz);
+
+    if (k_ok && k_dims && k_map_ok && mc_ok && mc.width == 96 && mc.height == 1275 &&
+        mc_nz > 0 && mo_ok && mo.count == 51 && mo_nz > 0) {
+        printf("[V20-SELFTEST] ALL PASS\n");
+    } else {
+        printf("[V20-SELFTEST] FAIL\n");
+    }
+
+    hud_kisetsu_free(&kb);
+    raw_sprite_free(&mc);
+    raw_sprite_free_bank(&mo);
+}
+
 int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     int max_frames = 0;
@@ -2439,6 +2520,8 @@ int main(int argc, char *argv[]) {
     bool        v17_selftest = false;          // --v17-selftest
     bool        v18_selftest = false;          // --v18-selftest
     bool        v19_selftest = false;          // --v19-selftest
+    bool        v20_selftest = false;          // --v20-selftest
+    bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
     int         render_wav_track = -1;       // --render-wav <0..25> <path>
@@ -2717,6 +2800,10 @@ int main(int argc, char *argv[]) {
             v18_selftest = true;
         } else if (strcmp(argv[i], "--v19-selftest") == 0) {
             v19_selftest = true;
+        } else if (strcmp(argv[i], "--v20-selftest") == 0) {
+            v20_selftest = true;
+        } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
+            dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
             dump_music = true;
         } else if (strcmp(argv[i], "--play-music") == 0 && i + 1 < argc) {
@@ -2756,6 +2843,14 @@ int main(int argc, char *argv[]) {
     }
     if (v19_selftest) {
         v19_selftest_run();
+        return 0;
+    }
+    if (v20_selftest) {
+        v20_selftest_run();
+        return 0;
+    }
+    if (dump_kisetsu) {
+        dump_kisetsu_run();
         return 0;
     }
     if (dump_music) {
@@ -2976,6 +3071,31 @@ int main(int argc, char *argv[]) {
     if (bg_cmd_data) {
         nup4_decompress_block(bg_cmd_data, bg_cmd_sz, 0, &bg_palace, NULL);
         printf("[+] Loaded Maincmd2.gp palace screen (640x400)\n");
+    }
+
+    // V20: Load Kisetsu.gp (11x 160x128), Maincmd.gp (96x1275), Montage.gp (51x 96x96)
+    KisetsuBank g_kisetsu_bank = {0};
+    RawSprite   g_maincmd_sheet = {0};
+    RawSpriteBank g_montage_bank = {0};
+    bool kisetsu_expanded = false;
+    bool show_montage = false;
+    int  montage_idx = 0;
+    {
+        char k_path[512], m_path[512], mo_path[512];
+        snprintf(k_path, sizeof(k_path), "%s/Kisetsu.gp", s_asset_dir);
+        snprintf(m_path, sizeof(m_path), "%s/Maincmd.gp", s_asset_dir);
+        snprintf(mo_path, sizeof(mo_path), "%s/Montage.gp", s_asset_dir);
+        if (hud_kisetsu_load(&g_kisetsu_bank, k_path)) {
+            printf("[+] Loaded Kisetsu.gp (%d seasonal 160x128 frames)\n", g_kisetsu_bank.count);
+        }
+        if (raw_sprite_load_sheet_width(m_path, 96, &g_maincmd_sheet)) {
+            hud_toolbar_set_maincmd(&g_maincmd_sheet);
+            printf("[+] Loaded Maincmd.gp (%dx%d command bitmap)\n",
+                   g_maincmd_sheet.width, g_maincmd_sheet.height);
+        }
+        if (raw_sprite_load_tile_bank(mo_path, 96, 96, 64, &g_montage_bank)) {
+            printf("[+] Loaded Montage.gp (%d tiles 96x96)\n", g_montage_bank.count);
+        }
     }
 
     // 6. Load & Seamlessly Stitch Strategic Japan Map (1696x360)
@@ -3988,6 +4108,8 @@ int main(int argc, char *argv[]) {
             // officer roster -> command menu -> castle card -> quit.
             if (gallery_mode) {
                 gallery_mode = false;
+            } else if (show_montage) {
+                show_montage = false;
             } else if (show_treasure) {
                 show_treasure = false;
             } else if (show_dialog) {
@@ -4014,7 +4136,9 @@ int main(int argc, char *argv[]) {
 
         // Right-click walks back one level, mirroring ESC but never quits.
         if (in.rbutton_pressed && !g_battle_mode && !g_ending_mode && !g_event_mode) {
-            if (show_treasure) {
+            if (show_montage) {
+                show_montage = false;
+            } else if (show_treasure) {
                 show_treasure = false;
             } else if (show_dialog) {
                 show_dialog = false;
@@ -4099,7 +4223,25 @@ int main(int argc, char *argv[]) {
             const bool player_castle =
                 (g_scenario.castles[cur_castle].faction_id == g_turn.player_faction);
 
-            // 子任务 14: persistent HUD toolbar. It sits below every modal, so
+            // V20: K toggles expanded 160x128 Kisetsu.gp seasonal panel; V toggles Montage.gp viewer
+            if (key == 'k' || key == 'K') {
+                kisetsu_expanded = !kisetsu_expanded;
+            } else if (key == 'v' || key == 'V') {
+                if (g_montage_bank.count > 0) show_montage = !show_montage;
+            } else if (show_montage && g_montage_bank.count > 0) {
+                if (key == YPHZ_KEY_LEFT || key == '[') {
+                    montage_idx = (montage_idx - 1 + g_montage_bank.count) % g_montage_bank.count;
+                } else if (key == YPHZ_KEY_RIGHT || key == ']') {
+                    montage_idx = (montage_idx + 1) % g_montage_bank.count;
+                }
+            }
+
+            if (in.lbutton_pressed && in.mouse_inside && !show_dialog &&
+                !show_treasure && !show_officer_list && list_mode == 0 &&
+                !g_council.visible && !show_montage &&
+                hud_kisetsu_hit(in.mouse_x, in.mouse_y, kisetsu_expanded)) {
+                kisetsu_expanded = !kisetsu_expanded;
+            } else             // 子任务 14: persistent HUD toolbar. It sits below every modal, so
             // clicks are accepted only when no dialogue/panel is open.
             if (in.lbutton_pressed && in.mouse_inside && !show_dialog &&
                 !show_treasure && !show_officer_list && list_mode == 0 &&
@@ -4773,7 +4915,10 @@ int main(int argc, char *argv[]) {
                      sel->name_sjis, fac->name_sjis, fac->flag_sjis, lord_name, sel->troops, sel->rice, sel->num_conns);
             hal_video_draw_text_sjis(16, 382, bot_str, 7);
 
-            // 子任务 14: persistent clickable HUD toolbar.
+            // V20: Seasonal Kisetsu.gp HUD panel on strategic map
+            hud_kisetsu_render_panel(&g_kisetsu_bank, g_turn.month, kisetsu_expanded);
+
+            // 子任务 14: persistent clickable HUD toolbar (with Maincmd.gp icons).
             int hud_hover = in.mouse_inside
                                 ? hud_toolbar_hit(in.mouse_x, in.mouse_y) : -1;
             hud_toolbar_render(hud_hover);
@@ -5111,6 +5256,9 @@ int main(int argc, char *argv[]) {
         }
 
         if (g_guide.active && !g_movie.active) {
+            if (show_montage) {
+                hud_montage_render_modal(&g_montage_bank, montage_idx);
+            }
             hud_guide_render(&g_guide, &cur_kao, &g_scenario, &g_turn,
                              cur_castle);
         }
@@ -5183,6 +5331,9 @@ int main(int argc, char *argv[]) {
     movie_free(&g_movie);
     if (bg_hik.pixels) free_decoded_image(&bg_hik);
     if (bg_palace.pixels) free_decoded_image(&bg_palace);
+    hud_kisetsu_free(&g_kisetsu_bank);
+    raw_sprite_free(&g_maincmd_sheet);
+    raw_sprite_free_bank(&g_montage_bank);
     if (japan_map_pixels) free(japan_map_pixels);
     if (pld_data) free(pld_data);
     if (lose_pld_data) free(lose_pld_data);

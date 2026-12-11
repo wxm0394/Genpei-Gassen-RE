@@ -83,6 +83,12 @@ bool raw_sprite_load_tile_bank(const char *path, uint16_t tile_w, uint16_t tile_
 /* Decode a whole raw sheet (the solved 24 px stride). */
 bool raw_sprite_load_sheet(const char *path, RawSprite *out);
 
+/* Decode a whole raw sheet at an explicit pixel width (stride = 4 * ceil(width/8)). */
+bool raw_sprite_load_sheet_width(const char *path, uint16_t width, RawSprite *out);
+
+/* Release a single RawSprite pixel buffer. */
+void raw_sprite_free(RawSprite *spr);
+
 /* Release every pixel buffer owned by a bank. */
 void raw_sprite_free_bank(RawSpriteBank *bank);
 

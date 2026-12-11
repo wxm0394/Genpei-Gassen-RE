@@ -287,6 +287,12 @@ check "V19 battle sector terrain"      "\[V19\] sector30_29 pos=[0-9]+,[0-9]+ ti
 check "V19 terrain siege outcome"      "\[V19\] battle_30_29 finished=1 victory=1" --v19-selftest
 check "V19 attack with terrain UI"     "end to=29 victory=1 .*new_faction=0" --attack 30,29 --battle-plan charge,charge,charge,charge,charge,charge --frames 12
 
+echo "== sub-task 22 (V20): Kisetsu.gp / Maincmd.gp / Montage.gp seasonal & map HUD =="
+check "V20 Kisetsu 11x 160x128 decode"  "\[V20\] kisetsu ok=1 frames=11 dims160x128=1 month_map=1" --v20-selftest
+check "V20 Maincmd 96x1275 raw decode"  "\[V20\] maincmd ok=1 size=96x1275 non_zero=[1-9][0-9]*" --v20-selftest
+check "V20 Montage 51x 96x96 bank"      "\[V20\] montage ok=1 tiles=51 tile0=96x96 non_zero=[1-9][0-9]*" --v20-selftest
+check "V20 GUI map loads V20 bitmaps"   "\[\+\] Loaded Kisetsu\.gp \(11 seasonal 160x128 frames\)" --map -c 30 --frames 2
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

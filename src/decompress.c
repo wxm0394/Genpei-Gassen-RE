@@ -300,6 +300,27 @@ bool kaodata_decompress_officer(const uint8_t *kaodata, size_t data_len, uint32_
     return true;
 }
 
+bool kisetsu_decompress_block(const uint8_t *data, size_t data_len, size_t offset,
+                              ImageDecoded *out_img, size_t *out_consumed) {
+    if (!data || offset + 4 > data_len || !out_img) return false;
+
+    int w = 0, h = 0;
+    KaoUnit *units = NULL;
+    size_t end_off = decompress_kao_single_block(data, data_len, offset, &w, &h, &units);
+    if (!end_off || !units) return false;
+
+    uint8_t *pixels = kao_units_to_pixels(units, w, h);
+    free(units);
+    if (!pixels) return false;
+
+    out_img->width = w;
+    out_img->height = h;
+    out_img->pixels = pixels;
+    out_img->mask = NULL;
+    if (out_consumed) *out_consumed = end_off - offset;
+    return true;
+}
+
 // ---------------------------------------------------------------------------
 // KOEI LS11 decompressor (Message.gp dialogue streams)
 //

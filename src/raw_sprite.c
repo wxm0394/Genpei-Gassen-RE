@@ -122,9 +122,9 @@ bool raw_sprite_load_tile_bank(const char *path, uint16_t tile_w, uint16_t tile_
     return n > 0;
 }
 
-bool raw_sprite_load_sheet(const char *path, RawSprite *out)
+bool raw_sprite_load_sheet_width(const char *path, uint16_t width, RawSprite *out)
 {
-    if (!path || !out)
+    if (!path || !out || width == 0)
         return false;
 
     FILE *fp = fopen(path, "rb");
@@ -153,11 +153,27 @@ bool raw_sprite_load_sheet(const char *path, RawSprite *out)
         return false;
     }
 
-    const uint16_t rows = (uint16_t)(size / RAW_SPRITE_ROW_BYTES);
+    const size_t row_bytes = (size_t)((width + 7) / 8) * 4;
+    const uint16_t rows = (uint16_t)(size / row_bytes);
     const bool ok = raw_sprite_decode_4plane(data, (size_t)size,
-                                              RAW_SPRITE_WIDTH, rows, out);
+                                             width, rows, out);
     free(data);
     return ok;
+}
+
+bool raw_sprite_load_sheet(const char *path, RawSprite *out)
+{
+    return raw_sprite_load_sheet_width(path, RAW_SPRITE_WIDTH, out);
+}
+
+void raw_sprite_free(RawSprite *spr)
+{
+    if (!spr)
+        return;
+    free(spr->pixels);
+    spr->pixels = NULL;
+    spr->width = 0;
+    spr->height = 0;
 }
 
 void raw_sprite_free_bank(RawSpriteBank *bank)

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 #include "decompress.h"
+#include "raw_sprite.h"
 #include "scenario.h"
 #include "turn.h"
 
@@ -139,5 +140,29 @@ void hud_council_render(const HudCouncil *c, const Scenario *sc,
                         const TurnState *ts, int castle_id,
                         const ImageDecoded *palace,
                         const ImageDecoded *portrait);
+
+
+// ---------------------------------------------------------------------------
+// V20: Kisetsu.gp (seasonal 160x128), Maincmd.gp (command icons), Montage.gp
+// ---------------------------------------------------------------------------
+
+#define HUD_KISETSU_MAX_FRAMES 11
+
+typedef struct {
+    ImageDecoded frames[HUD_KISETSU_MAX_FRAMES];
+    int          count;
+    bool         loaded;
+} KisetsuBank;
+
+bool        hud_kisetsu_load(KisetsuBank *kb, const char *path);
+void        hud_kisetsu_free(KisetsuBank *kb);
+int         hud_kisetsu_block_for_month(int month);
+const char *hud_season_label_sjis(int month);
+const char *hud_season_ascii(int month);
+void        hud_kisetsu_render_panel(const KisetsuBank *kb, int month, bool expanded);
+bool        hud_kisetsu_hit(int mx, int my, bool expanded);
+
+void        hud_toolbar_set_maincmd(const RawSprite *sheet);
+void        hud_montage_render_modal(const RawSpriteBank *bank, int tile_idx);
 
 #endif // YPHZ_HUD_H
