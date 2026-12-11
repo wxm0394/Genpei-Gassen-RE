@@ -194,4 +194,35 @@ int kassen_original_side_average_troops(const KassenOriginalUnit *units,
 int kassen_original_side_reserve_hp(const KassenOriginalUnit *units,
                                     int count);
 
+// ---------------------------------------------------------------------------
+// V19: Hchikei.gp 100x100 tactical terrain grid + 60-byte formation table.
+// ---------------------------------------------------------------------------
+#define KASSEN_TERRAIN_W          100
+#define KASSEN_TERRAIN_H          100
+#define KASSEN_TERRAIN_FORM_BYTES 60
+#define KASSEN_TERRAIN_FORM_SLOTS 12
+#define KASSEN_SECTOR_W           20
+#define KASSEN_SECTOR_H           16
+
+typedef struct {
+    uint8_t a;
+    uint8_t b;
+    uint8_t c;
+} KassenFormationSlot;
+
+bool     kassen_terrain_load(const char *path);
+void     kassen_terrain_free(void);
+bool     kassen_terrain_loaded(void);
+uint8_t  kassen_terrain_at(int x, int y);
+int      kassen_terrain_defense_bonus(uint8_t tile_id); // percent: 0..25
+const char *kassen_terrain_name(uint8_t tile_id);       // SJIS label
+int      kassen_terrain_formation_count(void);
+bool     kassen_terrain_formation_slot(int idx, KassenFormationSlot *out);
+void     kassen_terrain_sector(int from_castle, int to_castle,
+                               int *out_x0, int *out_y0);
+void     kassen_get_battle_terrain(const KassenState *ks,
+                                   int *out_x, int *out_y,
+                                   uint8_t *out_tile, int *out_bonus);
+void     kassen_terrain_draw_minimap(int x, int y, const KassenState *ks);
+
 #endif // YPHZ_KASSEN_H

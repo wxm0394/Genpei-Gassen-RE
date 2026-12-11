@@ -939,6 +939,13 @@ static bool battle_enter(Scenario *sc, int from, int to, int officer,
             kassen_units_load("Hunitpat.gp");
         }
     }
+    if (!kassen_terrain_loaded()) {
+        char chikei_path[512];
+        snprintf(chikei_path, sizeof(chikei_path), "%s/Hchikei.gp", s_asset_dir);
+        if (!kassen_terrain_load(chikei_path)) {
+            kassen_terrain_load("Hchikei.gp");
+        }
+    }
 
     if (defense) {
         kassen_begin_defense(&g_kassen, sc, from, to, officer);
@@ -1024,6 +1031,7 @@ static void battle_leave(Scenario *sc) {
     free_decoded_image(&s_battle_kao[0]);
     free_decoded_image(&s_battle_kao[1]);
     kassen_units_free();
+    kassen_terrain_free();
 }
 
 // One frame of battle input. Returns true when the caller should stop
@@ -1122,6 +1130,17 @@ static void render_battle(const Scenario *sc) {
     // side scales with the current troop count.
     kassen_units_draw(g_kassen.att_troops, g_kassen.def_troops,
                       g_kassen.attacker_officer, g_kassen.defender_officer);
+    if (kassen_terrain_loaded()) {
+        int tx = 0, ty = 0, tbonus = 0;
+        uint8_t ttile = 0;
+        kassen_get_battle_terrain(&g_kassen, &tx, &ty, &ttile, &tbonus);
+        kassen_terrain_draw_minimap(290, 210, &g_kassen);
+        char tinfo[64];
+        snprintf(tinfo, sizeof(tinfo), "%s +%d%%",
+                 kassen_terrain_name(ttile), tbonus);
+        hal_video_fill_rect(288, 262, 88, 16, 1);
+        hal_video_draw_text_sjis(290, 263, tinfo, 6);
+    }
 
     // Troop / morale / defense readouts.
     char line[96];
@@ -2245,6 +2264,40 @@ static void v18_selftest_run(void) {
     fmdrv_bank_free(&bank);
 }
 
+
+static void v19_selftest_run(void) {
+    char chikei_path[512];
+    snprintf(chikei_path, sizeof(chikei_path), "%s/Hchikei.gp", s_asset_dir);
+    bool ok = kassen_terrain_load(chikei_path);
+    int fcnt = kassen_terrain_formation_count();
+    KassenFormationSlot sl0 = {0, 0, 0};
+    kassen_terrain_formation_slot(0, &sl0);
+    printf("[V19] chikei_load ok=%d form_slots=%d slot0=%u,%u,%u\n",
+           ok ? 1 : 0, fcnt, sl0.a, sl0.b, sl0.c);
+
+    char sn_path[512];
+    snprintf(sn_path, sizeof(sn_path), "%s/Sndata.gp", s_asset_dir);
+    Scenario *sc = (Scenario *)calloc(1, sizeof(Scenario));
+    if (sc && scenario_load(sn_path, 0, sc)) {
+        KassenState ks;
+        kassen_begin(&ks, sc, 30, 29, sc->castles[30].lord_officer_id);
+        int x = 0, y = 0, bonus = 0;
+        uint8_t tile = 0;
+        kassen_get_battle_terrain(&ks, &x, &y, &tile, &bonus);
+        printf("[V19] sector30_29 pos=%d,%d tile=%u bonus=%d%%\n",
+               x, y, tile, bonus);
+
+        for (int i = 0; i < 6 && !ks.finished; i++) {
+            kassen_command(&ks, sc, KASSEN_CMD_CHARGE);
+        }
+        printf("[V19] battle_30_29 finished=%d victory=%d turns=%d att=%d def=%d\n",
+               ks.finished ? 1 : 0, ks.victory ? 1 : 0, ks.turn,
+               ks.att_troops, ks.def_troops);
+    }
+    free(sc);
+    kassen_terrain_free();
+}
+
 int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     int max_frames = 0;
@@ -2385,6 +2438,7 @@ int main(int argc, char *argv[]) {
     bool        v10_selftest = false;          // --v10-selftest
     bool        v17_selftest = false;          // --v17-selftest
     bool        v18_selftest = false;          // --v18-selftest
+    bool        v19_selftest = false;          // --v19-selftest
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
     int         render_wav_track = -1;       // --render-wav <0..25> <path>
@@ -2661,6 +2715,8 @@ int main(int argc, char *argv[]) {
             v17_selftest = true;
         } else if (strcmp(argv[i], "--v18-selftest") == 0) {
             v18_selftest = true;
+        } else if (strcmp(argv[i], "--v19-selftest") == 0) {
+            v19_selftest = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
             dump_music = true;
         } else if (strcmp(argv[i], "--play-music") == 0 && i + 1 < argc) {
@@ -2696,6 +2752,10 @@ int main(int argc, char *argv[]) {
     }
     if (v18_selftest) {
         v18_selftest_run();
+        return 0;
+    }
+    if (v19_selftest) {
+        v19_selftest_run();
         return 0;
     }
     if (dump_music) {

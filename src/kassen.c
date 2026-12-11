@@ -309,6 +309,15 @@ bool kassen_command(KassenState *ks, Scenario *sc, KassenCommand cmd) {
             return true;
     }
 
+    if (kassen_terrain_loaded() && cmd != KASSEN_CMD_DUEL) {
+        int bonus = 0;
+        kassen_get_battle_terrain(ks, NULL, NULL, NULL, &bonus);
+        if (bonus > 0) {
+            def_loss = (def_loss * (100 - bonus / 2)) / 100;
+            att_loss = (att_loss * (100 + bonus / 3)) / 100;
+        }
+    }
+
     clamp_troops(&att_loss);
     clamp_troops(&def_loss);
     if (att_loss > ks->att_troops) att_loss = ks->att_troops;
@@ -784,4 +793,161 @@ int kassen_original_side_reserve_hp(const KassenOriginalUnit *units,
         total += units[i].hp;
     }
     return total;
+}
+
+// ---------------------------------------------------------------------------
+// V19: Hchikei.gp 100x100 tactical terrain grid + 60-byte formation table
+// ---------------------------------------------------------------------------
+
+static bool    s_terrain_ok = false;
+static uint8_t s_terrain_grid[KASSEN_TERRAIN_H][KASSEN_TERRAIN_W];
+static uint8_t s_terrain_form[KASSEN_TERRAIN_FORM_BYTES];
+
+bool kassen_terrain_load(const char *path) {
+    if (!path) return false;
+    FILE *f = fopen(path, "rb");
+    if (!f) return false;
+    uint8_t buf[KASSEN_TERRAIN_W * KASSEN_TERRAIN_H + KASSEN_TERRAIN_FORM_BYTES];
+    size_t n = fread(buf, 1, sizeof(buf), f);
+    fclose(f);
+    if (n < KASSEN_TERRAIN_W * KASSEN_TERRAIN_H) return false;
+
+    memcpy(s_terrain_grid, buf, KASSEN_TERRAIN_W * KASSEN_TERRAIN_H);
+    memset(s_terrain_form, 0, sizeof(s_terrain_form));
+    size_t rem = n - (KASSEN_TERRAIN_W * KASSEN_TERRAIN_H);
+    if (rem > KASSEN_TERRAIN_FORM_BYTES) rem = KASSEN_TERRAIN_FORM_BYTES;
+    if (rem > 0) memcpy(s_terrain_form, buf + KASSEN_TERRAIN_W * KASSEN_TERRAIN_H, rem);
+    s_terrain_ok = true;
+    return true;
+}
+
+void kassen_terrain_free(void) {
+    s_terrain_ok = false;
+}
+
+bool kassen_terrain_loaded(void) {
+    return s_terrain_ok;
+}
+
+uint8_t kassen_terrain_at(int x, int y) {
+    if (!s_terrain_ok) return 0;
+    if (x < 0) x = 0;
+    if (x >= KASSEN_TERRAIN_W) x = KASSEN_TERRAIN_W - 1;
+    if (y < 0) y = 0;
+    if (y >= KASSEN_TERRAIN_H) y = KASSEN_TERRAIN_H - 1;
+    return s_terrain_grid[y][x];
+}
+
+int kassen_terrain_defense_bonus(uint8_t tile_id) {
+    switch (tile_id) {
+        case 0:  return 0;   // Plain
+        case 1:  return 8;   // Hill / Slope
+        case 2:  return 15;  // Forest
+        case 3:  return 22;  // Mountain
+        case 4:  return 12;  // River / Water crossing
+        default: return 25;  // Castle / Fortress / Pass (5..12)
+    }
+}
+
+const char *kassen_terrain_name(uint8_t tile_id) {
+    switch (tile_id) {
+        case 0:  return "\x95\xbd\x92\x6e"; // 平地
+        case 1:  return "\x8b\x75\x97\xeb"; // 丘陵
+        case 2:  return "\x90\x58\x97\xd1"; // 森林
+        case 3:  return "\x8e\x52\x92\x6e"; // 山地
+        case 4:  return "\x90\x85\x92\x6e"; // 水地
+        default: return "\x8f\xe9\x8a\xd6"; // 城塞
+    }
+}
+
+int kassen_terrain_formation_count(void) {
+    if (!s_terrain_ok) return 0;
+    int cnt = 0;
+    for (int i = 0; i < KASSEN_TERRAIN_FORM_SLOTS; i++) {
+        const uint8_t *p = s_terrain_form + i * 3;
+        if (p[0] != 0 || p[1] != 0 || p[2] != 0) cnt++;
+    }
+    return cnt;
+}
+
+bool kassen_terrain_formation_slot(int idx, KassenFormationSlot *out) {
+    if (!s_terrain_ok || !out || idx < 0 || idx >= KASSEN_TERRAIN_FORM_SLOTS) return false;
+    const uint8_t *p = s_terrain_form + idx * 3;
+    out->a = p[0];
+    out->b = p[1];
+    out->c = p[2];
+    return true;
+}
+
+void kassen_terrain_sector(int from_castle, int to_castle,
+                           int *out_x0, int *out_y0) {
+    int cx = ((to_castle * 17 + from_castle * 7) % (KASSEN_TERRAIN_W - KASSEN_SECTOR_W));
+    int cy = ((to_castle * 13 + from_castle * 11) % (KASSEN_TERRAIN_H - KASSEN_SECTOR_H));
+    if (cx < 0) cx = 0;
+    if (cy < 0) cy = 0;
+    if (out_x0) *out_x0 = cx;
+    if (out_y0) *out_y0 = cy;
+}
+
+void kassen_get_battle_terrain(const KassenState *ks,
+                               int *out_x, int *out_y,
+                               uint8_t *out_tile, int *out_bonus) {
+    if (!ks) return;
+    int x0 = 0, y0 = 0;
+    kassen_terrain_sector(ks->from_castle, ks->to_castle, &x0, &y0);
+    int adv = ks->turn * 2;
+    if (adv > KASSEN_SECTOR_W - 2) adv = KASSEN_SECTOR_W - 2;
+    int x = x0 + 1 + adv;
+    int y = y0 + (KASSEN_SECTOR_H / 2);
+    uint8_t tile = kassen_terrain_at(x, y);
+    if (out_x) *out_x = x;
+    if (out_y) *out_y = y;
+    if (out_tile) *out_tile = tile;
+    if (out_bonus) *out_bonus = kassen_terrain_defense_bonus(tile);
+}
+
+void kassen_terrain_draw_minimap(int x, int y, const KassenState *ks) {
+    if (!s_terrain_ok || !ks) return;
+    const int scale = 3;
+    const int w = KASSEN_SECTOR_W * scale; // 60 px
+    const int h = KASSEN_SECTOR_H * scale; // 48 px
+
+    hal_video_fill_rect(x - 2, y - 2, w + 4, h + 4, 1);
+    hal_video_draw_rect(x - 2, y - 2, w + 4, h + 4, 6);
+
+    int x0 = 0, y0 = 0;
+    kassen_terrain_sector(ks->from_castle, ks->to_castle, &x0, &y0);
+
+    for (int gy = 0; gy < KASSEN_SECTOR_H; gy++) {
+        for (int gx = 0; gx < KASSEN_SECTOR_W; gx++) {
+            uint8_t t = kassen_terrain_at(x0 + gx, y0 + gy);
+            uint8_t col = 2;
+            if (t == 0) col = 2;
+            else if (t == 1) col = 6;
+            else if (t == 2) col = 2;
+            else if (t == 3) col = 5;
+            else if (t == 4) col = 3;
+            else col = 7;
+            hal_video_fill_rect(x + gx * scale, y + gy * scale, scale, scale, col);
+        }
+    }
+
+    int fcnt = kassen_terrain_formation_count();
+    for (int i = 0; i < fcnt; i++) {
+        KassenFormationSlot sl;
+        if (kassen_terrain_formation_slot(i, &sl)) {
+            int fx = sl.a % KASSEN_SECTOR_W;
+            int fy = sl.b % KASSEN_SECTOR_H;
+            hal_video_fill_rect(x + fx * scale + 1, y + fy * scale + 1, 1, 1, 4);
+        }
+    }
+
+    int bx = 0, by = 0;
+    kassen_get_battle_terrain(ks, &bx, &by, NULL, NULL);
+    int rx = bx - x0;
+    int ry = by - y0;
+    if (rx >= 0 && rx < KASSEN_SECTOR_W && ry >= 0 && ry < KASSEN_SECTOR_H) {
+        hal_video_draw_rect(x + rx * scale - 1, y + ry * scale - 1,
+                            scale + 2, scale + 2, 4);
+    }
 }

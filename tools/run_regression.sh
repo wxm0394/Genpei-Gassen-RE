@@ -281,6 +281,12 @@ check "V18 dump-music 26 tracks"    "\[FMDRV\] loaded tracks=26" --dump-music
 check "V18 WAV offline export"      "\[FMDRV\] render_wav track=0 path=.* ok=1 peak=[1-9][0-9]*" --render-wav 0 "$TMP/t0.wav"
 SDL_AUDIODRIVER=dummy check "V18 SDL2 audio playback" "\[FMDRV\] playing track=00 .* audio_open=1" --play-music 0 --map -c 30 --frames 2
 
+echo "== sub-task 21 (V19): Hchikei.gp 100x100 tactical terrain in kassen =="
+check "V19 Hchikei 100x100 + 60B form" "\[V19\] chikei_load ok=1 form_slots=12 slot0=3,0,2" --v19-selftest
+check "V19 battle sector terrain"      "\[V19\] sector30_29 pos=[0-9]+,[0-9]+ tile=[0-9]+ bonus=[0-9]+%" --v19-selftest
+check "V19 terrain siege outcome"      "\[V19\] battle_30_29 finished=1 victory=1" --v19-selftest
+check "V19 attack with terrain UI"     "end to=29 victory=1 .*new_faction=0" --attack 30,29 --battle-plan charge,charge,charge,charge,charge,charge --frames 12
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
