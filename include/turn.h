@@ -161,6 +161,29 @@ int                 turn_court_rank_for_prestige(int prestige);
 int turn_diplomacy_eval(int politics, int charm, int gift_gold, int cur_rel);
 int turn_court_eval(int politics, int gift_gold, int cur_prestige, int *out_rank);
 
+// V26: Main.exe (0x51a55..0x51d45) 4-branch domestic dev, rice market & training
+typedef enum {
+    TURN_DEV_FARM = 0,   // 開墾 (Main.exe @ 0x51d08)
+    TURN_DEV_COMMERCE,   // 商業奨励 (0x51d15)
+    TURN_DEV_SECURITY,   // 治安活動 (0x51d1e)
+    TURN_DEV_GOLDMINE,   // 金山開発 (0x51d27)
+    TURN_DEV_KIND_COUNT
+} TurnDevelopKind;
+
+const char *turn_develop_kind_name(TurnDevelopKind kind);
+const char *turn_develop_kind_ascii(TurnDevelopKind kind);
+bool turn_run_develop_kind(TurnState *ts, Scenario *sc, int castle_id,
+                           int officer_id, TurnDevelopKind kind, TurnResult *res);
+
+// Rice market (米売 / 米買, Main.exe @ 0x51a55..0x51a5a): gold per 100 koku.
+int  turn_rice_market_rate(int month);
+bool turn_rice_trade(TurnState *ts, Scenario *sc, int castle_id, int officer_id,
+                     bool buy_rice, int rice_amount, TurnResult *res);
+
+// Troop training (雑兵訓練 / 流鏑馬, Main.exe @ 0x51a99..0x51ab2): training 0..100.
+bool turn_train_troops(TurnState *ts, Scenario *sc, int castle_id, int officer_id,
+                       bool yabusame, TurnResult *res);
+
 // Testbench cheats (子任务 14): fill the selected castle's coffers/garrison
 // and clear every officer's monthly action flag.
 void turn_cheat_max(TurnState *ts, Scenario *sc, int castle_id);

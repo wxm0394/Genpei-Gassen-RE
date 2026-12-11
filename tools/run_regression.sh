@@ -323,6 +323,13 @@ check "V25 4-branch duel & Hikuchi"      "\[V25\] duel_branches slices=0,9,18,27
 check "V25 multi-stage siege defense"    "\[V25\] siege_stages OUTER-WALL->CASTLE-GATE->INNER-KEEP transitions=2 rally_morale=[0-9]+->[0-9]+" --v25-selftest
 check "V25 selftest summary"             "\[V25-SELFTEST\] ALL PASS" --v25-selftest
 
+echo "== sub-task 28 (V26): Main.exe 4-way domestic, rice market, training & POW =="
+check "V26 4-way domestic dev"         "\[V26\] dom_4way ok=1 farm_rice\+[1-9][0-9]* sec_def\+[1-9][0-9]* mine_net\+[1-9][0-9]*" --v26-selftest
+check "V26 rice market rate & trade"   "\[V26\] rice_market rate_4=120 rate_9=80 buy\+200 sell\+[1-9][0-9]*G" --v26-selftest
+check "V26 troop training & yabusame"  "\[V26\] train yabusame=1 training=50->[1-9][0-9]* morale\+[0-9]+" --v26-selftest
+check "V26 post-battle POW actions"    "\[V26\] pow recruit=1 release=1 execute=1 prestige=100->95 active=0" --v26-selftest
+check "V26 selftest summary"           "\[V26-SELFTEST\] ALL PASS" --v26-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

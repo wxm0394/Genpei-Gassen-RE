@@ -247,9 +247,14 @@ bool kassen_command(KassenState *ks, Scenario *sc, KassenCommand cmd) {
     int d_lead = d ? d->lead : 40;
     int d_war = d ? d->war : 40;
 
-    int att_power = a_lead + a_war + ks->att_morale / 8 + ks->att_troops / 100;
-    int def_power = d_lead + d_war + ks->defense / 12 + ks->def_morale / 8 +
-                    ks->def_troops / 100;
+    int a_train = (ks->from_castle >= 0 && ks->from_castle < sc->num_castles)
+                      ? sc->castles[ks->from_castle].training : 50;
+    int d_train = (ks->to_castle >= 0 && ks->to_castle < sc->num_castles)
+                      ? sc->castles[ks->to_castle].training : 50;
+    int att_power = (a_lead + a_war + ks->att_morale / 8 + ks->att_troops / 100) *
+                    (100 + a_train / 5) / 100;
+    int def_power = (d_lead + d_war + ks->defense / 12 + ks->def_morale / 8 +
+                    ks->def_troops / 100) * (100 + d_train / 5) / 100;
 
     uint32_t r = kassen_rand(ks);
     int att_loss = 0;
@@ -1590,4 +1595,66 @@ int kassen_siege_stage_eval(KassenState *ks) {
         }
     }
     return ks->siege_stage;
+}
+
+// ---------------------------------------------------------------------------
+// V26: Main.exe (0x519fe..0x51b49) prisoner disposition (捕虜)
+// ---------------------------------------------------------------------------
+
+const char *kassen_pow_action_name(KassenPrisonerAction action) {
+    switch (action) {
+        case KASSEN_POW_RECRUIT: return "\x93\x6f\x97\x70\x82\xb7\x82\xe9"; // 登用する
+        case KASSEN_POW_RELEASE: return "\x8e\xdf\x95\xfa\x82\xb7\x82\xe9"; // 釈放する
+        case KASSEN_POW_EXECUTE: return "\x8e\xf1\x82\xf0\x90\xd8\x82\xe9"; // 首を切る
+        default:                 return "\x8e\xdf\x95\xfa\x82\xb7\x82\xe9";
+    }
+}
+
+const char *kassen_pow_action_ascii(KassenPrisonerAction action) {
+    switch (action) {
+        case KASSEN_POW_RECRUIT: return "RECRUIT";
+        case KASSEN_POW_RELEASE: return "RELEASE";
+        case KASSEN_POW_EXECUTE: return "EXECUTE";
+        default:                 return "RELEASE";
+    }
+}
+
+bool kassen_resolve_prisoner(Scenario *sc, int victor_faction, int victor_castle,
+                             int prisoner_officer_id, KassenPrisonerAction action,
+                             int *prestige_inout) {
+    if (!sc || prisoner_officer_id < 0 || prisoner_officer_id >= sc->num_officers) {
+        return false;
+    }
+    if (victor_castle < 0 || victor_castle >= sc->num_castles) return false;
+    ScenarioOfficer *pow = &sc->officers[prisoner_officer_id];
+
+    switch (action) {
+        case KASSEN_POW_RECRUIT:
+            if (pow->loyalty >= 92) return false;
+            pow->is_active = true;
+            pow->faction_id = victor_faction;
+            pow->castle_id = victor_castle;
+            pow->loyalty = 60;
+            pow->troops = 0;
+            return true;
+
+        case KASSEN_POW_RELEASE:
+            pow->is_active = true;
+            pow->troops = 0;
+            if (prestige_inout) *prestige_inout += 10;
+            return true;
+
+        case KASSEN_POW_EXECUTE:
+            pow->is_active = false;
+            pow->castle_id = -1;
+            pow->troops = 0;
+            if (prestige_inout) {
+                *prestige_inout -= 15;
+                if (*prestige_inout < 0) *prestige_inout = 0;
+            }
+            return true;
+
+        default:
+            return false;
+    }
 }

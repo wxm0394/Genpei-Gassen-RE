@@ -345,4 +345,21 @@ const char *kassen_siege_stage_name(int stage);
 const char *kassen_siege_stage_ascii(int stage);
 int         kassen_siege_stage_eval(KassenState *ks);
 
+
+// ---------------------------------------------------------------------------
+// V26: Main.exe (0x519fe..0x51b49) prisoner disposition (捕虜)
+// ---------------------------------------------------------------------------
+typedef enum {
+    KASSEN_POW_RECRUIT = 0, // 登用する
+    KASSEN_POW_RELEASE,     // 釈放する
+    KASSEN_POW_EXECUTE,     // 首を切る
+    KASSEN_POW_ACTION_COUNT
+} KassenPrisonerAction;
+
+const char *kassen_pow_action_name(KassenPrisonerAction action);
+const char *kassen_pow_action_ascii(KassenPrisonerAction action);
+bool kassen_resolve_prisoner(Scenario *sc, int victor_faction, int victor_castle,
+                             int prisoner_officer_id, KassenPrisonerAction action,
+                             int *prestige_inout);
+
 #endif // YPHZ_KASSEN_H

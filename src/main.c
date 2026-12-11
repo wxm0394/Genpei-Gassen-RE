@@ -2796,6 +2796,82 @@ static void v25_selftest_run(void) {
     free(sc);
 }
 
+static void v26_selftest_run(void) {
+    char sn_path[512];
+    snprintf(sn_path, sizeof(sn_path), "%s/Sndata.gp", s_asset_dir);
+
+    Scenario *sc = (Scenario *)calloc(1, sizeof(Scenario));
+    bool sc_ok = (sc && scenario_load(sn_path, 0, sc));
+
+    bool dev_ok = false, mkt_ok = false, trn_ok = false, pow_ok = false;
+
+    if (sc_ok) {
+        TurnState ts;
+        turn_init(&ts, sc, 0);
+        int cid = 30; // Kamakura (faction 0)
+        sc->castles[cid].gold = 5000;
+        sc->castles[cid].rice = 4000;
+        sc->castles[cid].training = 50;
+
+        // (a) 4-branch Main.exe domestic development
+        TurnResult r1 = {0}, r2 = {0}, r3 = {0}, r4 = {0};
+        turn_cheat_reset_actions(&ts);
+        bool d1 = turn_run_develop_kind(&ts, sc, cid, -1, TURN_DEV_FARM, &r1);
+        turn_cheat_reset_actions(&ts);
+        bool d2 = turn_run_develop_kind(&ts, sc, cid, -1, TURN_DEV_COMMERCE, &r2);
+        turn_cheat_reset_actions(&ts);
+        bool d3 = turn_run_develop_kind(&ts, sc, cid, -1, TURN_DEV_SECURITY, &r3);
+        turn_cheat_reset_actions(&ts);
+        bool d4 = turn_run_develop_kind(&ts, sc, cid, -1, TURN_DEV_GOLDMINE, &r4);
+        dev_ok = (d1 && d2 && d3 && d4 && r1.d_rice > 0 && r3.d_defense > 0 && r4.d_gold > 0);
+        printf("[V26] dom_4way ok=1 farm_rice+%d sec_def+%d mine_net+%d\n",
+               r1.d_rice, r3.d_defense, r4.d_gold);
+
+        // (b) Rice market buy/sell
+        int rate_spr = turn_rice_market_rate(4);
+        int rate_aut = turn_rice_market_rate(9);
+        TurnResult rb = {0}, rs = {0};
+        turn_cheat_reset_actions(&ts);
+        bool b_ok = turn_rice_trade(&ts, sc, cid, -1, true, 200, &rb);
+        turn_cheat_reset_actions(&ts);
+        bool s_ok = turn_rice_trade(&ts, sc, cid, -1, false, 200, &rs);
+        mkt_ok = (rate_spr > rate_aut && b_ok && s_ok && rb.d_rice == 200 && rs.d_gold > 0);
+        printf("[V26] rice_market rate_4=%d rate_9=%d buy+%d sell+%dG\n",
+               rate_spr, rate_aut, rb.d_rice, rs.d_gold);
+
+        // (c) Troop training (雑兵訓練 / 流鏑馬)
+        int tr_before = sc->castles[cid].training;
+        TurnResult rt = {0};
+        turn_cheat_reset_actions(&ts);
+        bool t_ok = turn_train_troops(&ts, sc, cid, -1, true, &rt);
+        int tr_after = sc->castles[cid].training;
+        trn_ok = (t_ok && tr_after > tr_before && tr_after <= 100);
+        printf("[V26] train yabusame=1 training=%d->%d morale+%d\n",
+               tr_before, tr_after, rt.d_morale);
+
+        // (d) Post-battle prisoner disposition (捕虜: 登用する / 釈放する / 首を切る)
+        int prestige = 100;
+        int pow_id = sc->castles[29].lord_officer_id;
+        if (pow_id < 0 || pow_id >= sc->num_officers) pow_id = 1;
+        sc->officers[pow_id].loyalty = 70;
+        bool p_rec = kassen_resolve_prisoner(sc, 0, cid, pow_id, KASSEN_POW_RECRUIT, &prestige);
+        bool p_rel = kassen_resolve_prisoner(sc, 0, cid, pow_id, KASSEN_POW_RELEASE, &prestige);
+        bool p_exe = kassen_resolve_prisoner(sc, 0, cid, pow_id, KASSEN_POW_EXECUTE, &prestige);
+        pow_ok = (p_rec && p_rel && p_exe && prestige == 95 && !sc->officers[pow_id].is_active);
+        printf("[V26] pow recruit=%d release=%d execute=%d prestige=100->%d active=%d\n",
+               p_rec ? 1 : 0, p_rel ? 1 : 0, p_exe ? 1 : 0,
+               prestige, sc->officers[pow_id].is_active ? 1 : 0);
+    }
+
+    if (sc_ok && dev_ok && mkt_ok && trn_ok && pow_ok) {
+        printf("[V26-SELFTEST] ALL PASS\n");
+    } else {
+        printf("[V26-SELFTEST] FAIL\n");
+    }
+
+    free(sc);
+}
+
 int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     int max_frames = 0;
@@ -2943,6 +3019,7 @@ int main(int argc, char *argv[]) {
     bool        v23_selftest = false;          // --v23-selftest
     bool        v24_selftest = false;          // --v24-selftest
     bool        v25_selftest = false;          // --v25-selftest
+    bool        v26_selftest = false;          // --v26-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -3234,6 +3311,8 @@ int main(int argc, char *argv[]) {
             v24_selftest = true;
         } else if (strcmp(argv[i], "--v25-selftest") == 0) {
             v25_selftest = true;
+        } else if (strcmp(argv[i], "--v26-selftest") == 0) {
+            v26_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -3299,6 +3378,10 @@ int main(int argc, char *argv[]) {
     }
     if (v25_selftest) {
         v25_selftest_run();
+        return 0;
+    }
+    if (v26_selftest) {
+        v26_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {

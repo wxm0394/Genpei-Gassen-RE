@@ -1018,3 +1018,196 @@ int turn_court_eval(int politics, int gift_gold, int cur_prestige, int *out_rank
     if (out_rank) *out_rank = turn_court_rank_for_prestige(next_prestige);
     return next_prestige;
 }
+
+// ---------------------------------------------------------------------------
+// V26: Main.exe (0x51a55..0x51d45) 4-branch domestic dev, rice market & training
+// ---------------------------------------------------------------------------
+
+const char *turn_develop_kind_name(TurnDevelopKind kind) {
+    switch (kind) {
+        case TURN_DEV_FARM:     return "\x8a\x4a\x8d\xa4";     // 開墾
+        case TURN_DEV_COMMERCE: return "\x8f\xa4\x8b\xc6\x8f\xa7\x97\xe3"; // 商業奨励
+        case TURN_DEV_SECURITY: return "\x8e\xa1\x88\xc0\x8a\x88\x93\xae"; // 治安活動
+        case TURN_DEV_GOLDMINE: return "\x8b\xe0\x8e\x52\x8a\x4a\x94\xad"; // 金山開発
+        default:                return "\x8a\x4a\x8d\xa4";
+    }
+}
+
+const char *turn_develop_kind_ascii(TurnDevelopKind kind) {
+    switch (kind) {
+        case TURN_DEV_FARM:     return "FARM";
+        case TURN_DEV_COMMERCE: return "COMMERCE";
+        case TURN_DEV_SECURITY: return "SECURITY";
+        case TURN_DEV_GOLDMINE: return "GOLDMINE";
+        default:                return "FARM";
+    }
+}
+
+bool turn_run_develop_kind(TurnState *ts, Scenario *sc, int castle_id,
+                           int officer_id, TurnDevelopKind kind, TurnResult *res) {
+    if (!ts || !sc || !res) return false;
+    memset(res, 0, sizeof(*res));
+    res->cmd = TURN_CMD_DEVELOP;
+    res->castle_id = castle_id;
+    res->officer_id = -1;
+    if (castle_id < 0 || castle_id >= sc->num_castles) return false;
+
+    ScenarioCastle *cs = &sc->castles[castle_id];
+    if (cs->faction_id != ts->player_faction) return false;
+
+    int oid = (officer_id >= 0) ? officer_id
+                                : turn_find_idle_officer(sc, ts, castle_id);
+    if (oid < 0 || oid >= sc->num_officers) return false;
+    if (ts->acted[oid]) return false;
+    const ScenarioOfficer *o = &sc->officers[oid];
+    if (!o->is_active || o->castle_id != castle_id ||
+        o->faction_id != ts->player_faction) return false;
+
+    int cost = turn_develop_cost(cs);
+    if (kind == TURN_DEV_GOLDMINE) cost += 100;
+    if (cs->gold < cost) return false;
+
+    cs->gold -= cost;
+    res->d_gold = -cost;
+
+    switch (kind) {
+        case TURN_DEV_FARM: {
+            int rice_gain = 120 + o->politics * 3 + o->intel;
+            cs->rice += rice_gain;
+            res->d_rice = rice_gain;
+            break;
+        }
+        case TURN_DEV_COMMERCE: {
+            int rice_gain = 60 + o->politics * 2;
+            int gold_ret = 80 + o->politics * 2;
+            cs->rice += rice_gain;
+            castle_set_gold_bounded(cs, cs->gold + gold_ret);
+            res->d_rice = rice_gain;
+            res->d_gold += gold_ret;
+            break;
+        }
+        case TURN_DEV_SECURITY: {
+            int def_gain = 14 + o->lead / 5;
+            int m_gain = 6 + o->charm / 20;
+            cs->defense += def_gain;
+            if (cs->defense > 1000) cs->defense = 1000;
+            castle_add_morale_capped_by_def(cs, m_gain);
+            res->d_defense = def_gain;
+            res->d_morale = m_gain;
+            break;
+        }
+        case TURN_DEV_GOLDMINE: {
+            int gold_yield = 260 + o->intel * 3 + o->politics * 2;
+            castle_set_gold_bounded(cs, cs->gold + gold_yield);
+            res->d_gold += gold_yield;
+            break;
+        }
+        default:
+            return false;
+    }
+
+    snprintf(res->text, sizeof(res->text), "%s\n%s " SJIS_DONE,
+             o->full_name_sjis, turn_develop_kind_name(kind));
+    ts->acted[oid] = 1;
+    res->officer_id = oid;
+    res->ok = true;
+    return true;
+}
+
+int turn_rice_market_rate(int month) {
+    int m = ((month - 1) % 12 + 12) % 12 + 1;
+    // Spring/early summer scarcity raises price; autumn harvest lowers price.
+    static const int rates[12] = {
+        105, 110, 115, 120, 115, 105, 95, 90, 80, 85, 95, 100
+    };
+    return rates[m - 1];
+}
+
+bool turn_rice_trade(TurnState *ts, Scenario *sc, int castle_id, int officer_id,
+                     bool buy_rice, int rice_amount, TurnResult *res) {
+    if (!ts || !sc || !res || rice_amount <= 0) return false;
+    memset(res, 0, sizeof(*res));
+    res->cmd = TURN_CMD_DEVELOP;
+    res->castle_id = castle_id;
+    res->officer_id = -1;
+    if (castle_id < 0 || castle_id >= sc->num_castles) return false;
+
+    ScenarioCastle *cs = &sc->castles[castle_id];
+    if (cs->faction_id != ts->player_faction) return false;
+
+    int oid = (officer_id >= 0) ? officer_id
+                                : turn_find_idle_officer(sc, ts, castle_id);
+    if (oid < 0 || oid >= sc->num_officers || ts->acted[oid]) return false;
+
+    int rate = turn_rice_market_rate(ts->month); // gold per 100 rice
+    int gold_val = (rice_amount * rate + 50) / 100;
+    if (gold_val < 1) gold_val = 1;
+
+    if (buy_rice) {
+        if (cs->gold < gold_val) return false;
+        cs->gold -= gold_val;
+        cs->rice += rice_amount;
+        res->d_gold = -gold_val;
+        res->d_rice = rice_amount;
+        snprintf(res->text, sizeof(res->text), "%s\n\x95\xc4\x94\x83 +%d (-%dG)",
+                 sc->officers[oid].full_name_sjis, rice_amount, gold_val);
+    } else {
+        if (cs->rice < rice_amount) return false;
+        cs->rice -= rice_amount;
+        int before_g = cs->gold;
+        castle_set_gold_bounded(cs, cs->gold + gold_val);
+        res->d_rice = -rice_amount;
+        res->d_gold = cs->gold - before_g;
+        snprintf(res->text, sizeof(res->text), "%s\n\x95\xc4\x94\x84 -%d (+%dG)",
+                 sc->officers[oid].full_name_sjis, rice_amount, res->d_gold);
+    }
+
+    ts->acted[oid] = 1;
+    res->officer_id = oid;
+    res->ok = true;
+    return true;
+}
+
+bool turn_train_troops(TurnState *ts, Scenario *sc, int castle_id, int officer_id,
+                       bool yabusame, TurnResult *res) {
+    if (!ts || !sc || !res) return false;
+    memset(res, 0, sizeof(*res));
+    res->cmd = TURN_CMD_DEVELOP;
+    res->castle_id = castle_id;
+    res->officer_id = -1;
+    if (castle_id < 0 || castle_id >= sc->num_castles) return false;
+
+    ScenarioCastle *cs = &sc->castles[castle_id];
+    if (cs->faction_id != ts->player_faction) return false;
+
+    int oid = (officer_id >= 0) ? officer_id
+                                : turn_find_idle_officer(sc, ts, castle_id);
+    if (oid < 0 || oid >= sc->num_officers || ts->acted[oid]) return false;
+    const ScenarioOfficer *o = &sc->officers[oid];
+
+    int cost = yabusame ? 220 : 120;
+    if (cs->gold < cost) return false;
+
+    cs->gold -= cost;
+    res->d_gold = -cost;
+
+    int train_gain = (yabusame ? 10 : 8) + o->lead / 15;
+    int next_train = cs->training + train_gain;
+    if (next_train > 100) next_train = 100;
+    cs->training = next_train;
+
+    if (yabusame) {
+        int m_before = cs->morale;
+        castle_add_morale_capped_by_def(cs, 4);
+        res->d_morale = cs->morale - m_before;
+    }
+
+    snprintf(res->text, sizeof(res->text), "%s\n%s  \x8c\x50\x97\xfb %d",
+             o->full_name_sjis,
+             yabusame ? "\x97\xac\x93\x4c\x94\x6e" : "\x8e\x47\x95\xba\x8c\x50\x97\xfb",
+             cs->training);
+    ts->acted[oid] = 1;
+    res->officer_id = oid;
+    res->ok = true;
+    return true;
+}
