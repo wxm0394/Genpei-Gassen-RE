@@ -365,4 +365,17 @@ bool kassen_resolve_prisoner(Scenario *sc, int victor_faction, int victor_castle
                              int prisoner_officer_id, KassenPrisonerAction action,
                              int *prestige_inout);
 
+
+// V33: Exact Main.exe 38CD P-Code battle formulas (seg 2078)
+// 2078:686E (扇動): ((stat_a + stat_b) >> 2) + (stat_c / 6), +15% if special
+int kassen_agitate_prob_pcode(int stat_a, int stat_b, int stat_c, bool special_bonus);
+// 2078:6FE6 (战场征募/落武者): factor 14(Minamoto)/5(Taira)/8(Other), cap 20000
+int kassen_field_recruit_pcode(int faction_id, int unit_troops, int officer_stat,
+                               uint32_t *rng, int *d_morale);
+// 2078:728A (合战兵粮枯竭/逃兵): ((100-stat)*5 + r%100) [/3 if non-Taira], x5 primary / x2 secondary
+int kassen_supply_desertion_pcode(int faction_id, int officer_stat,
+                                  int *primary_troops, int *secondary_troops,
+                                  uint32_t *rng);
+
 #endif // YPHZ_KASSEN_H
+

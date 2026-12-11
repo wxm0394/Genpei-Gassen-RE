@@ -1264,9 +1264,10 @@ bool kassen_grid_use_skill(KassenGridState *gs, KassenState *ks,
             if (target->morale < 0) target->morale = 0;
             break;
         }
-        case KASSEN_SKILL_AGITATE: { // 扇動
-            int drop = 12 + intel / 10;
-            int loss = 10 + intel / 8;
+        case KASSEN_SKILL_AGITATE: { // 扇動 (V33: Main.exe 2078:686E probability)
+            int prob = kassen_agitate_prob_pcode(intel, u->morale, intel, u->morale >= 70);
+            int drop = 10 + prob / 8;
+            int loss = 8 + prob / 6;
             if (loss > target->troops) loss = target->troops;
             target->troops -= loss;
             target->morale -= drop;
@@ -1695,4 +1696,74 @@ bool kassen_resolve_prisoner(Scenario *sc, int victor_faction, int victor_castle
         default:
             return false;
     }
+}
+
+// ---------------------------------------------------------------------------
+// V33: Exact Main.exe 38CD P-Code Battle Formulas (seg 2078)
+// ---------------------------------------------------------------------------
+
+static uint32_t kassen_pcode_lcg(uint32_t *rng) {
+    if (!rng) return 0;
+    *rng = (*rng * 1103515245u + 12345u);
+    return (*rng >> 16) & 0x7FFFu;
+}
+
+int kassen_agitate_prob_pcode(int stat_a, int stat_b, int stat_c, bool special_bonus) {
+    // 2078:6888..689B: ((stat_a + stat_b) >> 2) + (stat_c / 6), +15% if special
+    int prob = ((stat_a + stat_b) >> 2) + (stat_c / 6);
+    if (special_bonus) {
+        prob += (prob * 15) / 100;
+    }
+    if (prob < 0) prob = 0;
+    if (prob > 100) prob = 100;
+    return prob;
+}
+
+int kassen_field_recruit_pcode(int faction_id, int unit_troops, int officer_stat,
+                               uint32_t *rng, int *d_morale) {
+    // 2078:6FEC..7060: Minamoto=14, Taira=5, Other=8; cap 20000
+    int factor = 8;
+    if (faction_id == 0 || faction_id == 2 || faction_id == 4) factor = 14;
+    else if (faction_id == 1) factor = 5;
+
+    int room = 20000 - unit_troops;
+    if (room < 0) room = 0;
+    int raw = officer_stat * factor + (int)(kassen_pcode_lcg(rng) % 200u);
+    int gain = (raw < room) ? raw : room;
+    if (d_morale) {
+        *d_morale = (officer_stat / 20) + (int)(kassen_pcode_lcg(rng) % 4u);
+    }
+    return gain;
+}
+
+int kassen_supply_desertion_pcode(int faction_id, int officer_stat,
+                                  int *primary_troops, int *secondary_troops,
+                                  uint32_t *rng) {
+    // 2078:7293..72E6: loss_base = (100 - stat)*5 + rand(100); non-Taira /= 3
+    int stat_clamped = officer_stat;
+    if (stat_clamped < 0) stat_clamped = 0;
+    if (stat_clamped > 100) stat_clamped = 100;
+    int loss_base = (100 - stat_clamped) * 5 + (int)(kassen_pcode_lcg(rng) % 100u);
+    if (faction_id != 1) {
+        loss_base /= 3;
+    }
+    int total_lost = 0;
+    int pri_loss = loss_base * 5;
+    if (primary_troops) {
+        if (*primary_troops >= pri_loss) {
+            *primary_troops -= pri_loss;
+            return pri_loss;
+        }
+        total_lost += *primary_troops;
+        int rem_base = loss_base - (*primary_troops / 10);
+        if (rem_base < 0) rem_base = 0;
+        *primary_troops = 0;
+        if (secondary_troops) {
+            int sec_loss = rem_base * 2;
+            if (sec_loss > *secondary_troops) sec_loss = *secondary_troops;
+            *secondary_troops -= sec_loss;
+            total_lost += sec_loss;
+        }
+    }
+    return total_lost;
 }

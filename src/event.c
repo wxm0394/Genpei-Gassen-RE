@@ -145,3 +145,131 @@ bool event_apply_effect(int event_index, Scenario *sc, int player_faction,
     if (out) *out = res;
     return true;
 }
+
+
+// ---------------------------------------------------------------------------
+// V33: Exact Main.exe 38CD P-Code 9-bit Historical Event Triggers
+//      (decompiled from 18A6:4478..18A6:4E49 via tools/vm38cd_disasm.py)
+// ---------------------------------------------------------------------------
+
+static bool evt_date_in_range(int y, int m, int y1, int m1, int y2, int m2) {
+    int cur = y * 12 + m;
+    return cur >= (y1 * 12 + m1) && cur <= (y2 * 12 + m2);
+}
+
+static uint32_t evt_lcg(uint32_t *rng) {
+    if (!rng) return 0;
+    *rng = (*rng * 1103515245u + 12345u);
+    return (*rng >> 16) & 0x7FFFu;
+}
+
+uint16_t event_check_strategic_pcode(const Scenario *sc, int scenario_idx,
+                                     int year, int month, int rel_genpei,
+                                     uint16_t *fired_mask) {
+    if (!sc || !fired_mask) return 0;
+    uint16_t mask = *fired_mask;
+
+    // Bit 0x0001 (18A6:4478): Scenario 0, 1180/11..1181/06, #78 Hidehira & #0 Yoritomo alive
+    if (!(mask & EVT_BIT_KISEGAWA) && scenario_idx == 0 &&
+        evt_date_in_range(year, month, 1180, 11, 1181, 6) &&
+        sc->num_officers > 78 &&
+        sc->officers[78].is_active && sc->officers[0].is_active) {
+        *fired_mask |= EVT_BIT_KISEGAWA;
+        return EVT_BIT_KISEGAWA;
+    }
+
+    // Bit 0x0002 (18A6:45EC): Scenario 0, 1180/12..1300/12, #45 Kiyomori@16 & #0 Yoritomo@30, #17<50
+    if (!(mask & EVT_BIT_RETURN_KYOTO) && scenario_idx == 0 &&
+        evt_date_in_range(year, month, 1180, 12, 1300, 12) &&
+        sc->num_officers > 45 && sc->num_castles > 30 &&
+        sc->officers[45].is_active && sc->officers[0].is_active &&
+        sc->officers[45].castle_id == 16 && sc->officers[0].castle_id == 30 &&
+        sc->castles[16].faction_id == sc->officers[45].faction_id &&
+        sc->castles[17].faction_id == sc->officers[45].faction_id &&
+        sc->castles[17].defense < 50) {
+        *fired_mask |= EVT_BIT_RETURN_KYOTO;
+        return EVT_BIT_RETURN_KYOTO;
+    }
+
+    // Bit 0x0004 (18A6:46F0): Scenario 0, 1181/02..1300/12, #45 Kiyomori & #0 Yoritomo alive, rel<60
+    if (!(mask & EVT_BIT_KIYOMORI_DEATH) && scenario_idx == 0 &&
+        evt_date_in_range(year, month, 1181, 2, 1300, 12) &&
+        sc->num_officers > 45 &&
+        sc->officers[45].is_active && sc->officers[0].is_active &&
+        rel_genpei < 60) {
+        *fired_mask |= EVT_BIT_KIYOMORI_DEATH;
+        return EVT_BIT_KIYOMORI_DEATH;
+    }
+
+    // Bit 0x0008 (18A6:4906): Scenario 1, 1183/08..1183/12, #20 Yoshinaka alive
+    if (!(mask & EVT_BIT_YOSHINAKA_KYOTO) && scenario_idx == 1 &&
+        evt_date_in_range(year, month, 1183, 8, 1183, 12) &&
+        sc->num_officers > 20 && sc->officers[20].is_active) {
+        *fired_mask |= EVT_BIT_YOSHINAKA_KYOTO;
+        return EVT_BIT_YOSHINAKA_KYOTO;
+    }
+
+    return 0;
+}
+
+uint16_t event_check_battle_pcode(int atk_faction, int atk_officer_id,
+                                  int atk_morale, int def_faction,
+                                  int def_officer_stat, int def_morale,
+                                  bool has_nasu_yoichi, bool has_asari_yoichi,
+                                  uint16_t *fired_mask,
+                                  int *d_atk_morale, int *d_def_morale,
+                                  uint32_t *rng) {
+    if (!fired_mask) return 0;
+    if (d_atk_morale) *d_atk_morale = 0;
+    if (d_def_morale) *d_def_morale = 0;
+    uint16_t mask = *fired_mask;
+    bool is_taira_def = (def_faction == 1);
+    bool is_minamoto_atk = (atk_faction == 0 || atk_faction == 2 || atk_faction == 4);
+
+    // Bit 0x0100 (18A6:4CF2): Yashima Fan (Yoshitsune #1 + Nasu Yoichi #40 vs Taira)
+    if (!(mask & EVT_BIT_YASHIMA_FAN) && is_taira_def &&
+        atk_officer_id == 1 && has_nasu_yoichi &&
+        def_officer_stat >= 60 && atk_morale >= 50) {
+        *fired_mask |= EVT_BIT_YASHIMA_FAN;
+        if (d_atk_morale) *d_atk_morale = 100 - atk_morale; // sets morale to 100
+        return EVT_BIT_YASHIMA_FAN;
+    }
+
+    // Bit 0x0200 (18A6:4DD2): Asari Yoichi Arrow (#98 + #10 present, #40 absent vs Taira)
+    if (!(mask & EVT_BIT_ASARI_ARROW) && is_taira_def &&
+        atk_officer_id == 98 && has_asari_yoichi && !has_nasu_yoichi &&
+        def_officer_stat >= 60 && atk_morale >= 50) {
+        *fired_mask |= EVT_BIT_ASARI_ARROW;
+        bool ok = (evt_lcg(rng) % 100) < 70;
+        if (d_atk_morale) *d_atk_morale = ok ? (100 - atk_morale) : -10;
+        return EVT_BIT_ASARI_ARROW;
+    }
+
+    // Bit 0x0080 (18A6:4BBC): Ichinotani Hiyodorigoe (#1 Yoshitsune vs Taira)
+    if (!(mask & EVT_BIT_ICHINOTANI) && is_taira_def &&
+        atk_officer_id == 1 && def_morale < 60 && atk_morale >= 50) {
+        *fired_mask |= EVT_BIT_ICHINOTANI;
+        int drop = 40 + (int)(evt_lcg(rng) % 11u); // exact 40 + rand(11)
+        if (d_def_morale) *d_def_morale = -drop;
+        return EVT_BIT_ICHINOTANI;
+    }
+
+    // Bit 0x0040 (18A6:4B2C): Kurikara Fire Oxen (#20 Yoshinaka vs Taira)
+    if (!(mask & EVT_BIT_KURIKARA) && is_taira_def &&
+        atk_officer_id == 20 && def_morale < 60 && def_officer_stat < 70 &&
+        atk_morale >= 50) {
+        *fired_mask |= EVT_BIT_KURIKARA;
+        if (d_def_morale) *d_def_morale = -30;
+        return EVT_BIT_KURIKARA;
+    }
+
+    // Bit 0x0020 (18A6:4A8E): Fujikawa Waterbirds (Minamoto vs Taira)
+    if (!(mask & EVT_BIT_FUJIKAWA) && is_minamoto_atk && is_taira_def &&
+        def_morale < 60 && def_officer_stat < 70 && atk_morale >= 50) {
+        *fired_mask |= EVT_BIT_FUJIKAWA;
+        if (d_def_morale) *d_def_morale = -25;
+        return EVT_BIT_FUJIKAWA;
+    }
+
+    return 0;
+}

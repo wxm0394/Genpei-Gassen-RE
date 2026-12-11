@@ -1184,9 +1184,10 @@ bool turn_train_troops(TurnState *ts, Scenario *sc, int castle_id, int officer_i
     int oid = (officer_id >= 0) ? officer_id
                                 : turn_find_idle_officer(sc, ts, castle_id);
     if (oid < 0 || oid >= sc->num_officers || ts->acted[oid]) return false;
-    const ScenarioOfficer *o = &sc->officers[oid];
+    ScenarioOfficer *o = &sc->officers[oid];
 
-    int cost = yabusame ? 220 : 120;
+    // V33: Main.exe 31CA:145A (流鏑馬) costs 50G per officer; 雑兵訓練 stays 120G.
+    int cost = yabusame ? 50 : 120;
     if (cs->gold < cost) return false;
 
     cs->gold -= cost;
@@ -1198,6 +1199,14 @@ bool turn_train_troops(TurnState *ts, Scenario *sc, int castle_id, int officer_i
     cs->training = next_train;
 
     if (yabusame) {
+        // V33: Main.exe 31CA:1476 — if war < 100, 30% chance war+1 & loyalty+10, else loyalty+1.
+        uint32_t roll = (uint32_t)((ts->year * 31 + ts->month * 17 + oid * 13 + castle_id * 7) % 100);
+        if (o->war < 100 && roll < 30u) {
+            o->war++;
+            o->loyalty = (o->loyalty + 10 > 100) ? 100 : (o->loyalty + 10);
+        } else if (o->loyalty < 100) {
+            o->loyalty++;
+        }
         int m_before = cs->morale;
         castle_add_morale_capped_by_def(cs, 4);
         res->d_morale = cs->morale - m_before;
@@ -1541,8 +1550,12 @@ bool turn_hold_waka_banquet(TurnState *ts, Scenario *sc, int castle_id,
     cs->gold -= cost;
     res->d_gold = -cost;
 
+    // V33: Main.exe 31CA:35AE — exact success probability = (charm >> 1) + 50, cost = 200G.
+    int waka_prob = turn_waka_success_prob_pcode(o->charm);
+    int waka_roll = (ts->year * 13 + ts->month * 29 + oid * 7) % 100;
+    bool waka_ok = (waka_roll < waka_prob);
     int elegance = (o->charm + o->intel) / 2;
-    int loy_gain = 4 + elegance / 20;
+    int loy_gain = waka_ok ? (5 + elegance / 18) : (2 + elegance / 30);
     int boosted = 0;
     for (int i = 0; i < sc->num_officers; i++) {
         ScenarioOfficer *u = &sc->officers[i];
@@ -1591,13 +1604,23 @@ bool turn_shrine_pilgrimage(TurnState *ts, Scenario *sc, int castle_id,
                                 : turn_find_idle_officer(sc, ts, castle_id);
     if (oid < 0 || oid >= sc->num_officers || ts->acted[oid]) return false;
 
-    const int cost = 150;
+    // V33: Main.exe 31CA:206F — exact cost = 100G per officer; 31CA:1F68 prob = (stat * 2) / 3.
+    const int cost = 100;
     if (cs->gold < cost) return false;
     cs->gold -= cost;
     res->d_gold = -cost;
 
+    ScenarioOfficer *po = &sc->officers[oid];
+    int pilg_prob = turn_pilgrimage_success_prob_pcode(po->charm);
+    int pilg_roll = (ts->year * 19 + ts->month * 23 + oid * 11) % 100;
+    int m_boost = 6;
+    if (pilg_roll < pilg_prob) {
+        int bonus = ((po->charm > 0 ? (pilg_roll % po->charm) : 0) >> 5) + 1;
+        po->loyalty = (po->loyalty + bonus > 100) ? 100 : (po->loyalty + bonus);
+        m_boost = 8 + (pilg_roll % 5); // exact Main.exe 31CA:1FA3: 8 + rand(5)
+    }
     int m_before = cs->morale;
-    castle_add_morale_capped_by_def(cs, 6);
+    castle_add_morale_capped_by_def(cs, m_boost);
     res->d_morale = cs->morale - m_before;
 
     ts->blessing_turns += 3;
@@ -1925,4 +1948,19 @@ void turn_set_player2_faction(TurnState *ts, int faction_id) {
         return;
     }
     ts->player2_faction = faction_id;
+}
+
+// V33: Exact Main.exe 38CD P-Code domestic/court probability formulas
+int turn_waka_success_prob_pcode(int charm) {
+    int p = (charm >> 1) + 50; // 31CA:35AE: (stat >> 1) + 50
+    if (p < 0) p = 0;
+    if (p > 100) p = 100;
+    return p;
+}
+
+int turn_pilgrimage_success_prob_pcode(int stat) {
+    if (stat <= 0) return 0;
+    int p = (stat * 2) / 3; // 31CA:1F68: muldiv(stat, 2, 3) via 3B1A:5A0E
+    if (p > 100) p = 100;
+    return p;
 }

@@ -312,7 +312,7 @@ check "V23 selftest summary"           "\[V23-SELFTEST\] ALL PASS" --v23-selftes
 
 echo "== sub-task 26 (V24): Real-time textured grid, naval, skills & Main.exe court/diplomacy =="
 check "V24 RT grid 12-tick & textures"   "\[V24\] rt_grid ticks=12 stepped=1 round=1 hground=99 hunitpat=12661" --v24-selftest
-check "V24 battlefield skills"           "\[V24\] skills fire=1 feint=1 agitate=1 uses=3 confused=1 def=200->148" --v24-selftest
+check "V24 battlefield skills"           "\[V24\] skills fire=1 feint=1 agitate=1 uses=3 confused=1 def=200->143" --v24-selftest
 check "V24 naval water move cost"        "\[V24\] naval water_cost=3->1 squad2_naval=1" --v24-selftest
 check "V24 Main.exe court & diplomacy"   "\[V24\] court_diplo ranks=8 r0=Dainagon r7=Seii Taishogun rel=50->74 prest=750->822\(rank=7\)" --v24-selftest
 check "V24 selftest summary"             "\[V24-SELFTEST\] ALL PASS" --v24-selftest
@@ -355,6 +355,12 @@ check "V30 selftest summary"            "\[V30-SELFTEST\] ALL PASS" --v30-selfte
 echo "== sub-task 32 (V31): GUI Council Chamber wiring for V24-V30 subsystems =="
 check "V31 council 29 btns & ext exec"  "\[V31\] council_gui btns=29 hit5=5 exec=1,1,1,1,1,1" --v31-selftest
 check "V31 selftest summary"            "\[V31-SELFTEST\] ALL PASS" --v31-selftest
+
+echo "== sub-task 33 (V33): Exact Main.exe 38CD P-Code formulas synced to C engine =="
+check "V33 P-Code 9-bit events"         "\[V33\] events strat=0x0F battle=0x180 ichi_drop=-(4[0-9]|50) yashima_atk=\+30" --v33-selftest
+check "V33 P-Code domestic/court costs" "\[V33\] domestic waka_p=90 pilg_p=60 yabu_cost=50 pilg_cost=100" --v33-selftest
+check "V33 P-Code battle formulas"      "\[V33\] battle agitate_p=54 recruit_m=[1-9][0-9]* recruit_t=[1-9][0-9]* desert_m=[1-9][0-9]* desert_t=[1-9][0-9]*" --v33-selftest
+check "V33 selftest summary"            "\[V33-SELFTEST\] ALL PASS" --v33-selftest
 
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"

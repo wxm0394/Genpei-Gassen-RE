@@ -54,4 +54,29 @@ typedef struct {
 bool event_apply_effect(int event_index, Scenario *sc, int player_faction,
                         int *prestige_inout, EventEffectResult *out);
 
+
+// V33: Exact Main.exe 38CD P-Code 9-bit historical event triggers (18A6:4478..4E49)
+#define EVT_BIT_KISEGAWA        0x0001u // 18A6:4478 (Scenario 0, 1180/11-1181/06, #78 & #0)
+#define EVT_BIT_RETURN_KYOTO    0x0002u // 18A6:45EC (Scenario 0, 1180/12+, #45@16 & #0@30, #17<50)
+#define EVT_BIT_KIYOMORI_DEATH  0x0004u // 18A6:46F0 (Scenario 0, 1181/02+, #45 & #0, rel<60)
+#define EVT_BIT_YOSHINAKA_KYOTO 0x0008u // 18A6:4906 (Scenario 1, 1183/08-12, #20)
+#define EVT_BIT_FUJIKAWA        0x0020u // 18A6:4A8E (Battle: Minamoto vs Taira, def<60, atk>=50)
+#define EVT_BIT_KURIKARA        0x0040u // 18A6:4B2C (Battle: #20 Yoshinaka vs Taira)
+#define EVT_BIT_ICHINOTANI      0x0080u // 18A6:4BBC (Battle: #1 Yoshitsune vs Taira -> -(40+r%11))
+#define EVT_BIT_YASHIMA_FAN     0x0100u // 18A6:4CF2 (Battle: #1 + #40 Nasu Yoichi -> morale=100)
+#define EVT_BIT_ASARI_ARROW     0x0200u // 18A6:4DD2 (Battle: #98 + #10 Asari Yoichi, no #40)
+
+uint16_t event_check_strategic_pcode(const Scenario *sc, int scenario_idx,
+                                     int year, int month, int rel_genpei,
+                                     uint16_t *fired_mask);
+
+uint16_t event_check_battle_pcode(int atk_faction, int atk_officer_id,
+                                  int atk_morale, int def_faction,
+                                  int def_officer_stat, int def_morale,
+                                  bool has_nasu_yoichi, bool has_asari_yoichi,
+                                  uint16_t *fired_mask,
+                                  int *d_atk_morale, int *d_def_morale,
+                                  uint32_t *rng);
+
 #endif // YPHZ_EVENT_H
+

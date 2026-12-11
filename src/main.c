@@ -3227,6 +3227,71 @@ static void v30_selftest_run(void) {
     kassen_terrain_free();
 }
 
+
+// ---------------------------------------------------------------------------
+// V33: Exact Main.exe 38CD P-Code formula verification selftest
+// ---------------------------------------------------------------------------
+static void v33_selftest_run(void) {
+    Scenario sc;
+    if (!scenario_load("games/yphz/Sndata.gp", 0, &sc)) {
+        fprintf(stderr, "[V33-SELFTEST] FAIL: scenario_load\n");
+        exit(1);
+    }
+
+    // 1. Strategic + Battle 9-bit P-Code event triggers (18A6:4478..4E49)
+    uint16_t mask = 0;
+    uint16_t b1 = event_check_strategic_pcode(&sc, 0, 1180, 11, 50, &mask);
+    sc.castles[17].defense = 40;
+    uint16_t b2 = event_check_strategic_pcode(&sc, 0, 1180, 12, 50, &mask);
+    uint16_t b4 = event_check_strategic_pcode(&sc, 0, 1181, 3, 50, &mask);
+    uint16_t b8 = event_check_strategic_pcode(&sc, 1, 1183, 9, 50, &mask);
+
+    uint32_t rng = 0x12345u;
+    int da1 = 0, dd1 = 0, da2 = 0, dd2 = 0;
+    uint16_t b80 = event_check_battle_pcode(0, 1, 70, 1, 65, 50, false, false,
+                                            &mask, &da1, &dd1, &rng);
+    uint16_t b100 = event_check_battle_pcode(0, 1, 70, 1, 65, 80, true, false,
+                                             &mask, &da2, &dd2, &rng);
+    printf("[V33] events strat=0x%02X battle=0x%03X ichi_drop=%d yashima_atk=+%d\n",
+           (unsigned)(b1 | b2 | b4 | b8), (unsigned)(b80 | b100), dd1, da2);
+
+    // 2. Domestic / court P-Code formulas (31CA:145A, 31CA:35AE, 31CA:1F68)
+    int waka_p = turn_waka_success_prob_pcode(80);     // (80>>1)+50 = 90
+    int pilg_p = turn_pilgrimage_success_prob_pcode(90); // 90*2/3 = 60
+    TurnState ts;
+    turn_init(&ts, &sc, 0);
+    sc.castles[30].gold = 500;
+    TurnResult tr_y, tr_p;
+    bool ok_y = turn_train_troops(&ts, &sc, 30, -1, true, &tr_y);
+    memset(ts.acted, 0, sizeof(ts.acted));
+    bool ok_p = turn_shrine_pilgrimage(&ts, &sc, 30, -1, &tr_p);
+    printf("[V33] domestic waka_p=%d pilg_p=%d yabu_cost=%d pilg_cost=%d\n",
+           waka_p, pilg_p, -tr_y.d_gold, -tr_p.d_gold);
+
+    // 3. Battle P-Code formulas (2078:686E, 2078:6FE6, 2078:728A)
+    int ag_p = kassen_agitate_prob_pcode(80, 60, 72, true); // ((140>>2)+12)*1.15 = 47+7 = 54
+    int dm = 0;
+    int rec_m = kassen_field_recruit_pcode(0, 1000, 80, &rng, &dm);
+    int rec_t = kassen_field_recruit_pcode(1, 1000, 80, &rng, &dm);
+    int pri_m = 5000, sec_m = 2000;
+    int pri_t = 5000, sec_t = 2000;
+    uint32_t rng_m = 777u, rng_t = 777u;
+    int des_m = kassen_supply_desertion_pcode(0, 60, &pri_m, &sec_m, &rng_m);
+    int des_t = kassen_supply_desertion_pcode(1, 60, &pri_t, &sec_t, &rng_t);
+    printf("[V33] battle agitate_p=%d recruit_m=%d recruit_t=%d desert_m=%d desert_t=%d\n",
+           ag_p, rec_m, rec_t, des_m, des_t);
+
+    bool ok = (b1 == EVT_BIT_KISEGAWA && b2 == EVT_BIT_RETURN_KYOTO &&
+               b4 == EVT_BIT_KIYOMORI_DEATH && b8 == EVT_BIT_YOSHINAKA_KYOTO &&
+               b80 == EVT_BIT_ICHINOTANI && dd1 <= -40 && dd1 >= -50 &&
+               b100 == EVT_BIT_YASHIMA_FAN && da2 == 30 &&
+               waka_p == 90 && pilg_p == 60 && ok_y && tr_y.d_gold == -50 &&
+               ok_p && tr_p.d_gold == -100 &&
+               ag_p == 54 && rec_m > rec_t && des_t > des_m * 2);
+    printf("[V33-SELFTEST] %s\n", ok ? "ALL PASS" : "FAIL");
+    exit(ok ? 0 : 1);
+}
+
 static void v31_selftest_run(void) {
     char sn_path[512];
     snprintf(sn_path, sizeof(sn_path), "%s/Sndata.gp", s_asset_dir);
@@ -3441,6 +3506,7 @@ int main(int argc, char *argv[]) {
     bool        v29_selftest = false;          // --v29-selftest
     bool        v30_selftest = false;          // --v30-selftest
     bool        v31_selftest = false;          // --v31-selftest
+    bool        v33_selftest = false;          // --v33-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -3742,6 +3808,8 @@ int main(int argc, char *argv[]) {
             v30_selftest = true;
         } else if (strcmp(argv[i], "--v31-selftest") == 0) {
             v31_selftest = true;
+        } else if (strcmp(argv[i], "--v33-selftest") == 0) {
+            v33_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -3827,6 +3895,10 @@ int main(int argc, char *argv[]) {
     }
     if (v31_selftest) {
         v31_selftest_run();
+        return 0;
+    }
+    if (v33_selftest) {
+        v33_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {

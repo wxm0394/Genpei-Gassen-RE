@@ -297,4 +297,10 @@ void turn_set_player2_faction(TurnState *ts, int faction_id);
 void turn_cheat_max(TurnState *ts, Scenario *sc, int castle_id);
 void turn_cheat_reset_actions(TurnState *ts);
 
+
+// V33: Exact Main.exe 38CD P-Code domestic & court probability helpers (31CA)
+int turn_waka_success_prob_pcode(int charm);      // 31CA:35AE -> (charm >> 1) + 50
+int turn_pilgrimage_success_prob_pcode(int stat); // 31CA:1F68 -> (stat * 2) / 3
+
 #endif // YPHZ_TURN_H
+
