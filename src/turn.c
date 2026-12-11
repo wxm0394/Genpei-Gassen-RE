@@ -603,9 +603,7 @@ static bool run_council_command(TurnState *ts, Scenario *sc, int faction_id,
             cs->gold -= cost;
             res->d_gold = -cost;
             ts->prestige += 30 + me->politics / 2;
-            int rank = ts->prestige / 100;
-            if (rank > 5) rank = 5;
-            ts->court_rank = rank;
+            ts->court_rank = turn_court_rank_for_prestige(ts->prestige);
 
             int boost = 0;
             for (int i = 0; i < sc->num_castles; i++) {
@@ -962,4 +960,61 @@ static bool run_domestic_command(TurnState *ts, Scenario *sc, int faction_id,
     ts->acted[oid] = 1;
     res->ok = true;
     return true;
+}
+
+// ---------------------------------------------------------------------------
+// V24: Original Main.exe (0x4ce50..0x4cedf) court rank table & diplomacy/court
+// ---------------------------------------------------------------------------
+
+static const CourtRankDef s_court_ranks[TURN_COURT_RANK_COUNT] = {
+    { "\x91\xe5\x94\x5b\x8c\xbe", "Dainagon", 0xff, 0x2f, 0x10, 0x13, 0 }, // 大納言
+    { "\x93\xe0\x91\xe5\x90\x62", "Naidaijin", 0xff, 0x30, 0x10, 0x14, 100 }, // 内大臣
+    { "\x89\x45\x91\xe5\x90\x62", "Udaijin", 0x50, 0x30, 0x11, 0x14, 200 }, // 右大臣
+    { "\x8d\xb6\x91\xe5\x90\x62", "Sadaijin", 0xff, 0x30, 0x12, 0x14, 300 }, // 左大臣
+    { "\x92\xa9\x93\xfa\x8f\xab\x8c\x52", "Asahi Shogun", 0xff, 0x31, 0x14, 0x11, 400 }, // 朝日将軍
+    { "\x90\xdb\x90\xad", "Sessho", 0x50, 0x32, 0x11, 0x14, 500 }, // 摂政
+    { "\x91\xbe\x90\xad\x91\xe5\x90\x62", "Daijo-daijin", 0xff, 0x32, 0x12, 0x14, 650 }, // 太政大臣
+    { "\x90\xaa\x88\xce\x91\xe5\x8f\xab\x8c\x52", "Seii Taishogun", 0xff, 0x32, 0x14, 0x13, 800 }, // 征夷大将軍
+};
+
+const CourtRankDef *turn_court_rank_def(int rank) {
+    if (rank < 0) rank = 0;
+    if (rank >= TURN_COURT_RANK_COUNT) rank = TURN_COURT_RANK_COUNT - 1;
+    return &s_court_ranks[rank];
+}
+
+const char *turn_court_rank_name_sjis(int rank) {
+    return turn_court_rank_def(rank)->name_sjis;
+}
+
+const char *turn_court_rank_ascii(int rank) {
+    return turn_court_rank_def(rank)->name_ascii;
+}
+
+int turn_court_rank_for_prestige(int prestige) {
+    int r = 0;
+    for (int i = 0; i < TURN_COURT_RANK_COUNT; i++) {
+        if (prestige >= s_court_ranks[i].min_prestige) r = i;
+    }
+    return r;
+}
+
+int turn_diplomacy_eval(int politics, int charm, int gift_gold, int cur_rel) {
+    if (politics < 0) politics = 0;
+    if (charm < 0) charm = 0;
+    if (gift_gold < 0) gift_gold = 0;
+    int gain = 8 + politics / 10 + charm / 20 + gift_gold / 100;
+    int next_rel = cur_rel + gain;
+    if (next_rel > 100) next_rel = 100;
+    if (next_rel < 0) next_rel = 0;
+    return next_rel;
+}
+
+int turn_court_eval(int politics, int gift_gold, int cur_prestige, int *out_rank) {
+    if (politics < 0) politics = 0;
+    if (gift_gold < 0) gift_gold = 0;
+    int gain = 20 + politics / 2 + gift_gold / 60;
+    int next_prestige = cur_prestige + gain;
+    if (out_rank) *out_rank = turn_court_rank_for_prestige(next_prestige);
+    return next_prestige;
 }

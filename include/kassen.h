@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "scenario.h"
+#include "raw_sprite.h"
 
 // ---------------------------------------------------------------------------
 // 合戦 / 攻城 (Kassen) state machine.
@@ -240,19 +241,31 @@ typedef enum {
     KASSEN_FORM_COUNT
 } KassenFormation;
 
+typedef enum {
+    KASSEN_SKILL_FIRE = 0, // 火計 (Main.exe @ 0x4e3bb)
+    KASSEN_SKILL_FEINT,    // 虚報 (Main.exe @ 0x4e3c0)
+    KASSEN_SKILL_AGITATE,  // 扇動 (Main.exe @ 0x4e3c5)
+    KASSEN_SKILL_COUNT
+} KassenSkill;
+
 typedef struct {
     int  id;
-    int  side;      // 0 = attacker, 1 = defender
-    int  gx, gy;    // sector coords (0..KASSEN_SECTOR_W-1, 0..KASSEN_SECTOR_H-1)
+    int  side;           // 0 = attacker, 1 = defender
+    int  gx, gy;         // sector coords (0..KASSEN_SECTOR_W-1, 0..KASSEN_SECTOR_H-1)
     int  troops;
     int  morale;
-    int  ap;        // movement action points per turn
-    int  formation; // KassenFormation
+    int  ap;             // movement action points per turn
+    int  formation;      // KassenFormation
+    int  confused_turns; // V24: 虚報 (feint) immobilises squad
+    bool naval;          // V24: 水軍 aptitude (water move cost 1, +15% power on tile==4)
     bool alive;
 } KassenGridUnit;
 
 typedef struct {
     bool           active;
+    bool           realtime;      // V24: continuous real-time tick progression
+    int            rt_tick;       // V24: frame tick counter (12 ticks -> auto step)
+    int            skill_uses;    // V24: battlefield skill activations
     int            sector_x0;
     int            sector_y0;
     int            selected_unit; // 0..5 (player side)
@@ -263,17 +276,26 @@ typedef struct {
 } KassenGridState;
 
 int         kassen_terrain_move_cost(uint8_t tile_id);
+int         kassen_terrain_move_cost_unit(uint8_t tile_id, bool naval);
 const char *kassen_formation_name(int formation);
 const char *kassen_formation_ascii(int formation);
+const char *kassen_skill_name(KassenSkill skill);
+const char *kassen_skill_ascii(KassenSkill skill);
 
 void kassen_grid_init(KassenGridState *gs, const KassenState *ks);
 bool kassen_grid_move_unit(KassenGridState *gs, KassenState *ks,
                            int uid, int dx, int dy);
 void kassen_grid_cycle_formation(KassenGridState *gs, int uid);
 void kassen_grid_select_next(KassenGridState *gs, int side);
+bool kassen_grid_use_skill(KassenGridState *gs, KassenState *ks,
+                           const Scenario *sc, int uid, KassenSkill skill);
+bool kassen_grid_rt_tick(KassenGridState *gs, KassenState *ks);
 void kassen_grid_ai_step(KassenGridState *gs, KassenState *ks);
 void kassen_grid_sync_totals(const KassenGridState *gs, KassenState *ks);
 void kassen_grid_render(int x, int y, const KassenGridState *gs,
                         const KassenState *ks);
+void kassen_grid_render_textured(int x, int y, const KassenGridState *gs,
+                                 const KassenState *ks,
+                                 const RawSpriteBank *hground);
 
 #endif // YPHZ_KASSEN_H

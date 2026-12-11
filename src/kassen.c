@@ -953,7 +953,7 @@ void kassen_terrain_draw_minimap(int x, int y, const KassenState *ks) {
 }
 
 // ---------------------------------------------------------------------------
-// V23: 100x100 tactical grid movement, flanking & formation combat
+// V23/V24: 100x100 tactical grid movement, flanking, naval, skills & RT ticks
 // ---------------------------------------------------------------------------
 
 int kassen_terrain_move_cost(uint8_t tile_id) {
@@ -967,12 +967,17 @@ int kassen_terrain_move_cost(uint8_t tile_id) {
     }
 }
 
+int kassen_terrain_move_cost_unit(uint8_t tile_id, bool naval) {
+    if (tile_id == 4 && naval) return 1; // V24: naval squad crosses water at cost 1
+    return kassen_terrain_move_cost(tile_id);
+}
+
 const char *kassen_formation_name(int formation) {
     switch (formation) {
-        case KASSEN_FORM_GYORIN:   return "Ø"; // 魚鱗
-        case KASSEN_FORM_KAKUYOKU: return "ß"; // 鶴翼
-        case KASSEN_FORM_HOEN:     return "û~"; // 方円
-        default:                   return "Ø";
+        case KASSEN_FORM_GYORIN:   return "\x8b\x9b\x97\xd8"; // 魚鱗
+        case KASSEN_FORM_KAKUYOKU: return "\x92\xdf\x97\x83"; // 鶴翼
+        case KASSEN_FORM_HOEN:     return "\x95\xfb\x89\x7e"; // 方円
+        default:                   return "\x8b\x9b\x97\xd8";
     }
 }
 
@@ -982,6 +987,24 @@ const char *kassen_formation_ascii(int formation) {
         case KASSEN_FORM_KAKUYOKU: return "KAKUYOKU";
         case KASSEN_FORM_HOEN:     return "HOEN";
         default:                   return "GYORIN";
+    }
+}
+
+const char *kassen_skill_name(KassenSkill skill) {
+    switch (skill) {
+        case KASSEN_SKILL_FIRE:    return "\x89\xce\x8c\x76"; // 火計
+        case KASSEN_SKILL_FEINT:   return "\x8b\x95\x95\xf1"; // 虚報
+        case KASSEN_SKILL_AGITATE: return "\x90\xee\x93\xae"; // 扇動
+        default:                   return "\x89\xce\x8c\x76";
+    }
+}
+
+const char *kassen_skill_ascii(KassenSkill skill) {
+    switch (skill) {
+        case KASSEN_SKILL_FIRE:    return "FIRE";
+        case KASSEN_SKILL_FEINT:   return "FEINT";
+        case KASSEN_SKILL_AGITATE: return "AGITATE";
+        default:                   return "FIRE";
     }
 }
 
@@ -1026,6 +1049,7 @@ static void grid_resolve_clash(KassenGridState *gs, KassenState *ks,
     KassenGridUnit *d = &gs->units[def_uid];
     if (!a->alive || !d->alive) return;
 
+    uint8_t att_tile = kassen_terrain_at(gs->sector_x0 + a->gx, gs->sector_y0 + a->gy);
     uint8_t def_tile = kassen_terrain_at(gs->sector_x0 + d->gx, gs->sector_y0 + d->gy);
     int terrain_def = kassen_terrain_defense_bonus(def_tile);
     int flankers = grid_count_adjacent_allies(gs, a->side, d->gx, d->gy, att_uid);
@@ -1034,10 +1058,12 @@ static void grid_resolve_clash(KassenGridState *gs, KassenState *ks,
     int att_mult = 100;
     if (a->formation == KASSEN_FORM_GYORIN) att_mult += 20;
     if (a->formation == KASSEN_FORM_KAKUYOKU && flankers > 0) att_mult += 15;
+    if (att_tile == 4 && a->naval) att_mult += 15; // V24: naval bonus on water
     att_mult += flankers * 15;
 
     int def_mult = 100 + terrain_def;
     if (d->formation == KASSEN_FORM_HOEN) def_mult += 25;
+    if (def_tile == 4 && d->naval) def_mult += 15; // V24: naval defense on water
 
     int dmg_to_def = (14 + a->troops / 5) * att_mult / def_mult;
     int dmg_to_att = (8 + d->troops / 7) * def_mult / (att_mult + 20);
@@ -1091,6 +1117,8 @@ void kassen_grid_init(KassenGridState *gs, const KassenState *ks) {
         au->morale = ks->att_morale;
         au->ap = 4;
         au->formation = i % KASSEN_FORM_COUNT;
+        au->confused_turns = 0;
+        au->naval = (i == 2 || i == 5);
         au->alive = (au->troops > 0);
 
         // Defender squad (east side, x=14..18)
@@ -1109,6 +1137,8 @@ void kassen_grid_init(KassenGridState *gs, const KassenState *ks) {
         du->morale = ks->def_morale;
         du->ap = 4;
         du->formation = (i == 0) ? KASSEN_FORM_HOEN : (i % KASSEN_FORM_COUNT);
+        du->confused_turns = 0;
+        du->naval = (i == 2 || i == 5);
         du->alive = (du->troops > 0);
     }
 
@@ -1119,7 +1149,7 @@ bool kassen_grid_move_unit(KassenGridState *gs, KassenState *ks,
                            int uid, int dx, int dy) {
     if (!gs || uid < 0 || uid >= KASSEN_GRID_MAX_UNITS) return false;
     KassenGridUnit *u = &gs->units[uid];
-    if (!u->alive || u->ap <= 0) return false;
+    if (!u->alive || u->ap <= 0 || u->confused_turns > 0) return false;
     if (dx == 0 && dy == 0) return false;
 
     int nx = u->gx + dx;
@@ -1137,7 +1167,7 @@ bool kassen_grid_move_unit(KassenGridState *gs, KassenState *ks,
     }
 
     uint8_t tile = kassen_terrain_at(gs->sector_x0 + nx, gs->sector_y0 + ny);
-    int cost = kassen_terrain_move_cost(tile);
+    int cost = kassen_terrain_move_cost_unit(tile, u->naval);
     if (u->ap < cost) cost = u->ap;
     u->gx = nx;
     u->gy = ny;
@@ -1165,6 +1195,88 @@ void kassen_grid_select_next(KassenGridState *gs, int side) {
     }
 }
 
+bool kassen_grid_use_skill(KassenGridState *gs, KassenState *ks,
+                           const Scenario *sc, int uid, KassenSkill skill) {
+    if (!gs || uid < 0 || uid >= KASSEN_GRID_MAX_UNITS) return false;
+    KassenGridUnit *u = &gs->units[uid];
+    if (!u->alive || u->ap <= 0 || u->confused_turns > 0) return false;
+
+    int best_e = -1;
+    int best_dist = 9999;
+    for (int j = 0; j < KASSEN_GRID_MAX_UNITS; j++) {
+        if (!gs->units[j].alive || gs->units[j].side == u->side) continue;
+        int dist = abs(gs->units[j].gx - u->gx) + abs(gs->units[j].gy - u->gy);
+        if (dist < best_dist) {
+            best_dist = dist;
+            best_e = j;
+        }
+    }
+    if (best_e < 0) return false;
+
+    int intel = 70;
+    if (sc && ks) {
+        int oid = (u->side == 0) ? ks->attacker_officer : ks->defender_officer;
+        if (oid >= 0 && oid < sc->num_officers) {
+            intel = sc->officers[oid].intel;
+            if (intel < 30) intel = 30;
+        }
+    }
+
+    KassenGridUnit *target = &gs->units[best_e];
+    uint8_t t_tile = kassen_terrain_at(gs->sector_x0 + target->gx,
+                                       gs->sector_y0 + target->gy);
+
+    switch (skill) {
+        case KASSEN_SKILL_FIRE: { // 火計
+            int dmg = 18 + intel / 5;
+            if (t_tile == 2) dmg += 10;      // Forest amplifies fire
+            else if (t_tile == 4) dmg /= 2;  // Water dampens fire
+            if (dmg > target->troops) dmg = target->troops;
+            target->troops -= dmg;
+            target->morale -= 8;
+            if (target->morale < 0) target->morale = 0;
+            if (target->troops <= 0) { target->troops = 0; target->alive = false; }
+            break;
+        }
+        case KASSEN_SKILL_FEINT: { // 虚報
+            target->confused_turns = 2;
+            target->morale -= 10;
+            if (target->morale < 0) target->morale = 0;
+            break;
+        }
+        case KASSEN_SKILL_AGITATE: { // 扇動
+            int drop = 12 + intel / 10;
+            int loss = 10 + intel / 8;
+            if (loss > target->troops) loss = target->troops;
+            target->troops -= loss;
+            target->morale -= drop;
+            if (target->morale < 0) target->morale = 0;
+            if (target->troops <= 0) { target->troops = 0; target->alive = false; }
+            u->morale += 8;
+            if (u->morale > 100) u->morale = 100;
+            break;
+        }
+        default:
+            return false;
+    }
+
+    u->ap = 0;
+    gs->skill_uses++;
+    if (ks) kassen_grid_sync_totals(gs, ks);
+    return true;
+}
+
+bool kassen_grid_rt_tick(KassenGridState *gs, KassenState *ks) {
+    if (!gs || !gs->active || !gs->realtime) return false;
+    if (ks && ks->finished) return false;
+    gs->rt_tick++;
+    if (gs->rt_tick % 12 == 0) {
+        kassen_grid_ai_step(gs, ks);
+        return true;
+    }
+    return false;
+}
+
 void kassen_grid_ai_step(KassenGridState *gs, KassenState *ks) {
     if (!gs || !gs->active) return;
     if (ks && ks->finished) return;
@@ -1176,7 +1288,7 @@ void kassen_grid_ai_step(KassenGridState *gs, KassenState *ks) {
 
     for (int i = 0; i < KASSEN_GRID_MAX_UNITS; i++) {
         KassenGridUnit *u = &gs->units[i];
-        if (!u->alive) continue;
+        if (!u->alive || u->confused_turns > 0) continue;
         // AI drives non-player units (and player units with remaining AP on auto-step)
         if (u->side == player_side && u->ap < 4) continue;
 
@@ -1212,15 +1324,18 @@ void kassen_grid_ai_step(KassenGridState *gs, KassenState *ks) {
         }
     }
 
-    // Refresh AP for next round
+    // Refresh AP and tick down confusion for next round
     for (int i = 0; i < KASSEN_GRID_MAX_UNITS; i++) {
-        if (gs->units[i].alive) gs->units[i].ap = 4;
+        if (!gs->units[i].alive) continue;
+        gs->units[i].ap = 4;
+        if (gs->units[i].confused_turns > 0) gs->units[i].confused_turns--;
     }
     if (ks) kassen_grid_sync_totals(gs, ks);
 }
 
-void kassen_grid_render(int x, int y, const KassenGridState *gs,
-                        const KassenState *ks) {
+void kassen_grid_render_textured(int x, int y, const KassenGridState *gs,
+                                 const KassenState *ks,
+                                 const RawSpriteBank *hground) {
     if (!gs || !gs->active) return;
     const int cw = 16;
     const int ch = 14;
@@ -1230,14 +1345,32 @@ void kassen_grid_render(int x, int y, const KassenGridState *gs,
     hal_video_fill_rect(x - 4, y - 22, bw + 8, bh + 52, 1);
     hal_video_draw_rect(x - 4, y - 22, bw + 8, bh + 52, 6);
 
-    char hdr[96];
-    snprintf(hdr, sizeof(hdr), "100x100 GRID (%d,%d) R%d [G:EXIT TAB:UNIT F:FORM]",
-             gs->sector_x0, gs->sector_y0, gs->round + 1);
+    char hdr[112];
+    snprintf(hdr, sizeof(hdr), "GRID(%d,%d) R%d RT:%s [R:RT F:FM 1-3:SKL]",
+             gs->sector_x0, gs->sector_y0, gs->round + 1,
+             gs->realtime ? "ON" : "OFF");
     hal_video_draw_text_sjis(x + 2, y - 19, hdr, 6);
 
     for (int gy = 0; gy < KASSEN_SECTOR_H; gy++) {
         for (int gx = 0; gx < KASSEN_SECTOR_W; gx++) {
             uint8_t t = kassen_terrain_at(gs->sector_x0 + gx, gs->sector_y0 + gy);
+            int cx = x + gx * cw;
+            int cy = y + gy * ch;
+            if (hground && hground->count > 0) {
+                int tidx = (int)(t % (uint8_t)hground->count);
+                const RawSprite *gt = &hground->tiles[tidx];
+                if (gt->pixels && gt->width > 0 && gt->height > 0) {
+                    for (int sy = 0; sy < ch - 1; sy++) {
+                        int py = (sy * (int)gt->height) / (ch - 1);
+                        for (int sx = 0; sx < cw - 1; sx++) {
+                            int px = (sx * (int)gt->width) / (cw - 1);
+                            uint8_t col = gt->pixels[py * gt->width + px];
+                            hal_video_draw_pixel(cx + sx, cy + sy, col);
+                        }
+                    }
+                    continue;
+                }
+            }
             uint8_t col = 2;
             if (t == 0) col = 2;
             else if (t == 1) col = 6;
@@ -1245,8 +1378,14 @@ void kassen_grid_render(int x, int y, const KassenGridState *gs,
             else if (t == 3) col = 5;
             else if (t == 4) col = 3;
             else col = 7;
-            hal_video_fill_rect(x + gx * cw, y + gy * ch, cw - 1, ch - 1, col);
+            hal_video_fill_rect(cx, cy, cw - 1, ch - 1, col);
         }
+    }
+
+    int n_types = 1;
+    if (s_unit_sheet_ok && s_unit_sheet.height >= RAW_SPRITE_UNIT_PITCH) {
+        n_types = (int)s_unit_sheet.height / RAW_SPRITE_UNIT_PITCH;
+        if (n_types < 1) n_types = 1;
     }
 
     for (int i = 0; i < KASSEN_GRID_MAX_UNITS; i++) {
@@ -1256,19 +1395,43 @@ void kassen_grid_render(int x, int y, const KassenGridState *gs,
         int uy = y + u->gy * ch + 1;
         uint8_t ucol = (u->side == 0) ? 4 : 1;
         hal_video_fill_rect(ux, uy, cw - 3, ch - 3, ucol);
-        hal_video_draw_rect(ux, uy, cw - 3, ch - 3,
-                            (i == gs->selected_unit) ? 6 : 7);
+
+        if (s_unit_sheet_ok && s_unit_sheet.pixels) {
+            int type = (u->side * 6 + (u->id % 6)) % n_types;
+            const uint8_t *px = unit_sprite_pixels(type * RAW_SPRITE_UNIT_PITCH);
+            if (px) {
+                for (int sy = 0; sy < ch - 3; sy++) {
+                    int py = (sy * KASSEN_UNIT_TILE_H) / (ch - 3);
+                    for (int sx = 0; sx < cw - 3; sx++) {
+                        int spx = (sx * KASSEN_UNIT_TILE_W) / (cw - 3);
+                        uint8_t c = px[py * KASSEN_UNIT_TILE_W + spx];
+                        if (c != 0) hal_video_draw_pixel(ux + sx, uy + sy, c);
+                    }
+                }
+            }
+        }
+
+        uint8_t border = 7;
+        if (i == gs->selected_unit) border = 6;
+        else if (u->confused_turns > 0) border = 5;
+        else if (u->naval) border = 3;
+        hal_video_draw_rect(ux, uy, cw - 3, ch - 3, border);
     }
 
     if (gs->selected_unit >= 0 && gs->selected_unit < KASSEN_GRID_MAX_UNITS) {
         const KassenGridUnit *su = &gs->units[gs->selected_unit];
         uint8_t st = kassen_terrain_at(gs->sector_x0 + su->gx, gs->sector_y0 + su->gy);
         char foot[128];
-        snprintf(foot, sizeof(foot), "U%d %s HP:%d AP:%d %s +%d%%  A:%d D:%d",
-                 su->id + 1, kassen_formation_name(su->formation),
+        snprintf(foot, sizeof(foot), "U%d%s %s HP:%d AP:%d %s A:%d D:%d",
+                 su->id + 1, su->naval ? "N" : "",
+                 kassen_formation_name(su->formation),
                  su->troops, su->ap, kassen_terrain_name(st),
-                 kassen_terrain_defense_bonus(st),
                  ks ? ks->att_troops : 0, ks ? ks->def_troops : 0);
         hal_video_draw_text_sjis(x + 2, y + bh + 6, foot, 7);
     }
+}
+
+void kassen_grid_render(int x, int y, const KassenGridState *gs,
+                        const KassenState *ks) {
+    kassen_grid_render_textured(x, y, gs, ks, NULL);
 }

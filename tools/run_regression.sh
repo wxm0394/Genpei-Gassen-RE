@@ -310,6 +310,13 @@ check "V23 grid init & move & form"    "\[V23\] grid_init ok=1 units=12 conserve
 check "V23 grid combat & flanks"       "\[V23\] grid_combat rounds=[1-9][0-9]* engagements=[1-9][0-9]* flanks=[0-9]+ att=[0-9]+ def=[0-9]+ finished=1" --v23-selftest
 check "V23 selftest summary"           "\[V23-SELFTEST\] ALL PASS" --v23-selftest
 
+echo "== sub-task 26 (V24): Real-time textured grid, naval, skills & Main.exe court/diplomacy =="
+check "V24 RT grid 12-tick & textures"   "\[V24\] rt_grid ticks=12 stepped=1 round=1 hground=99 hunitpat=12661" --v24-selftest
+check "V24 battlefield skills"           "\[V24\] skills fire=1 feint=1 agitate=1 uses=3 confused=1 def=200->148" --v24-selftest
+check "V24 naval water move cost"        "\[V24\] naval water_cost=3->1 squad2_naval=1" --v24-selftest
+check "V24 Main.exe court & diplomacy"   "\[V24\] court_diplo ranks=8 r0=Dainagon r7=Seii Taishogun rel=50->74 prest=750->822\(rank=7\)" --v24-selftest
+check "V24 selftest summary"             "\[V24-SELFTEST\] ALL PASS" --v24-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

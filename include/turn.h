@@ -139,6 +139,28 @@ const char* turn_command_ascii(TurnCommand cmd); // headless log label
 int  turn_relation(const TurnState *ts, int a, int b);
 void turn_set_relation(TurnState *ts, int a, int b, int value);
 
+// V24: Original Main.exe (0x4ce50..0x4cedf) court rank table & diplomacy/court helpers.
+#define TURN_COURT_RANK_COUNT 8
+
+typedef struct {
+    const char *name_sjis;
+    const char *name_ascii;
+    uint8_t     flags;
+    uint8_t     tier;
+    uint8_t     rank_sub;
+    uint8_t     prestige_val;
+    int         min_prestige;
+} CourtRankDef;
+
+const CourtRankDef *turn_court_rank_def(int rank);
+const char         *turn_court_rank_name_sjis(int rank);
+const char         *turn_court_rank_ascii(int rank);
+int                 turn_court_rank_for_prestige(int prestige);
+
+// Original diplomacy (友好度/持参金) and court petition (朝廷に奏上) evaluators.
+int turn_diplomacy_eval(int politics, int charm, int gift_gold, int cur_rel);
+int turn_court_eval(int politics, int gift_gold, int cur_prestige, int *out_rank);
+
 // Testbench cheats (子任务 14): fill the selected castle's coffers/garrison
 // and clear every officer's monthly action flag.
 void turn_cheat_max(TurnState *ts, Scenario *sc, int castle_id);

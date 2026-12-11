@@ -1101,6 +1101,14 @@ static bool battle_input(Scenario *sc, const InputState *in, YphzKey key) {
             kassen_grid_select_next(&g_kassen_grid, side);
         } else if (key == 'f' || key == 'F') {
             kassen_grid_cycle_formation(&g_kassen_grid, g_kassen_grid.selected_unit);
+        } else if (key == 'r' || key == 'R') {
+            g_kassen_grid.realtime = !g_kassen_grid.realtime;
+        } else if (key == YPHZ_KEY_1) {
+            kassen_grid_use_skill(&g_kassen_grid, &g_kassen, sc, g_kassen_grid.selected_unit, KASSEN_SKILL_FIRE);
+        } else if (key == YPHZ_KEY_2) {
+            kassen_grid_use_skill(&g_kassen_grid, &g_kassen, sc, g_kassen_grid.selected_unit, KASSEN_SKILL_FEINT);
+        } else if (key == YPHZ_KEY_3) {
+            kassen_grid_use_skill(&g_kassen_grid, &g_kassen, sc, g_kassen_grid.selected_unit, KASSEN_SKILL_AGITATE);
         } else if (key == YPHZ_KEY_ENTER || key == YPHZ_KEY_SPACE) {
             kassen_grid_ai_step(&g_kassen_grid, &g_kassen);
         } else if (key == YPHZ_KEY_ESCAPE) {
@@ -1266,7 +1274,10 @@ static void render_battle(const Scenario *sc) {
     s_v21_anim_tick++;
 
     if (g_battle_grid_mode && g_kassen_grid.active) {
-        kassen_grid_render(160, 80, &g_kassen_grid, &g_kassen);
+        if (g_kassen_grid.realtime && !g_kassen.finished) {
+            kassen_grid_rt_tick(&g_kassen_grid, &g_kassen);
+        }
+        kassen_grid_render_textured(160, 80, &g_kassen_grid, &g_kassen, &s_hground_bank);
     }
 
     // Result overlay.
@@ -2625,6 +2636,86 @@ static void v23_selftest_run(void) {
     kassen_terrain_free();
 }
 
+static void v24_selftest_run(void) {
+    char chikei_path[512], sn_path[512], hg_path[512], unit_path[512];
+    snprintf(chikei_path, sizeof(chikei_path), "%s/Hchikei.gp", s_asset_dir);
+    snprintf(sn_path, sizeof(sn_path), "%s/Sndata.gp", s_asset_dir);
+    snprintf(hg_path, sizeof(hg_path), "%s/Hground.gp", s_asset_dir);
+    snprintf(unit_path, sizeof(unit_path), "%s/Hunitpat.gp", s_asset_dir);
+
+    bool t_ok = kassen_terrain_load(chikei_path);
+    bool u_ok = kassen_units_load(unit_path);
+    RawSpriteBank hg = {0};
+    bool hg_ok = raw_sprite_load_tile_bank(hg_path, 48, 48, 128, &hg);
+    Scenario *sc = (Scenario *)calloc(1, sizeof(Scenario));
+    bool sc_ok = (sc && scenario_load(sn_path, 0, sc));
+
+    bool rt_ok = false, skill_ok = false, naval_ok = false, court_ok = false;
+
+    if (t_ok && sc_ok) {
+        KassenState ks;
+        kassen_begin(&ks, sc, 30, 29, sc->castles[30].lord_officer_id);
+        KassenGridState gs;
+        kassen_grid_init(&gs, &ks);
+
+        // (a) Real-time 12-tick auto-step
+        gs.realtime = true;
+        int stepped = 0;
+        for (int t = 0; t < 12; t++) {
+            if (kassen_grid_rt_tick(&gs, &ks)) stepped++;
+        }
+        rt_ok = (gs.rt_tick == 12 && stepped == 1 && gs.round == 1);
+        printf("[V24] rt_grid ticks=%d stepped=%d round=%d hground=%d hunitpat=%d\n",
+               gs.rt_tick, stepped, gs.round, hg.count, u_ok ? kassen_units_loaded() : 0);
+
+        // (b) Original battlefield skills (FIRE / FEINT / AGITATE)
+        int def_before = ks.def_troops;
+        bool s1 = kassen_grid_use_skill(&gs, &ks, sc, 0, KASSEN_SKILL_FIRE);
+        bool s2 = kassen_grid_use_skill(&gs, &ks, sc, 1, KASSEN_SKILL_FEINT);
+        bool s3 = kassen_grid_use_skill(&gs, &ks, sc, 2, KASSEN_SKILL_AGITATE);
+        int confused_cnt = 0;
+        for (int i = KASSEN_GRID_SIDE_UNITS; i < KASSEN_GRID_MAX_UNITS; i++) {
+            if (gs.units[i].confused_turns > 0) confused_cnt++;
+        }
+        skill_ok = (s1 && s2 && s3 && gs.skill_uses == 3 &&
+                    ks.def_troops < def_before && confused_cnt > 0);
+        printf("[V24] skills fire=%d feint=%d agitate=%d uses=%d confused=%d def=%d->%d\n",
+               s1 ? 1 : 0, s2 ? 1 : 0, s3 ? 1 : 0, gs.skill_uses,
+               confused_cnt, def_before, ks.def_troops);
+
+        // (c) Naval water terrain cost (tile==4)
+        int land_cost = kassen_terrain_move_cost_unit(4, false);
+        int naval_cost = kassen_terrain_move_cost_unit(4, true);
+        naval_ok = (land_cost == 3 && naval_cost == 1 && gs.units[2].naval && !gs.units[0].naval);
+        printf("[V24] naval water_cost=%d->%d squad2_naval=%d\n",
+               land_cost, naval_cost, gs.units[2].naval ? 1 : 0);
+    }
+
+    // (d) Original Main.exe court rank table (0x4ce50..0x4cedf) & diplomacy/court eval
+    int rel_after = turn_diplomacy_eval(80, 70, 500, 50);
+    int rank_out = 0;
+    int prest_after = turn_court_eval(85, 600, 750, &rank_out);
+    const CourtRankDef *r0 = turn_court_rank_def(0);
+    const CourtRankDef *r7 = turn_court_rank_def(7);
+    court_ok = (rel_after > 50 && rel_after <= 100 &&
+                prest_after >= 800 && rank_out == 7 &&
+                r0->tier == 0x2f && r7->tier == 0x32 && r7->rank_sub == 0x14);
+    printf("[V24] court_diplo ranks=%d r0=%s r7=%s rel=50->%d prest=750->%d(rank=%d)\n",
+           TURN_COURT_RANK_COUNT, r0->name_ascii, r7->name_ascii,
+           rel_after, prest_after, rank_out);
+
+    if (t_ok && sc_ok && hg_ok && u_ok && rt_ok && skill_ok && naval_ok && court_ok) {
+        printf("[V24-SELFTEST] ALL PASS\n");
+    } else {
+        printf("[V24-SELFTEST] FAIL\n");
+    }
+
+    free(sc);
+    raw_sprite_free_bank(&hg);
+    kassen_units_free();
+    kassen_terrain_free();
+}
+
 int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     int max_frames = 0;
@@ -2770,6 +2861,7 @@ int main(int argc, char *argv[]) {
     bool        v21_selftest = false;          // --v21-selftest
     bool        v22_selftest = false;          // --v22-selftest
     bool        v23_selftest = false;          // --v23-selftest
+    bool        v24_selftest = false;          // --v24-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -3057,6 +3149,8 @@ int main(int argc, char *argv[]) {
             v22_selftest = true;
         } else if (strcmp(argv[i], "--v23-selftest") == 0) {
             v23_selftest = true;
+        } else if (strcmp(argv[i], "--v24-selftest") == 0) {
+            v24_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -3114,6 +3208,10 @@ int main(int argc, char *argv[]) {
     }
     if (v23_selftest) {
         v23_selftest_run();
+        return 0;
+    }
+    if (v24_selftest) {
+        v24_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {
