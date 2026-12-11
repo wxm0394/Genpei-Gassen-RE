@@ -2872,6 +2872,81 @@ static void v26_selftest_run(void) {
     free(sc);
 }
 
+static void v27_selftest_run(void) {
+    char sn_path[512];
+    snprintf(sn_path, sizeof(sn_path), "%s/Sndata.gp", s_asset_dir);
+
+    Scenario *sc = (Scenario *)calloc(1, sizeof(Scenario));
+    bool sc_ok = (sc && scenario_load(sn_path, 0, sc));
+
+    bool harv_ok = false, dis_ok = false, cov_ok = false;
+
+    if (sc_ok) {
+        // (a) Harvest projection & bumper/poor harvest year application
+        int proj_norm = turn_projected_harvest(&sc->castles[30], TURN_SEASON_NORMAL);
+        int proj_bump = turn_projected_harvest(&sc->castles[30], TURN_SEASON_BUMPER);
+        int proj_poor = turn_projected_harvest(&sc->castles[30], TURN_SEASON_POOR);
+
+        TurnSeasonReport rep_b = {0}, rep_p = {0};
+        turn_apply_season_event(sc, TURN_SEASON_BUMPER, -1, &rep_b);
+        turn_apply_season_event(sc, TURN_SEASON_POOR,   -1, &rep_p);
+        harv_ok = (proj_bump > proj_norm && proj_norm > proj_poor &&
+                   rep_b.affected_castles == sc->num_castles && rep_b.total_d_rice > 0 &&
+                   rep_p.total_d_rice < 0);
+        printf("[V27] harvest proj=%d/%d/%d bumper_rice+%d poor_rice%d\n",
+               proj_poor, proj_norm, proj_bump, rep_b.total_d_rice, rep_p.total_d_rice);
+
+        // (b) Regional disasters (TYPHOON & PLAGUE) on circuit 6 (Kanto)
+        TurnSeasonReport rep_ty = {0}, rep_pl = {0};
+        turn_apply_season_event(sc, TURN_SEASON_TYPHOON, 6, &rep_ty);
+        turn_apply_season_event(sc, TURN_SEASON_PLAGUE,  6, &rep_pl);
+        dis_ok = (rep_ty.affected_castles > 0 && rep_ty.total_d_defense < 0 &&
+                  rep_pl.affected_castles > 0 && rep_pl.total_d_troops < 0);
+        printf("[V27] disasters circuit=6 typhoon_def%d plague_troops%d castles=%d\n",
+               rep_ty.total_d_defense, rep_pl.total_d_troops, rep_ty.affected_castles);
+
+        // (c) Covert ops: かむろ -> 密偵 -> 焼き討ち -> 兵奪
+        TurnState ts;
+        turn_init(&ts, sc, 0);
+        int from_c = 30;
+        int tgt_c  = 29;
+        sc->castles[from_c].gold = 5000;
+        sc->castles[tgt_c].rice = 2000;
+        sc->castles[tgt_c].defense = 300;
+        sc->castles[tgt_c].troops = 400;
+        // Ensure high-intel officer for deterministic 95% covert pass
+        int oid = turn_find_idle_officer(sc, &ts, from_c);
+        if (oid >= 0) sc->officers[oid].intel = 95;
+
+        TurnCovertResult r_kam = {0}, r_spy = {0}, r_ars = {0}, r_rai = {0};
+        turn_cheat_reset_actions(&ts);
+        bool k_ok = turn_run_covert_op(&ts, sc, from_c, tgt_c, oid, TURN_COVERT_KAMURO, &r_kam);
+        turn_cheat_reset_actions(&ts);
+        bool s_ok = turn_run_covert_op(&ts, sc, from_c, tgt_c, oid, TURN_COVERT_SPY, &r_spy);
+        turn_cheat_reset_actions(&ts);
+        bool a_ok = turn_run_covert_op(&ts, sc, from_c, tgt_c, oid, TURN_COVERT_ARSON, &r_ars);
+        turn_cheat_reset_actions(&ts);
+        bool rd_ok = turn_run_covert_op(&ts, sc, from_c, tgt_c, oid, TURN_COVERT_RAID, &r_rai);
+
+        cov_ok = (k_ok && s_ok && a_ok && rd_ok &&
+                  ts.kamuro_level == 1 && ts.scouted[tgt_c] == 1 &&
+                  r_spy.success && r_ars.success && r_rai.success &&
+                  r_ars.d_enemy_rice < 0 && r_ars.d_enemy_defense < 0 &&
+                  r_rai.d_own_troops > 0);
+        printf("[V27] covert kamuro=%d spy=%d arson_rice%d/def%d raid+%d\n",
+               ts.kamuro_level, r_spy.success ? 1 : 0,
+               r_ars.d_enemy_rice, r_ars.d_enemy_defense, r_rai.d_own_troops);
+    }
+
+    if (sc_ok && harv_ok && dis_ok && cov_ok) {
+        printf("[V27-SELFTEST] ALL PASS\n");
+    } else {
+        printf("[V27-SELFTEST] FAIL\n");
+    }
+
+    free(sc);
+}
+
 int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     int max_frames = 0;
@@ -3020,6 +3095,7 @@ int main(int argc, char *argv[]) {
     bool        v24_selftest = false;          // --v24-selftest
     bool        v25_selftest = false;          // --v25-selftest
     bool        v26_selftest = false;          // --v26-selftest
+    bool        v27_selftest = false;          // --v27-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -3313,6 +3389,8 @@ int main(int argc, char *argv[]) {
             v25_selftest = true;
         } else if (strcmp(argv[i], "--v26-selftest") == 0) {
             v26_selftest = true;
+        } else if (strcmp(argv[i], "--v27-selftest") == 0) {
+            v27_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -3382,6 +3460,10 @@ int main(int argc, char *argv[]) {
     }
     if (v26_selftest) {
         v26_selftest_run();
+        return 0;
+    }
+    if (v27_selftest) {
+        v27_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {

@@ -330,6 +330,12 @@ check "V26 troop training & yabusame"  "\[V26\] train yabusame=1 training=50->[1
 check "V26 post-battle POW actions"    "\[V26\] pow recruit=1 release=1 execute=1 prestige=100->95 active=0" --v26-selftest
 check "V26 selftest summary"           "\[V26-SELFTEST\] ALL PASS" --v26-selftest
 
+echo "== sub-task 29 (V27): Main.exe disasters, harvest years & covert ops =="
+check "V27 harvest projection & years"  "\[V27\] harvest proj=[0-9]+/[0-9]+/[0-9]+ bumper_rice\+[1-9][0-9]* poor_rice-[1-9][0-9]*" --v27-selftest
+check "V27 regional typhoon & plague"   "\[V27\] disasters circuit=6 typhoon_def-[1-9][0-9]* plague_troops-[1-9][0-9]* castles=[1-9][0-9]*" --v27-selftest
+check "V27 covert kamuro/spy/arson/raid" "\[V27\] covert kamuro=1 spy=1 arson_rice-[1-9][0-9]*/def-[1-9][0-9]* raid\+[1-9][0-9]*" --v27-selftest
+check "V27 selftest summary"            "\[V27-SELFTEST\] ALL PASS" --v27-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

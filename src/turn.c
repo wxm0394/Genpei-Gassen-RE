@@ -1211,3 +1211,250 @@ bool turn_train_troops(TurnState *ts, Scenario *sc, int castle_id, int officer_i
     res->ok = true;
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// V27: Main.exe disasters / harvest years (0x50d04..0x50d9c) & covert ops
+//      (密偵 / 焼き討ち / 兵奪 / かむろ, 0x51a5f..0x52020)
+// ---------------------------------------------------------------------------
+
+const char *turn_season_event_name(TurnSeasonEvent ev) {
+    switch (ev) {
+        case TURN_SEASON_NORMAL:  return "\x95\xbd\x94\x4e"; // 平年
+        case TURN_SEASON_BUMPER:  return "\x96\x4c\x8d\xec"; // 豊作
+        case TURN_SEASON_POOR:    return "\x8b\xa5\x8d\xec"; // 凶作
+        case TURN_SEASON_TYPHOON: return "\x91\xe4\x95\x97"; // 台風
+        case TURN_SEASON_PLAGUE:  return "\x89\x75\x95\x61"; // 疫病
+        default:                  return "\x95\xbd\x94\x4e";
+    }
+}
+
+const char *turn_season_event_ascii(TurnSeasonEvent ev) {
+    switch (ev) {
+        case TURN_SEASON_NORMAL:  return "NORMAL";
+        case TURN_SEASON_BUMPER:  return "BUMPER";
+        case TURN_SEASON_POOR:    return "POOR";
+        case TURN_SEASON_TYPHOON: return "TYPHOON";
+        case TURN_SEASON_PLAGUE:  return "PLAGUE";
+        default:                  return "NORMAL";
+    }
+}
+
+TurnSeasonEvent turn_eval_season_event(int year, int month, int *out_circuit) {
+    int m = ((month - 1) % 12 + 12) % 12 + 1;
+    uint32_t h = (uint32_t)(year * 2654435761u ^ (uint32_t)m * 40503u);
+    int circuit = (int)(h % 8u);
+    if (out_circuit) *out_circuit = (m == 9) ? -1 : circuit;
+
+    if (m == 9) {
+        int r = (int)((h >> 8) % 10u);
+        if (r < 3) return TURN_SEASON_BUMPER;
+        if (r < 6) return TURN_SEASON_POOR;
+        return TURN_SEASON_NORMAL;
+    }
+    if (m == 7 || m == 8) {
+        return (((h >> 8) % 4u) == 0) ? TURN_SEASON_TYPHOON : TURN_SEASON_NORMAL;
+    }
+    if (m >= 4 && m <= 6) {
+        return (((h >> 8) % 5u) == 0) ? TURN_SEASON_PLAGUE : TURN_SEASON_NORMAL;
+    }
+    return TURN_SEASON_NORMAL;
+}
+
+int turn_projected_harvest(const ScenarioCastle *cs, TurnSeasonEvent ev) {
+    if (!cs) return 0;
+    int base = cs->rice / 10;
+    if (base < 50) base = 50;
+    int mult = 100;
+    if (ev == TURN_SEASON_BUMPER) mult = 140;
+    else if (ev == TURN_SEASON_POOR) mult = 65;
+    else if (ev == TURN_SEASON_TYPHOON) mult = 85;
+    return (base * mult) / 100;
+}
+
+bool turn_apply_season_event(Scenario *sc, TurnSeasonEvent ev,
+                             int circuit_id, TurnSeasonReport *out) {
+    if (!sc) return false;
+    TurnSeasonReport rep;
+    memset(&rep, 0, sizeof(rep));
+    rep.kind = ev;
+    rep.circuit_id = circuit_id;
+    rep.harvest_mult_pct = (ev == TURN_SEASON_BUMPER) ? 140
+                         : (ev == TURN_SEASON_POOR)   ? 65 : 100;
+
+    if (ev == TURN_SEASON_NORMAL) {
+        if (out) *out = rep;
+        return true;
+    }
+
+    for (int i = 0; i < sc->num_castles; i++) {
+        ScenarioCastle *cs = &sc->castles[i];
+        if (circuit_id >= 0 && cs->circuit_id != circuit_id) continue;
+        rep.affected_castles++;
+
+        switch (ev) {
+            case TURN_SEASON_BUMPER: {
+                int gain = cs->rice / 12;
+                if (gain < 40) gain = 40;
+                cs->rice += gain;
+                castle_add_morale_capped_by_def(cs, 3);
+                rep.total_d_rice += gain;
+                break;
+            }
+            case TURN_SEASON_POOR: {
+                int loss = cs->rice / 10;
+                if (loss > cs->rice) loss = cs->rice;
+                cs->rice -= loss;
+                castle_sub_morale(cs, 4);
+                rep.total_d_rice -= loss;
+                break;
+            }
+            case TURN_SEASON_TYPHOON: {
+                int r_loss = cs->rice / 10;
+                int d_loss = cs->defense / 8;
+                if (d_loss < 8 && cs->defense >= 8) d_loss = 8;
+                if (r_loss > cs->rice) r_loss = cs->rice;
+                if (d_loss > cs->defense) d_loss = cs->defense;
+                cs->rice -= r_loss;
+                cs->defense -= d_loss;
+                castle_sub_morale(cs, 5);
+                rep.total_d_rice -= r_loss;
+                rep.total_d_defense -= d_loss;
+                break;
+            }
+            case TURN_SEASON_PLAGUE: {
+                int t_loss = cs->troops / 8;
+                if (t_loss < 10 && cs->troops >= 10) t_loss = 10;
+                if (t_loss > cs->troops) t_loss = cs->troops;
+                castle_sub_troops(cs, t_loss);
+                castle_sub_morale(cs, 8);
+                rep.total_d_troops -= t_loss;
+                break;
+            }
+            default:
+                break;
+        }
+    }
+
+    if (out) *out = rep;
+    return true;
+}
+
+const char *turn_covert_op_name(TurnCovertOp op) {
+    switch (op) {
+        case TURN_COVERT_SPY:    return "\x96\xa7\x92\xe3";     // 密偵
+        case TURN_COVERT_ARSON:  return "\x8f\xc4\x82\xab\x93\xa2\x82\xbf"; // 焼き討ち
+        case TURN_COVERT_RAID:   return "\x95\xba\x92\x44";     // 兵奪
+        case TURN_COVERT_KAMURO: return "\x82\xa9\x82\xde\x82\xeb";   // かむろ
+        default:                 return "\x96\xa7\x92\xe3";
+    }
+}
+
+const char *turn_covert_op_ascii(TurnCovertOp op) {
+    switch (op) {
+        case TURN_COVERT_SPY:    return "SPY";
+        case TURN_COVERT_ARSON:  return "ARSON";
+        case TURN_COVERT_RAID:   return "RAID";
+        case TURN_COVERT_KAMURO: return "KAMURO";
+        default:                 return "SPY";
+    }
+}
+
+bool turn_run_covert_op(TurnState *ts, Scenario *sc, int from_castle,
+                        int target_castle, int officer_id,
+                        TurnCovertOp op, TurnCovertResult *out) {
+    if (!ts || !sc || !out) return false;
+    memset(out, 0, sizeof(*out));
+    out->target_castle = target_castle;
+
+    if (from_castle < 0 || from_castle >= sc->num_castles) return false;
+    ScenarioCastle *src_c = &sc->castles[from_castle];
+    if (src_c->faction_id != ts->player_faction) return false;
+
+    int oid = (officer_id >= 0) ? officer_id
+                                : turn_find_idle_officer(sc, ts, from_castle);
+    if (oid < 0 || oid >= sc->num_officers || ts->acted[oid]) return false;
+    const ScenarioOfficer *o = &sc->officers[oid];
+
+    int cost = 150;
+    if (op == TURN_COVERT_ARSON) cost = 300;
+    else if (op == TURN_COVERT_RAID) cost = 350;
+    else if (op == TURN_COVERT_KAMURO) cost = 250;
+    if (src_c->gold < cost) return false;
+
+    if (op != TURN_COVERT_KAMURO) {
+        if (target_castle < 0 || target_castle >= sc->num_castles) return false;
+        if (sc->castles[target_castle].faction_id == ts->player_faction) return false;
+    }
+
+    src_c->gold -= cost;
+    ts->acted[oid] = 1;
+    out->ok = true;
+
+    if (op == TURN_COVERT_KAMURO) {
+        if (ts->kamuro_level < 3) ts->kamuro_level++;
+        out->success = true;
+        out->chance_pct = 100;
+        if (target_castle >= 0 && target_castle < sc->num_castles) {
+            ts->scouted[target_castle] = 1;
+        }
+        snprintf(out->text, sizeof(out->text), "%s\n\x82\xa9\x82\xde\x82\xeb LV.%d",
+                 o->full_name_sjis, ts->kamuro_level);
+        return true;
+    }
+
+    ScenarioCastle *tc = &sc->castles[target_castle];
+    int def_intel = 50;
+    if (tc->lord_officer_id >= 0 && tc->lord_officer_id < sc->num_officers) {
+        def_intel = sc->officers[tc->lord_officer_id].intel;
+    }
+
+    int chance = 55 + (o->intel - def_intel) / 2 + ts->kamuro_level * 10;
+    if (op == TURN_COVERT_SPY) chance += 20;
+    if (chance < 15) chance = 15;
+    if (chance > 95) chance = 95;
+    out->chance_pct = chance;
+
+    uint32_t rng = (uint32_t)(from_castle * 313 + target_castle * 97 +
+                              oid * 17 + ts->month * 13 + (int)op * 7 + 1);
+    int roll = (int)(turn_rng(&rng) % 100u);
+    out->success = (roll < chance);
+
+    if (!out->success) {
+        snprintf(out->text, sizeof(out->text), "%s\n%s " SJIS_FAIL,
+                 o->full_name_sjis, turn_covert_op_name(op));
+        return true;
+    }
+
+    ts->scouted[target_castle] = 1;
+    out->intel_troops = tc->troops;
+    out->intel_defense = tc->defense;
+    out->intel_gold = tc->gold;
+    out->intel_rice = tc->rice;
+    out->intel_morale = tc->morale;
+
+    if (op == TURN_COVERT_ARSON) {
+        int r_burn = tc->rice * (15 + o->intel / 10) / 100;
+        if (r_burn < 60 && tc->rice >= 60) r_burn = 60;
+        if (r_burn > tc->rice) r_burn = tc->rice;
+        int d_burn = 12 + o->intel / 8;
+        if (d_burn > tc->defense) d_burn = tc->defense;
+        tc->rice -= r_burn;
+        tc->defense -= d_burn;
+        castle_sub_morale(tc, 6);
+        out->d_enemy_rice = -r_burn;
+        out->d_enemy_defense = -d_burn;
+    } else if (op == TURN_COVERT_RAID) {
+        int stolen = 20 + o->intel / 2 + tc->troops / 12;
+        if (stolen > 120) stolen = 120;
+        if (stolen > tc->troops) stolen = tc->troops;
+        castle_sub_troops(tc, stolen);
+        castle_sub_morale(tc, 5);
+        castle_set_troops(src_c, src_c->troops + stolen);
+        out->d_enemy_troops = -stolen;
+        out->d_own_troops = stolen;
+    }
+
+    snprintf(out->text, sizeof(out->text), "%s\n%s " SJIS_DONE " (%s)",
+             o->full_name_sjis, turn_covert_op_name(op), tc->name_sjis);
+    return true;
+}

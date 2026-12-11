@@ -51,6 +51,9 @@ typedef struct {
     int     prestige;               // 朝廷への貢献度
     int     court_rank;             // 0..5, derived from prestige
     uint8_t relations[MAX_FACTIONS][MAX_FACTIONS];
+    // V27: Main.exe covert-ops intelligence state (密偵 / かむろ)
+    uint8_t scouted[MAX_CASTLES];
+    int     kamuro_level;           // 0..3 (かむろ spy network level)
 } TurnState;
 
 typedef struct {
@@ -183,6 +186,65 @@ bool turn_rice_trade(TurnState *ts, Scenario *sc, int castle_id, int officer_id,
 // Troop training (雑兵訓練 / 流鏑馬, Main.exe @ 0x51a99..0x51ab2): training 0..100.
 bool turn_train_troops(TurnState *ts, Scenario *sc, int castle_id, int officer_id,
                        bool yabusame, TurnResult *res);
+
+// V27: Main.exe (0x50d04..0x50d9c) disasters & good/bad harvest years
+typedef enum {
+    TURN_SEASON_NORMAL = 0, // 平年 (100% harvest)
+    TURN_SEASON_BUMPER,     // 豊作 (140% harvest, morale +3)
+    TURN_SEASON_POOR,       // 凶作 (65% harvest, morale -4)
+    TURN_SEASON_TYPHOON,    // 台風 (defense -12%, rice -10%, morale -5)
+    TURN_SEASON_PLAGUE,     // 疫病 (troops -12%, morale -8)
+    TURN_SEASON_EVENT_COUNT
+} TurnSeasonEvent;
+
+typedef struct {
+    TurnSeasonEvent kind;
+    int             circuit_id;       // 0..7 or -1 for nationwide
+    int             harvest_mult_pct; // 65, 100, or 140
+    int             affected_castles;
+    int             total_d_rice;
+    int             total_d_troops;
+    int             total_d_defense;
+} TurnSeasonReport;
+
+const char     *turn_season_event_name(TurnSeasonEvent ev);
+const char     *turn_season_event_ascii(TurnSeasonEvent ev);
+TurnSeasonEvent turn_eval_season_event(int year, int month, int *out_circuit);
+int             turn_projected_harvest(const ScenarioCastle *cs, TurnSeasonEvent ev);
+bool            turn_apply_season_event(Scenario *sc, TurnSeasonEvent ev,
+                                        int circuit_id, TurnSeasonReport *out);
+
+// V27: Main.exe (0x51a5f..0x52020) covert operations (密偵 / 焼き討ち / 兵奪 / かむろ)
+typedef enum {
+    TURN_COVERT_SPY = 0,   // 密偵 (Main.exe @ 0x51b0b, 0x5201b)
+    TURN_COVERT_ARSON,     // 焼き討ち (Main.exe @ 0x51b10, 0x52012)
+    TURN_COVERT_RAID,      // 兵奪 (Main.exe @ 0x51b28)
+    TURN_COVERT_KAMURO,    // かむろ (Main.exe @ 0x4ee57, 0x51a5f)
+    TURN_COVERT_OP_COUNT
+} TurnCovertOp;
+
+typedef struct {
+    bool ok;
+    bool success;
+    int  chance_pct;
+    int  target_castle;
+    int  intel_troops;
+    int  intel_defense;
+    int  intel_gold;
+    int  intel_rice;
+    int  intel_morale;
+    int  d_enemy_rice;
+    int  d_enemy_defense;
+    int  d_enemy_troops;
+    int  d_own_troops;
+    char text[TURN_TEXT_MAX];
+} TurnCovertResult;
+
+const char *turn_covert_op_name(TurnCovertOp op);
+const char *turn_covert_op_ascii(TurnCovertOp op);
+bool        turn_run_covert_op(TurnState *ts, Scenario *sc, int from_castle,
+                               int target_castle, int officer_id,
+                               TurnCovertOp op, TurnCovertResult *out);
 
 // Testbench cheats (子任务 14): fill the selected castle's coffers/garrison
 // and clear every officer's monthly action flag.
