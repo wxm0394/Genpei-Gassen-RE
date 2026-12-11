@@ -89,6 +89,18 @@ bool raw_sprite_load_sheet_width(const char *path, uint16_t width, RawSprite *ou
 /* Release a single RawSprite pixel buffer. */
 void raw_sprite_free(RawSprite *spr);
 
+/* V21: PC-98 3-plane (8-colour, 3 bytes per 8 pixels) raw decoders for
+ * Hikuchi.gp (80x48 x36), Hkei.gp (192x96), and Mainanm.gp (320x1833). */
+bool raw_sprite_decode_3plane(const uint8_t *data, size_t data_len,
+                              uint16_t width, uint16_t height,
+                              RawSprite *out);
+int  raw_sprite_decode_tile_bank_3plane(const uint8_t *data, size_t data_len,
+                                        uint16_t tile_w, uint16_t tile_h,
+                                        int max_tiles, RawSpriteBank *bank);
+bool raw_sprite_load_tile_bank_3plane(const char *path, uint16_t tile_w, uint16_t tile_h,
+                                      int max_tiles, RawSpriteBank *bank);
+bool raw_sprite_load_sheet_width_3plane(const char *path, uint16_t width, RawSprite *out);
+
 /* Release every pixel buffer owned by a bank. */
 void raw_sprite_free_bank(RawSpriteBank *bank);
 

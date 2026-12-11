@@ -1095,6 +1095,12 @@ static bool battle_input(Scenario *sc, const InputState *in, YphzKey key) {
     return true;
 }
 
+static RawSpriteBank s_hground_bank = {0};
+static RawSpriteBank s_hikuchi_bank = {0};
+static RawSprite     s_hkei_sheet   = {0};
+static RawSprite     s_mainanm_sheet = {0};
+static uint32_t      s_v21_anim_tick = 0;
+
 static void render_battle(const Scenario *sc) {
     if (s_battle_bg.pixels) {
         hal_video_blit_indexed(0, 0, s_battle_bg.width, s_battle_bg.height,
@@ -1135,6 +1141,14 @@ static void render_battle(const Scenario *sc) {
         uint8_t ttile = 0;
         kassen_get_battle_terrain(&g_kassen, &tx, &ty, &ttile, &tbonus);
         kassen_terrain_draw_minimap(290, 210, &g_kassen);
+        if (s_hground_bank.count > 0) {
+            int gidx = (int)(ttile % (uint8_t)s_hground_bank.count);
+            const RawSprite *gt = &s_hground_bank.tiles[gidx];
+            if (gt->pixels && gt->width == 48 && gt->height == 48) {
+                hal_video_draw_rect(235, 209, 50, 50, 6);
+                hal_video_blit_indexed(236, 210, 48, 48, gt->pixels, 48);
+            }
+        }
         char tinfo[64];
         snprintf(tinfo, sizeof(tinfo), "%s +%d%%",
                  kassen_terrain_name(ttile), tbonus);
@@ -1159,6 +1173,11 @@ static void render_battle(const Scenario *sc) {
     hal_video_draw_text_sjis(504, 240, line, 6);
     snprintf(line, sizeof(line), SJIS_DEFENSE " %d", g_kassen.defense);
     hal_video_draw_text_sjis(504, 254, line, 6);
+
+    if (s_hkei_sheet.pixels && s_hkei_sheet.width >= 48 && s_hkei_sheet.height >= 48) {
+        hal_video_draw_rect(163, 43, 50, 50, 6);
+        hal_video_blit_indexed(164, 44, 48, 48, s_hkei_sheet.pixels, s_hkei_sheet.width);
+    }
 
     // Turn counter.
     snprintf(line, sizeof(line), SJIS_KASSEN "  TURN %d", g_kassen.turn + 1);
@@ -1197,6 +1216,14 @@ static void render_battle(const Scenario *sc) {
         hal_video_fill_rect(x - 3, y - 3, w + 6, h + 6, 1);
         hal_video_draw_rect(x - 3, y - 3, w + 6, h + 6, 6);
         hal_video_blit_indexed(x, y, w, h, s_battle_duel.pixels, w);
+        if (s_hikuchi_bank.count > 0) {
+            int df = (int)((s_v21_anim_tick / 6u) % (uint32_t)s_hikuchi_bank.count);
+            const RawSprite *ds = &s_hikuchi_bank.tiles[df];
+            if (ds->pixels && ds->width == 80 && ds->height == 48) {
+                hal_video_blit_transparent(x + w - 84, y + h - 52, 80, 48,
+                                           ds->pixels, 80, 0);
+            }
+        }
         char banner[64];
         snprintf(banner, sizeof(banner), SJIS_DUEL "  %s " SJIS_VICTORY,
                  g_kassen.duel_winner == 0 ? SJIS_ATT_SIDE : SJIS_DEF_SIDE);
@@ -1204,6 +1231,8 @@ static void render_battle(const Scenario *sc) {
         hal_video_draw_rect(x, y + h + 4, w, 20, 7);
         hal_video_draw_text_sjis(x + 10, y + h + 7, banner, 6);
     }
+
+    s_v21_anim_tick++;
 
     // Result overlay.
     if (g_kassen.finished) {
@@ -2379,6 +2408,67 @@ static void v20_selftest_run(void) {
     raw_sprite_free_bank(&mo);
 }
 
+static void v21_selftest_run(void) {
+    char hg_path[512], hk_path[512], hkei_path[512], ma_path[512];
+    snprintf(hg_path, sizeof(hg_path), "%s/Hground.gp", s_asset_dir);
+    snprintf(hk_path, sizeof(hk_path), "%s/Hikuchi.gp", s_asset_dir);
+    snprintf(hkei_path, sizeof(hkei_path), "%s/Hkei.gp", s_asset_dir);
+    snprintf(ma_path, sizeof(ma_path), "%s/Mainanm.gp", s_asset_dir);
+
+    RawSpriteBank hg = {0}, hk = {0};
+    RawSprite hkei = {0}, ma = {0};
+
+    bool hg_ok = raw_sprite_load_tile_bank(hg_path, 48, 48, 128, &hg);
+    int hg_nz = 0;
+    if (hg_ok && hg.count > 0 && hg.tiles[0].pixels) {
+        for (int i = 0; i < 48 * 48; i++) if (hg.tiles[0].pixels[i] != 0) hg_nz++;
+    }
+    printf("[V21] hground ok=%d tiles=%d size=%dx%d non_zero=%d\n",
+           hg_ok ? 1 : 0, hg.count,
+           hg.count > 0 ? hg.tiles[0].width : 0,
+           hg.count > 0 ? hg.tiles[0].height : 0, hg_nz);
+
+    bool hk_ok = raw_sprite_load_tile_bank_3plane(hk_path, 80, 48, 64, &hk);
+    int hk_nz = 0;
+    if (hk_ok && hk.count > 0 && hk.tiles[0].pixels) {
+        for (int i = 0; i < 80 * 48; i++) if (hk.tiles[0].pixels[i] != 0) hk_nz++;
+    }
+    printf("[V21] hikuchi ok=%d frames=%d size=%dx%d non_zero=%d\n",
+           hk_ok ? 1 : 0, hk.count,
+           hk.count > 0 ? hk.tiles[0].width : 0,
+           hk.count > 0 ? hk.tiles[0].height : 0, hk_nz);
+
+    bool hkei_ok = raw_sprite_load_sheet_width_3plane(hkei_path, 192, &hkei);
+    int hkei_nz = 0;
+    if (hkei_ok && hkei.pixels) {
+        for (int i = 0; i < (int)hkei.width * hkei.height; i++) if (hkei.pixels[i] != 0) hkei_nz++;
+    }
+    printf("[V21] hkei ok=%d size=%dx%d non_zero=%d\n",
+           hkei_ok ? 1 : 0, hkei.width, hkei.height, hkei_nz);
+
+    bool ma_ok = raw_sprite_load_sheet_width_3plane(ma_path, 320, &ma);
+    int ma_nz = 0;
+    if (ma_ok && ma.pixels) {
+        for (int i = 0; i < (int)ma.width * ma.height; i++) if (ma.pixels[i] != 0) ma_nz++;
+    }
+    printf("[V21] mainanm ok=%d size=%dx%d non_zero=%d\n",
+           ma_ok ? 1 : 0, ma.width, ma.height, ma_nz);
+
+    if (hg_ok && hg.count == 99 && hg_nz > 0 &&
+        hk_ok && hk.count == 36 && hk_nz > 0 &&
+        hkei_ok && hkei.width == 192 && hkei.height == 96 && hkei_nz > 0 &&
+        ma_ok && ma.width == 320 && ma.height == 1833 && ma_nz > 0) {
+        printf("[V21-SELFTEST] ALL PASS\n");
+    } else {
+        printf("[V21-SELFTEST] FAIL\n");
+    }
+
+    raw_sprite_free_bank(&hg);
+    raw_sprite_free_bank(&hk);
+    raw_sprite_free(&hkei);
+    raw_sprite_free(&ma);
+}
+
 int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     int max_frames = 0;
@@ -2521,6 +2611,7 @@ int main(int argc, char *argv[]) {
     bool        v18_selftest = false;          // --v18-selftest
     bool        v19_selftest = false;          // --v19-selftest
     bool        v20_selftest = false;          // --v20-selftest
+    bool        v21_selftest = false;          // --v21-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -2802,6 +2893,8 @@ int main(int argc, char *argv[]) {
             v19_selftest = true;
         } else if (strcmp(argv[i], "--v20-selftest") == 0) {
             v20_selftest = true;
+        } else if (strcmp(argv[i], "--v21-selftest") == 0) {
+            v21_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -2847,6 +2940,10 @@ int main(int argc, char *argv[]) {
     }
     if (v20_selftest) {
         v20_selftest_run();
+        return 0;
+    }
+    if (v21_selftest) {
+        v21_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {
@@ -3096,7 +3193,25 @@ int main(int argc, char *argv[]) {
         if (raw_sprite_load_tile_bank(mo_path, 96, 96, 64, &g_montage_bank)) {
             printf("[+] Loaded Montage.gp (%d tiles 96x96)\n", g_montage_bank.count);
         }
+        char hg_path[512], hk_path[512], hkei_path[512], ma_path[512];
+        snprintf(hg_path, sizeof(hg_path), "%s/Hground.gp", s_asset_dir);
+        snprintf(hk_path, sizeof(hk_path), "%s/Hikuchi.gp", s_asset_dir);
+        snprintf(hkei_path, sizeof(hkei_path), "%s/Hkei.gp", s_asset_dir);
+        snprintf(ma_path, sizeof(ma_path), "%s/Mainanm.gp", s_asset_dir);
+        if (raw_sprite_load_tile_bank(hg_path, 48, 48, 128, &s_hground_bank)) {
+            printf("[+] Loaded Hground.gp (%d tiles 48x48)\n", s_hground_bank.count);
+        }
+        if (raw_sprite_load_tile_bank_3plane(hk_path, 80, 48, 64, &s_hikuchi_bank)) {
+            printf("[+] Loaded Hikuchi.gp (%d frames 80x48)\n", s_hikuchi_bank.count);
+        }
+        if (raw_sprite_load_sheet_width_3plane(hkei_path, 192, &s_hkei_sheet)) {
+            printf("[+] Loaded Hkei.gp (%dx%d 3-plane)\n", s_hkei_sheet.width, s_hkei_sheet.height);
+        }
+        if (raw_sprite_load_sheet_width_3plane(ma_path, 320, &s_mainanm_sheet)) {
+            printf("[+] Loaded Mainanm.gp (%dx%d 3-plane anim)\n", s_mainanm_sheet.width, s_mainanm_sheet.height);
+        }
     }
+    bool show_mainanm = false;
 
     // 6. Load & Seamlessly Stitch Strategic Japan Map (1696x360)
     size_t map_file_sz = 0;
@@ -4110,6 +4225,8 @@ int main(int argc, char *argv[]) {
                 gallery_mode = false;
             } else if (show_montage) {
                 show_montage = false;
+            } else if (show_mainanm) {
+                show_mainanm = false;
             } else if (show_treasure) {
                 show_treasure = false;
             } else if (show_dialog) {
@@ -4228,6 +4345,8 @@ int main(int argc, char *argv[]) {
                 kisetsu_expanded = !kisetsu_expanded;
             } else if (key == 'v' || key == 'V') {
                 if (g_montage_bank.count > 0) show_montage = !show_montage;
+            } else if (key == 'a' || key == 'A') {
+                if (s_mainanm_sheet.pixels) show_mainanm = !show_mainanm;
             } else if (show_montage && g_montage_bank.count > 0) {
                 if (key == YPHZ_KEY_LEFT || key == '[') {
                     montage_idx = (montage_idx - 1 + g_montage_bank.count) % g_montage_bank.count;
@@ -5259,6 +5378,17 @@ int main(int argc, char *argv[]) {
             if (show_montage) {
                 hud_montage_render_modal(&g_montage_bank, montage_idx);
             }
+            if (show_mainanm && s_mainanm_sheet.pixels && s_mainanm_sheet.height >= 48) {
+                int y_off = ((frame_count / 8) * 48) % (s_mainanm_sheet.height - 48);
+                int mx = 152, my = 120, mw = 336, mh = 86;
+                hal_video_fill_rect(mx, my, mw, mh, 1);
+                hal_video_draw_rect(mx, my, mw, mh, 6);
+                hal_video_blit_indexed(mx + 8, my + 8, 320, 48,
+                                       s_mainanm_sheet.pixels + (size_t)y_off * 320, 320);
+                char abuf[64];
+                snprintf(abuf, sizeof(abuf), "Mainanm.gp 320x48 y=%d [A/ESC]", y_off);
+                hal_video_draw_text_sjis(mx + 12, my + 62, abuf, 6);
+            }
             hud_guide_render(&g_guide, &cur_kao, &g_scenario, &g_turn,
                              cur_castle);
         }
@@ -5334,6 +5464,10 @@ int main(int argc, char *argv[]) {
     hud_kisetsu_free(&g_kisetsu_bank);
     raw_sprite_free(&g_maincmd_sheet);
     raw_sprite_free_bank(&g_montage_bank);
+    raw_sprite_free_bank(&s_hground_bank);
+    raw_sprite_free_bank(&s_hikuchi_bank);
+    raw_sprite_free(&s_hkei_sheet);
+    raw_sprite_free(&s_mainanm_sheet);
     if (japan_map_pixels) free(japan_map_pixels);
     if (pld_data) free(pld_data);
     if (lose_pld_data) free(lose_pld_data);

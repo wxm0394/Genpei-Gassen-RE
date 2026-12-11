@@ -293,6 +293,13 @@ check "V20 Maincmd 96x1275 raw decode"  "\[V20\] maincmd ok=1 size=96x1275 non_z
 check "V20 Montage 51x 96x96 bank"      "\[V20\] montage ok=1 tiles=51 tile0=96x96 non_zero=[1-9][0-9]*" --v20-selftest
 check "V20 GUI map loads V20 bitmaps"   "\[\+\] Loaded Kisetsu\.gp \(11 seasonal 160x128 frames\)" --map -c 30 --frames 2
 
+echo "== sub-task 23 (V21): Mainanm / Hground / Hikuchi / Hkei bitmaps =="
+check "V21 Hground 99x 48x48 4-plane"   "\[V21\] hground ok=1 tiles=99 size=48x48 non_zero=[1-9][0-9]*" --v21-selftest
+check "V21 Hikuchi 36x 80x48 3-plane"   "\[V21\] hikuchi ok=1 frames=36 size=80x48 non_zero=[1-9][0-9]*" --v21-selftest
+check "V21 Hkei 192x96 3-plane"         "\[V21\] hkei ok=1 size=192x96 non_zero=[1-9][0-9]*" --v21-selftest
+check "V21 Mainanm 320x1833 3-plane"    "\[V21\] mainanm ok=1 size=320x1833 non_zero=[1-9][0-9]*" --v21-selftest
+check "V21 GUI map loads V21 assets"    "\[\+\] Loaded Hground\.gp \(99 tiles 48x48\)" --map -c 30 --frames 2
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
