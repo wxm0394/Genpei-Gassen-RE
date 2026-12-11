@@ -689,6 +689,8 @@ static void draw_treasure_panel(const TreasureState *tr, int sel,
 
 static KassenState g_kassen;
 static bool        g_battle_mode = false;
+static bool        g_battle_grid_mode = false;
+static KassenGridState g_kassen_grid;
 static int         g_battle_finished_frame = -1;
 static int         g_battle_frame = 0;   // frames elapsed since the battle began
 static TurnState   g_turn;               // shared turn/家宝 state (子任务 9)
@@ -971,6 +973,8 @@ static bool battle_enter(Scenario *sc, int from, int to, int officer,
     }
 
     g_battle_mode = true;
+    g_battle_grid_mode = false;
+    kassen_grid_init(&g_kassen_grid, &g_kassen);
     g_battle_finished_frame = -1;
     g_battle_frame = 0;
     printf("[KASSEN] begin%s from=%d to=%d officer=%d defender=%d "
@@ -1075,6 +1079,32 @@ static bool battle_input(Scenario *sc, const InputState *in, YphzKey key) {
         if (in->lbutton_pressed || in->rbutton_pressed ||
             key != YPHZ_KEY_NONE) {
             battle_leave(sc);
+        }
+        return true;
+    }
+
+    if (key == 'g' || key == 'G') {
+        g_battle_grid_mode = !g_battle_grid_mode;
+        return true;
+    }
+    if (g_battle_grid_mode) {
+        int side = g_kassen.player_defends ? 1 : 0;
+        if (key == YPHZ_KEY_LEFT || key == 'a' || key == 'A') {
+            kassen_grid_move_unit(&g_kassen_grid, &g_kassen, g_kassen_grid.selected_unit, -1, 0);
+        } else if (key == YPHZ_KEY_RIGHT || key == 'd' || key == 'D') {
+            kassen_grid_move_unit(&g_kassen_grid, &g_kassen, g_kassen_grid.selected_unit, 1, 0);
+        } else if (key == YPHZ_KEY_UP || key == 'w' || key == 'W') {
+            kassen_grid_move_unit(&g_kassen_grid, &g_kassen, g_kassen_grid.selected_unit, 0, -1);
+        } else if (key == YPHZ_KEY_DOWN || key == 's' || key == 'S') {
+            kassen_grid_move_unit(&g_kassen_grid, &g_kassen, g_kassen_grid.selected_unit, 0, 1);
+        } else if (key == YPHZ_KEY_TAB) {
+            kassen_grid_select_next(&g_kassen_grid, side);
+        } else if (key == 'f' || key == 'F') {
+            kassen_grid_cycle_formation(&g_kassen_grid, g_kassen_grid.selected_unit);
+        } else if (key == YPHZ_KEY_ENTER || key == YPHZ_KEY_SPACE) {
+            kassen_grid_ai_step(&g_kassen_grid, &g_kassen);
+        } else if (key == YPHZ_KEY_ESCAPE) {
+            g_battle_grid_mode = false;
         }
         return true;
     }
@@ -1234,6 +1264,10 @@ static void render_battle(const Scenario *sc) {
     }
 
     s_v21_anim_tick++;
+
+    if (g_battle_grid_mode && g_kassen_grid.active) {
+        kassen_grid_render(160, 80, &g_kassen_grid, &g_kassen);
+    }
 
     // Result overlay.
     if (g_kassen.finished) {
@@ -2528,6 +2562,69 @@ static void v22_selftest_run(void) {
     raw_sprite_free_bank(&hk);
 }
 
+static void v23_selftest_run(void) {
+    char chikei_path[512], sn_path[512];
+    snprintf(chikei_path, sizeof(chikei_path), "%s/Hchikei.gp", s_asset_dir);
+    snprintf(sn_path, sizeof(sn_path), "%s/Sndata.gp", s_asset_dir);
+
+    bool t_ok = kassen_terrain_load(chikei_path);
+    Scenario *sc = (Scenario *)calloc(1, sizeof(Scenario));
+    bool sc_ok = (sc && scenario_load(sn_path, 0, sc));
+
+    if (t_ok && sc_ok) {
+        KassenState ks;
+        kassen_begin(&ks, sc, 30, 29, sc->castles[30].lord_officer_id);
+        int init_att = ks.att_troops;
+        int init_def = ks.def_troops;
+
+        KassenGridState gs;
+        kassen_grid_init(&gs, &ks);
+
+        int sum_att = 0, sum_def = 0, alive_cnt = 0;
+        for (int i = 0; i < KASSEN_GRID_MAX_UNITS; i++) {
+            if (gs.units[i].alive) alive_cnt++;
+            if (gs.units[i].side == 0) sum_att += gs.units[i].troops;
+            else                       sum_def += gs.units[i].troops;
+        }
+        bool conserve = (sum_att == init_att && sum_def == init_def);
+
+        int x_before = gs.units[0].gx;
+        int ap_before = gs.units[0].ap;
+        bool moved = kassen_grid_move_unit(&gs, &ks, 0, 1, 0);
+        int x_after = gs.units[0].gx;
+        int ap_after = gs.units[0].ap;
+
+        int f_before = gs.units[0].formation;
+        kassen_grid_cycle_formation(&gs, 0);
+        int f_after = gs.units[0].formation;
+
+        printf("[V23] grid_init ok=1 units=%d conserve=%d move=%d dx=%d ap=%d->%d form=%s->%s\n",
+               alive_cnt, conserve ? 1 : 0, moved ? 1 : 0, x_after - x_before,
+               ap_before, ap_after,
+               kassen_formation_ascii(f_before), kassen_formation_ascii(f_after));
+
+        for (int r = 0; r < 18 && !ks.finished; r++) {
+            kassen_grid_ai_step(&gs, &ks);
+        }
+        printf("[V23] grid_combat rounds=%d engagements=%d flanks=%d att=%d def=%d finished=%d\n",
+               gs.round, gs.engagements, gs.flank_hits,
+               ks.att_troops, ks.def_troops, ks.finished ? 1 : 0);
+
+        if (alive_cnt == 12 && conserve && moved && (x_after == x_before + 1) &&
+            (ap_after < ap_before) && (f_after != f_before) &&
+            gs.engagements > 0 && (ks.att_troops < init_att || ks.def_troops < init_def)) {
+            printf("[V23-SELFTEST] ALL PASS\n");
+        } else {
+            printf("[V23-SELFTEST] FAIL\n");
+        }
+    } else {
+        printf("[V23-SELFTEST] FAIL (load)\n");
+    }
+
+    free(sc);
+    kassen_terrain_free();
+}
+
 int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     int max_frames = 0;
@@ -2672,6 +2769,7 @@ int main(int argc, char *argv[]) {
     bool        v20_selftest = false;          // --v20-selftest
     bool        v21_selftest = false;          // --v21-selftest
     bool        v22_selftest = false;          // --v22-selftest
+    bool        v23_selftest = false;          // --v23-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -2957,6 +3055,8 @@ int main(int argc, char *argv[]) {
             v21_selftest = true;
         } else if (strcmp(argv[i], "--v22-selftest") == 0) {
             v22_selftest = true;
+        } else if (strcmp(argv[i], "--v23-selftest") == 0) {
+            v23_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -3010,6 +3110,10 @@ int main(int argc, char *argv[]) {
     }
     if (v22_selftest) {
         v22_selftest_run();
+        return 0;
+    }
+    if (v23_selftest) {
+        v23_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {

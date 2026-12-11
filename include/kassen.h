@@ -225,4 +225,55 @@ void     kassen_get_battle_terrain(const KassenState *ks,
                                    uint8_t *out_tile, int *out_bonus);
 void     kassen_terrain_draw_minimap(int x, int y, const KassenState *ks);
 
+
+// ---------------------------------------------------------------------------
+// V23: Real-time / turn-stepped 100x100 tactical grid & formation combat
+// ---------------------------------------------------------------------------
+
+#define KASSEN_GRID_MAX_UNITS 12   // 6 attacker + 6 defender squads
+#define KASSEN_GRID_SIDE_UNITS 6
+
+typedef enum {
+    KASSEN_FORM_GYORIN = 0, // 魚鱗 (Fish Scale: attack +20%)
+    KASSEN_FORM_KAKUYOKU,   // 鶴翼 (Crane Wing: flank +15%)
+    KASSEN_FORM_HOEN,       // 方円 (Square Circle: defense +25%)
+    KASSEN_FORM_COUNT
+} KassenFormation;
+
+typedef struct {
+    int  id;
+    int  side;      // 0 = attacker, 1 = defender
+    int  gx, gy;    // sector coords (0..KASSEN_SECTOR_W-1, 0..KASSEN_SECTOR_H-1)
+    int  troops;
+    int  morale;
+    int  ap;        // movement action points per turn
+    int  formation; // KassenFormation
+    bool alive;
+} KassenGridUnit;
+
+typedef struct {
+    bool           active;
+    int            sector_x0;
+    int            sector_y0;
+    int            selected_unit; // 0..5 (player side)
+    int            round;
+    int            engagements;
+    int            flank_hits;
+    KassenGridUnit units[KASSEN_GRID_MAX_UNITS];
+} KassenGridState;
+
+int         kassen_terrain_move_cost(uint8_t tile_id);
+const char *kassen_formation_name(int formation);
+const char *kassen_formation_ascii(int formation);
+
+void kassen_grid_init(KassenGridState *gs, const KassenState *ks);
+bool kassen_grid_move_unit(KassenGridState *gs, KassenState *ks,
+                           int uid, int dx, int dy);
+void kassen_grid_cycle_formation(KassenGridState *gs, int uid);
+void kassen_grid_select_next(KassenGridState *gs, int side);
+void kassen_grid_ai_step(KassenGridState *gs, KassenState *ks);
+void kassen_grid_sync_totals(const KassenGridState *gs, KassenState *ks);
+void kassen_grid_render(int x, int y, const KassenGridState *gs,
+                        const KassenState *ks);
+
 #endif // YPHZ_KASSEN_H

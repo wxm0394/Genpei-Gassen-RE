@@ -951,3 +951,324 @@ void kassen_terrain_draw_minimap(int x, int y, const KassenState *ks) {
                             scale + 2, scale + 2, 4);
     }
 }
+
+// ---------------------------------------------------------------------------
+// V23: 100x100 tactical grid movement, flanking & formation combat
+// ---------------------------------------------------------------------------
+
+int kassen_terrain_move_cost(uint8_t tile_id) {
+    switch (tile_id) {
+        case 0:  return 1; // Plain
+        case 1:  return 2; // Hill
+        case 2:  return 2; // Forest
+        case 3:  return 3; // Mountain
+        case 4:  return 3; // River / Water
+        default: return 2; // Castle / Pass
+    }
+}
+
+const char *kassen_formation_name(int formation) {
+    switch (formation) {
+        case KASSEN_FORM_GYORIN:   return "Ø"; // 魚鱗
+        case KASSEN_FORM_KAKUYOKU: return "ß"; // 鶴翼
+        case KASSEN_FORM_HOEN:     return "û~"; // 方円
+        default:                   return "Ø";
+    }
+}
+
+const char *kassen_formation_ascii(int formation) {
+    switch (formation) {
+        case KASSEN_FORM_GYORIN:   return "GYORIN";
+        case KASSEN_FORM_KAKUYOKU: return "KAKUYOKU";
+        case KASSEN_FORM_HOEN:     return "HOEN";
+        default:                   return "GYORIN";
+    }
+}
+
+static int grid_unit_at(const KassenGridState *gs, int gx, int gy) {
+    for (int i = 0; i < KASSEN_GRID_MAX_UNITS; i++) {
+        if (gs->units[i].alive && gs->units[i].gx == gx && gs->units[i].gy == gy) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static int grid_count_adjacent_allies(const KassenGridState *gs, int side,
+                                      int tx, int ty, int exclude_uid) {
+    static const int d[4][2] = {{1,0},{-1,0},{0,1},{0,-1}};
+    int cnt = 0;
+    for (int k = 0; k < 4; k++) {
+        int u = grid_unit_at(gs, tx + d[k][0], ty + d[k][1]);
+        if (u >= 0 && u != exclude_uid && gs->units[u].side == side) {
+            cnt++;
+        }
+    }
+    return cnt;
+}
+
+void kassen_grid_sync_totals(const KassenGridState *gs, KassenState *ks) {
+    if (!gs || !ks) return;
+    int att = 0, def = 0;
+    for (int i = 0; i < KASSEN_GRID_MAX_UNITS; i++) {
+        if (!gs->units[i].alive) continue;
+        if (gs->units[i].side == 0) att += gs->units[i].troops;
+        else                        def += gs->units[i].troops;
+    }
+    ks->att_troops = att;
+    ks->def_troops = def;
+    check_finished(ks);
+}
+
+static void grid_resolve_clash(KassenGridState *gs, KassenState *ks,
+                               int att_uid, int def_uid) {
+    KassenGridUnit *a = &gs->units[att_uid];
+    KassenGridUnit *d = &gs->units[def_uid];
+    if (!a->alive || !d->alive) return;
+
+    uint8_t def_tile = kassen_terrain_at(gs->sector_x0 + d->gx, gs->sector_y0 + d->gy);
+    int terrain_def = kassen_terrain_defense_bonus(def_tile);
+    int flankers = grid_count_adjacent_allies(gs, a->side, d->gx, d->gy, att_uid);
+    if (flankers > 0) gs->flank_hits++;
+
+    int att_mult = 100;
+    if (a->formation == KASSEN_FORM_GYORIN) att_mult += 20;
+    if (a->formation == KASSEN_FORM_KAKUYOKU && flankers > 0) att_mult += 15;
+    att_mult += flankers * 15;
+
+    int def_mult = 100 + terrain_def;
+    if (d->formation == KASSEN_FORM_HOEN) def_mult += 25;
+
+    int dmg_to_def = (14 + a->troops / 5) * att_mult / def_mult;
+    int dmg_to_att = (8 + d->troops / 7) * def_mult / (att_mult + 20);
+    if (dmg_to_def < 6) dmg_to_def = 6;
+    if (dmg_to_att < 3) dmg_to_att = 3;
+
+    if (dmg_to_def > d->troops) dmg_to_def = d->troops;
+    if (dmg_to_att > a->troops) dmg_to_att = a->troops;
+
+    d->troops -= dmg_to_def;
+    a->troops -= dmg_to_att;
+    if (d->troops <= 0) { d->troops = 0; d->alive = false; }
+    if (a->troops <= 0) { a->troops = 0; a->alive = false; }
+
+    gs->engagements++;
+    if (ks) {
+        ks->last_att_loss = (a->side == 0) ? dmg_to_att : dmg_to_def;
+        ks->last_def_loss = (a->side == 0) ? dmg_to_def : dmg_to_att;
+        if (a->side == 0) {
+            ks->defense -= 6 + flankers * 3;
+            if (ks->defense < 0) ks->defense = 0;
+        }
+        kassen_grid_sync_totals(gs, ks);
+    }
+}
+
+void kassen_grid_init(KassenGridState *gs, const KassenState *ks) {
+    if (!gs || !ks) return;
+    memset(gs, 0, sizeof(*gs));
+    gs->active = true;
+    kassen_terrain_sector(ks->from_castle, ks->to_castle,
+                          &gs->sector_x0, &gs->sector_y0);
+
+    int att_rem = ks->att_troops;
+    int def_rem = ks->def_troops;
+
+    for (int i = 0; i < KASSEN_GRID_SIDE_UNITS; i++) {
+        // Attacker squad (west side, x=1..4)
+        KassenGridUnit *au = &gs->units[i];
+        au->id = i;
+        au->side = 0;
+        KassenFormationSlot sl = {0, 0, 0};
+        kassen_terrain_formation_slot(i, &sl);
+        au->gx = 1 + (int)(sl.a % 4);
+        au->gy = 2 + i * 2;
+        if (au->gy >= KASSEN_SECTOR_H - 1) au->gy = KASSEN_SECTOR_H - 2;
+        int share_a = (i == KASSEN_GRID_SIDE_UNITS - 1) ? att_rem : (ks->att_troops / KASSEN_GRID_SIDE_UNITS);
+        if (share_a < 0) share_a = 0;
+        au->troops = share_a;
+        att_rem -= share_a;
+        au->morale = ks->att_morale;
+        au->ap = 4;
+        au->formation = i % KASSEN_FORM_COUNT;
+        au->alive = (au->troops > 0);
+
+        // Defender squad (east side, x=14..18)
+        KassenGridUnit *du = &gs->units[KASSEN_GRID_SIDE_UNITS + i];
+        du->id = KASSEN_GRID_SIDE_UNITS + i;
+        du->side = 1;
+        KassenFormationSlot sl2 = {0, 0, 0};
+        kassen_terrain_formation_slot(KASSEN_GRID_SIDE_UNITS + i, &sl2);
+        du->gx = KASSEN_SECTOR_W - 2 - (int)(sl2.a % 4);
+        du->gy = 2 + i * 2;
+        if (du->gy >= KASSEN_SECTOR_H - 1) du->gy = KASSEN_SECTOR_H - 2;
+        int share_d = (i == KASSEN_GRID_SIDE_UNITS - 1) ? def_rem : (ks->def_troops / KASSEN_GRID_SIDE_UNITS);
+        if (share_d < 0) share_d = 0;
+        du->troops = share_d;
+        def_rem -= share_d;
+        du->morale = ks->def_morale;
+        du->ap = 4;
+        du->formation = (i == 0) ? KASSEN_FORM_HOEN : (i % KASSEN_FORM_COUNT);
+        du->alive = (du->troops > 0);
+    }
+
+    gs->selected_unit = ks->player_defends ? KASSEN_GRID_SIDE_UNITS : 0;
+}
+
+bool kassen_grid_move_unit(KassenGridState *gs, KassenState *ks,
+                           int uid, int dx, int dy) {
+    if (!gs || uid < 0 || uid >= KASSEN_GRID_MAX_UNITS) return false;
+    KassenGridUnit *u = &gs->units[uid];
+    if (!u->alive || u->ap <= 0) return false;
+    if (dx == 0 && dy == 0) return false;
+
+    int nx = u->gx + dx;
+    int ny = u->gy + dy;
+    if (nx < 0 || nx >= KASSEN_SECTOR_W || ny < 0 || ny >= KASSEN_SECTOR_H) {
+        return false;
+    }
+
+    int occ = grid_unit_at(gs, nx, ny);
+    if (occ >= 0) {
+        if (gs->units[occ].side == u->side) return false; // blocked by ally
+        u->ap = 0;
+        grid_resolve_clash(gs, ks, uid, occ);
+        return true;
+    }
+
+    uint8_t tile = kassen_terrain_at(gs->sector_x0 + nx, gs->sector_y0 + ny);
+    int cost = kassen_terrain_move_cost(tile);
+    if (u->ap < cost) cost = u->ap;
+    u->gx = nx;
+    u->gy = ny;
+    u->ap -= cost;
+    return true;
+}
+
+void kassen_grid_cycle_formation(KassenGridState *gs, int uid) {
+    if (!gs || uid < 0 || uid >= KASSEN_GRID_MAX_UNITS) return;
+    if (!gs->units[uid].alive) return;
+    gs->units[uid].formation = (gs->units[uid].formation + 1) % KASSEN_FORM_COUNT;
+}
+
+void kassen_grid_select_next(KassenGridState *gs, int side) {
+    if (!gs) return;
+    int base = (side == 0) ? 0 : KASSEN_GRID_SIDE_UNITS;
+    int cur = gs->selected_unit - base;
+    if (cur < 0 || cur >= KASSEN_GRID_SIDE_UNITS) cur = 0;
+    for (int step = 1; step <= KASSEN_GRID_SIDE_UNITS; step++) {
+        int cand = base + ((cur + step) % KASSEN_GRID_SIDE_UNITS);
+        if (gs->units[cand].alive) {
+            gs->selected_unit = cand;
+            return;
+        }
+    }
+}
+
+void kassen_grid_ai_step(KassenGridState *gs, KassenState *ks) {
+    if (!gs || !gs->active) return;
+    if (ks && ks->finished) return;
+
+    gs->round++;
+    if (ks) ks->turn++;
+
+    int player_side = (ks && ks->player_defends) ? 1 : 0;
+
+    for (int i = 0; i < KASSEN_GRID_MAX_UNITS; i++) {
+        KassenGridUnit *u = &gs->units[i];
+        if (!u->alive) continue;
+        // AI drives non-player units (and player units with remaining AP on auto-step)
+        if (u->side == player_side && u->ap < 4) continue;
+
+        int best_e = -1;
+        int best_dist = 9999;
+        for (int j = 0; j < KASSEN_GRID_MAX_UNITS; j++) {
+            if (!gs->units[j].alive || gs->units[j].side == u->side) continue;
+            int dist = abs(gs->units[j].gx - u->gx) + abs(gs->units[j].gy - u->gy);
+            if (dist < best_dist) {
+                best_dist = dist;
+                best_e = j;
+            }
+        }
+        if (best_e < 0) continue;
+
+        for (int s = 0; s < 2 && u->alive && u->ap > 0; s++) {
+            if (!gs->units[best_e].alive) break;
+            int dx = gs->units[best_e].gx - u->gx;
+            int dy = gs->units[best_e].gy - u->gy;
+            int sx = (dx > 0) ? 1 : ((dx < 0) ? -1 : 0);
+            int sy = (dy > 0) ? 1 : ((dy < 0) ? -1 : 0);
+            bool moved = false;
+            if (abs(dx) >= abs(dy) && sx != 0) {
+                moved = kassen_grid_move_unit(gs, ks, i, sx, 0);
+            }
+            if (!moved && sy != 0) {
+                moved = kassen_grid_move_unit(gs, ks, i, 0, sy);
+            }
+            if (!moved && sx != 0) {
+                moved = kassen_grid_move_unit(gs, ks, i, sx, 0);
+            }
+            if (!moved) break;
+        }
+    }
+
+    // Refresh AP for next round
+    for (int i = 0; i < KASSEN_GRID_MAX_UNITS; i++) {
+        if (gs->units[i].alive) gs->units[i].ap = 4;
+    }
+    if (ks) kassen_grid_sync_totals(gs, ks);
+}
+
+void kassen_grid_render(int x, int y, const KassenGridState *gs,
+                        const KassenState *ks) {
+    if (!gs || !gs->active) return;
+    const int cw = 16;
+    const int ch = 14;
+    const int bw = KASSEN_SECTOR_W * cw; // 320
+    const int bh = KASSEN_SECTOR_H * ch; // 224
+
+    hal_video_fill_rect(x - 4, y - 22, bw + 8, bh + 52, 1);
+    hal_video_draw_rect(x - 4, y - 22, bw + 8, bh + 52, 6);
+
+    char hdr[96];
+    snprintf(hdr, sizeof(hdr), "100x100 GRID (%d,%d) R%d [G:EXIT TAB:UNIT F:FORM]",
+             gs->sector_x0, gs->sector_y0, gs->round + 1);
+    hal_video_draw_text_sjis(x + 2, y - 19, hdr, 6);
+
+    for (int gy = 0; gy < KASSEN_SECTOR_H; gy++) {
+        for (int gx = 0; gx < KASSEN_SECTOR_W; gx++) {
+            uint8_t t = kassen_terrain_at(gs->sector_x0 + gx, gs->sector_y0 + gy);
+            uint8_t col = 2;
+            if (t == 0) col = 2;
+            else if (t == 1) col = 6;
+            else if (t == 2) col = 2;
+            else if (t == 3) col = 5;
+            else if (t == 4) col = 3;
+            else col = 7;
+            hal_video_fill_rect(x + gx * cw, y + gy * ch, cw - 1, ch - 1, col);
+        }
+    }
+
+    for (int i = 0; i < KASSEN_GRID_MAX_UNITS; i++) {
+        const KassenGridUnit *u = &gs->units[i];
+        if (!u->alive) continue;
+        int ux = x + u->gx * cw + 1;
+        int uy = y + u->gy * ch + 1;
+        uint8_t ucol = (u->side == 0) ? 4 : 1;
+        hal_video_fill_rect(ux, uy, cw - 3, ch - 3, ucol);
+        hal_video_draw_rect(ux, uy, cw - 3, ch - 3,
+                            (i == gs->selected_unit) ? 6 : 7);
+    }
+
+    if (gs->selected_unit >= 0 && gs->selected_unit < KASSEN_GRID_MAX_UNITS) {
+        const KassenGridUnit *su = &gs->units[gs->selected_unit];
+        uint8_t st = kassen_terrain_at(gs->sector_x0 + su->gx, gs->sector_y0 + su->gy);
+        char foot[128];
+        snprintf(foot, sizeof(foot), "U%d %s HP:%d AP:%d %s +%d%%  A:%d D:%d",
+                 su->id + 1, kassen_formation_name(su->formation),
+                 su->troops, su->ap, kassen_terrain_name(st),
+                 kassen_terrain_defense_bonus(st),
+                 ks ? ks->att_troops : 0, ks ? ks->def_troops : 0);
+        hal_video_draw_text_sjis(x + 2, y + bh + 6, foot, 7);
+    }
+}

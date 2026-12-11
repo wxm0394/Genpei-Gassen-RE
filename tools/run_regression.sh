@@ -305,6 +305,11 @@ check "V22 Haikei 10x 128x96 3-plane"   "\[V22\] haikei ok=1 scenes=10 size=128x
 check "V22 dynamic scene BGM routing"   "\[V22\] bgm_scenes ok=1 count=10 switches=6 dedup=1 battle_peak=[1-9][0-9]*" --v22-selftest
 check "V22 GUI map loads Haikei.gp"     "\[\+\] Loaded Haikei\.gp \(10 scenes 128x96 3-plane\)" --map -c 30 --frames 2
 
+echo "== sub-task 25 (V23): 100x100 tactical grid movement & formation combat =="
+check "V23 grid init & move & form"    "\[V23\] grid_init ok=1 units=12 conserve=1 move=1 dx=1 ap=4->[0-3] form=GYORIN->KAKUYOKU" --v23-selftest
+check "V23 grid combat & flanks"       "\[V23\] grid_combat rounds=[1-9][0-9]* engagements=[1-9][0-9]* flanks=[0-9]+ att=[0-9]+ def=[0-9]+ finished=1" --v23-selftest
+check "V23 selftest summary"           "\[V23-SELFTEST\] ALL PASS" --v23-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
