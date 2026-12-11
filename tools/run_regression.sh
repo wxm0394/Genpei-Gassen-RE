@@ -266,6 +266,13 @@ check "V13 0x22D82 daimyo safety guard" "\\[V13\\] dispatch30_29=0" --v10-selfte
 check "V13 0x2303C domestic branch"   "\\[V13\\].*domestic30=1" --v10-selftest
 check "V13 original AI turn execution" "\\[AI\\] date=1180/10 domestic=.*attacks=.*captures=.*" --scenario 0 --castle 30 --ai-step --ai-original --frames 1
 
+echo "== sub-task 19 (V17): VM native dispatch & 6-action original AI =="
+check "V17 0x226E0 context builder"    "\[V17\] ctx30 ok=1 faction=0 refA=27 refB=30 roi=[0-9]+ stance=4" --v17-selftest
+check "V17 Action 3 drill cap 100"     "\[V17\] action3_drill ret=3 training_before=95 training_after=100" --v17-selftest
+check "V17 6-way action dispatch 0..5" "\[V17\] actions0_5=0,1,2,3,4,5" --v17-selftest
+check "V17 original AI turn attacks"   "\[V17\] original_turn domestic=[1-9][0-9]* attacks=[1-9][0-9]* captures=[0-9]+ pending=[0-9]+" --v17-selftest
+check "V17 CLI --ai-original attacks"  "\[AI\] date=1180/10 domestic=[1-9][0-9]* attacks=[1-9][0-9]* captures=[0-9]+ pending=[0-9]+" --scenario 0 --castle 30 --ai-step --ai-original --frames 1
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

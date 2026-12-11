@@ -10,7 +10,7 @@
 // Tuning knobs
 // ---------------------------------------------------------------------------
 
-#define AI_MAX_TARGETS        8     // a castle never has more than 8 neighbours
+#define AI_MAX_TARGETS         8    // a castle never has more than 8 neighbours
 #define AI_DOMESTIC_PER_CASTLE 2    // domestic orders per castle per month
 #define AI_ATTACKS_PER_FACTION 1    // strategic attacks per clan per month
 #define AI_ATTACK_TROOP_MIN    400  // need this much of a garrison to march
@@ -311,6 +311,29 @@ int ai_choose_adjacent_target_22856(const Scenario *sc, int castle_id,
 }
 
 // ---------------------------------------------------------------------------
+// V16/V17: Per-castle decision context builder (0x226E0 -> DS:0x9202..0x9220).
+// ---------------------------------------------------------------------------
+bool ai_build_context_226e0(const Scenario *sc, int faction, int castle_id,
+                            int owned_castles, AiContext9202 *out) {
+    if (!sc || !out) return false;
+    if (castle_id < 0 || castle_id >= sc->num_castles) return false;
+    const ScenarioCastle *cs = &sc->castles[castle_id];
+    if (cs->faction_id != faction) return false;
+
+    memset(out, 0, sizeof(*out));
+    out->castle_id = castle_id;
+    out->ref_a = scenario_nearest_enemy_castle(sc, faction, castle_id);
+    out->ref_b = scenario_nearest_friendly_castle(sc, faction, castle_id);
+    out->faction_id = faction;
+    out->ds9212_faction = faction;
+    out->value_71b8 = cs->rice + cs->gold + cs->troops;
+    out->roi_5bc8 = ai_calc_ratio_5bc8(cs->troops + cs->rice / 2,
+                                       cs->defense + 200);
+    out->stance = (owned_castles >= 3) ? 4 : 1;
+    return true;
+}
+
+// ---------------------------------------------------------------------------
 // V13: Original 0x22D82 army dispatch executor and 31CA:0A22 march worker.
 //
 // In Main.exe:
@@ -458,23 +481,24 @@ int ai_dispatch_army_22d82(TurnState *ts, Scenario *sc, int src_castle,
 }
 
 // ---------------------------------------------------------------------------
-// V13: Original 0x2303C (0x12bb6) 6-branch domestic evaluation and dispatch.
+// V13/V17: Original 0x2303C (0x12bb6) 6-way action dispatcher.
 //
-// In Main.exe at file offset 0x12bb6 / 0x12aee:
+// In Main.exe (overlay 31CA:100C..12B8 / linear 0x32C0C..0x32EB8):
 //   di = min(gold / 50, min(10, general_stat))
 //   delta = (rand() % di) + 1
 //
-// Branches:
+// Actions:
 //   0: Charity / Relief       (morale < 100, gold >= 50) -> morale += delta, gold -= di*50
 //   1: Repair / Fortification (defense < 1000, gold >= 50) -> defense += delta*10, gold -= di*50
-//   2: Land Development       (rice < max, gold >= 100) -> rice += delta*20, gold -= di*50
-//   3: Military Drill         (training < 100, rice >= 50) -> training += delta, rice -= di*20
-//   4: Recruitment            (troops < cap, gold >= 100, rice >= 50) -> troops += delta*10
+//   2: Land Development       (gold >= 100) -> rice += delta*20, gold -= di*50
+//   3: Military Drill         (training < 100, rice >= 50) -> training += delta*3 (cap 100), rice -= di*20
+//   4: Recruitment            (troops < cap, gold >= 100, rice >= 50) -> troops += delta*15
 //   5: Officer Reward         (any officer loyalty < 100, gold >= 50) -> loyalty += delta
 // ---------------------------------------------------------------------------
-int ai_domestic_eval_and_act_2303c(TurnState *ts, Scenario *sc, int faction,
-                                   int castle, AiReport *rep) {
+int ai_dispatch_action_2303c(TurnState *ts, Scenario *sc, int faction,
+                             int castle, int action_id, AiReport *rep) {
     if (!ts || !sc || castle < 0 || castle >= sc->num_castles) return -1;
+    if (action_id < 0 || action_id > 5) return -1;
     ScenarioCastle *cs = &sc->castles[castle];
     if (cs->faction_id != faction) return -1;
 
@@ -493,104 +517,142 @@ int ai_domestic_eval_and_act_2303c(TurnState *ts, Scenario *sc, int faction,
 
     // Deterministic pseudo-RNG
     uint32_t seed = (uint32_t)(sc->year * 131u + sc->month * 17u +
-                              (uint32_t)faction * 977u + (uint32_t)castle * 37u + (uint32_t)oid * 7u + 1u);
+                              (uint32_t)faction * 977u + (uint32_t)castle * 37u +
+                              (uint32_t)oid * 7u + (uint32_t)action_id * 13u + 1u);
     ai_rng(&seed);
     int delta = (int)(seed % (uint32_t)di) + 1;
 
-    // Check 6 domestic branches in order
-    // Branch 0: Charity (0x12c48)
-    if (cs->morale < 100 && cs->gold >= 50) {
-        int cost = di * 50;
-        if (cost > cs->gold) cost = cs->gold;
-        cs->gold -= cost;
-        cs->morale += delta;
-        if (cs->morale > 100) cs->morale = 100;
-        ts->acted[oid] = 1;
-        ai_log(rep, "faction=%2d castle=%2d DOMESTIC 0 (CHARITY) +%d morale (gold -%d)",
-               faction, castle, delta, cost);
-        return 0;
-    }
-
-    // Branch 1: Fortification Repair (0x12c9c)
-    if (cs->defense < 1000 && cs->gold >= 50) {
-        int cost = di * 50;
-        if (cost > cs->gold) cost = cs->gold;
-        cs->gold -= cost;
-        int boost = delta * 10;
-        cs->defense += boost;
-        if (cs->defense > 1000) cs->defense = 1000;
-        ts->acted[oid] = 1;
-        ai_log(rep, "faction=%2d castle=%2d DOMESTIC 1 (REPAIR) +%d def (gold -%d)",
-               faction, castle, boost, cost);
-        return 1;
-    }
-
-    // Branch 2: Land Development (0x12d02)
-    if (cs->gold >= 100) {
-        int cost = di * 50;
-        if (cost > cs->gold) cost = cs->gold;
-        cs->gold -= cost;
-        int boost = delta * 20;
-        cs->rice += boost;
-        ts->acted[oid] = 1;
-        ai_log(rep, "faction=%2d castle=%2d DOMESTIC 2 (DEVELOP) +%d rice (gold -%d)",
-               faction, castle, boost, cost);
-        return 2;
-    }
-
-    // Branch 3: Military Drill (0x12f00)
-    if (cs->morale < 100 && cs->rice >= 50) {
-        int cost = di * 20;
-        if (cost > cs->rice) cost = cs->rice;
-        cs->rice -= cost;
-        cs->morale += delta;
-        if (cs->morale > 100) cs->morale = 100;
-        ts->acted[oid] = 1;
-        ai_log(rep, "faction=%2d castle=%2d DOMESTIC 3 (DRILL) +%d training (rice -%d)",
-               faction, castle, delta, cost);
-        return 3;
-    }
-
-    // Branch 4: Recruitment (0x12fb0)
-    int cap = turn_recruit_cap(cs);
-    if (cs->troops < cap && cs->gold >= 100 && cs->rice >= 50) {
-        int gold_cost = di * 40;
-        int rice_cost = di * 20;
-        if (gold_cost > cs->gold) gold_cost = cs->gold;
-        if (rice_cost > cs->rice) rice_cost = cs->rice;
-        cs->gold -= gold_cost;
-        cs->rice -= rice_cost;
-        int gain = delta * 15;
-        if (cs->troops + gain > cap) gain = cap - cs->troops;
-        cs->troops += gain;
-        ts->acted[oid] = 1;
-        ai_log(rep, "faction=%2d castle=%2d DOMESTIC 4 (RECRUIT) +%d troops",
-               faction, castle, gain);
-        return 4;
-    }
-
-    // Branch 5: Officer Reward (0x13050)
-    if (cs->gold >= 50) {
-        for (int i = 0; i < sc->num_officers; i++) {
-            ScenarioOfficer *target = &sc->officers[i];
-            if (target->is_active && target->faction_id == faction &&
-                target->castle_id == castle && target->loyalty < 100) {
-                cs->gold -= 50;
-                target->loyalty += delta;
-                if (target->loyalty > 100) target->loyalty = 100;
+    switch (action_id) {
+        case 0: // Charity (0x32C0C)
+            if (cs->morale < 100 && cs->gold >= 50) {
+                int cost = di * 50;
+                if (cost > cs->gold) cost = cs->gold;
+                cs->gold -= cost;
+                cs->morale += delta;
+                if (cs->morale > 100) cs->morale = 100;
                 ts->acted[oid] = 1;
-                ai_log(rep, "faction=%2d castle=%2d DOMESTIC 5 (REWARD) officer=%3d +%d loyalty",
-                       faction, castle, i, delta);
-                return 5;
+                ai_log(rep, "faction=%2d castle=%2d DOMESTIC 0 (CHARITY) +%d morale (gold -%d)",
+                       faction, castle, delta, cost);
+                return 0;
             }
-        }
-    }
+            return -1;
 
+        case 1: // Fortification Repair (0x32C48)
+            if (cs->defense < 1000 && cs->gold >= 50) {
+                int cost = di * 50;
+                if (cost > cs->gold) cost = cs->gold;
+                cs->gold -= cost;
+                int boost = delta * 10;
+                cs->defense += boost;
+                if (cs->defense > 1000) cs->defense = 1000;
+                ts->acted[oid] = 1;
+                ai_log(rep, "faction=%2d castle=%2d DOMESTIC 1 (REPAIR) +%d def (gold -%d)",
+                       faction, castle, boost, cost);
+                return 1;
+            }
+            return -1;
+
+        case 2: // Land Development (0x32C70)
+            if (cs->gold >= 100) {
+                int cost = di * 50;
+                if (cost > cs->gold) cost = cs->gold;
+                cs->gold -= cost;
+                int boost = delta * 20;
+                cs->rice += boost;
+                ts->acted[oid] = 1;
+                ai_log(rep, "faction=%2d castle=%2d DOMESTIC 2 (DEVELOP) +%d rice (gold -%d)",
+                       faction, castle, boost, cost);
+                return 2;
+            }
+            return -1;
+
+        case 3: // Military Drill (0x32C9C — V17 live trace: updates training, cap 100)
+            if (cs->training < 100 && cs->rice >= 50) {
+                int cost = di * 20;
+                if (cost > cs->rice) cost = cs->rice;
+                cs->rice -= cost;
+                int gain = delta * 3;
+                if (cs->training + gain > 100) gain = 100 - cs->training;
+                cs->training += gain;
+                ts->acted[oid] = 1;
+                ai_log(rep, "faction=%2d castle=%2d DOMESTIC 3 (DRILL) +%d training (rice -%d)",
+                       faction, castle, gain, cost);
+                return 3;
+            }
+            return -1;
+
+        case 4: { // Recruitment (0x32CE4)
+            int cap = turn_recruit_cap(cs);
+            if (cs->troops < cap && cs->gold >= 100 && cs->rice >= 50) {
+                int gold_cost = di * 40;
+                int rice_cost = di * 20;
+                if (gold_cost > cs->gold) gold_cost = cs->gold;
+                if (rice_cost > cs->rice) rice_cost = cs->rice;
+                cs->gold -= gold_cost;
+                cs->rice -= rice_cost;
+                int gain = delta * 15;
+                if (cs->troops + gain > cap) gain = cap - cs->troops;
+                cs->troops += gain;
+                ts->acted[oid] = 1;
+                ai_log(rep, "faction=%2d castle=%2d DOMESTIC 4 (RECRUIT) +%d troops",
+                       faction, castle, gain);
+                return 4;
+            }
+            return -1;
+        }
+
+        case 5: // Officer Reward (0x32D42)
+            if (cs->gold >= 50) {
+                for (int i = 0; i < sc->num_officers; i++) {
+                    ScenarioOfficer *target = &sc->officers[i];
+                    if (target->is_active && target->faction_id == faction &&
+                        target->castle_id == castle && target->loyalty < 100) {
+                        cs->gold -= 50;
+                        target->loyalty += delta;
+                        if (target->loyalty > 100) target->loyalty = 100;
+                        ts->acted[oid] = 1;
+                        ai_log(rep, "faction=%2d castle=%2d DOMESTIC 5 (REWARD) officer=%3d +%d loyalty",
+                               faction, castle, i, delta);
+                        return 5;
+                    }
+                }
+            }
+            return -1;
+
+        default:
+            return -1;
+    }
+}
+
+int ai_domestic_eval_and_act_2303c(TurnState *ts, Scenario *sc, int faction,
+                                   int castle, AiReport *rep) {
+    for (int action_id = 0; action_id < 6; action_id++) {
+        int done = ai_dispatch_action_2303c(ts, sc, faction, castle, action_id, rep);
+        if (done >= 0) return done;
+    }
     return -1;
 }
 
+static bool ai_has_low_loyalty_officer(const Scenario *sc, int faction,
+                                       int castle, int threshold) {
+    for (int i = 0; i < sc->num_officers; i++) {
+        const ScenarioOfficer *o = &sc->officers[i];
+        if (o->is_active && o->faction_id == faction &&
+            o->castle_id == castle && o->loyalty < threshold) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // ---------------------------------------------------------------------------
-// Full Original Decision Pipeline
+// V17: Full Original Decision Pipeline
+//   1. 0x226E0 context builder (AiContext9202)
+//   2. 0x22F60 strategic gate:
+//        - Offensive siege when border castle has garrison & ROI margin
+//          (kassen_auto_resolve for AI-vs-AI, pending[] queue for AI-vs-player)
+//        - Friendly reinforcement via 0x22856 target selector + 0x22D82 march
+//   3. Balanced 6-way 0x2303C action dispatch (avoids Branch-1 starvation)
 // ---------------------------------------------------------------------------
 void ai_run_turn_original(TurnState *ts, Scenario *sc, AiReport *report) {
     if (!ts || !sc || !report) return;
@@ -601,45 +663,145 @@ void ai_run_turn_original(TurnState *ts, Scenario *sc, AiReport *report) {
     for (int f = 0; f < 15; f++) {
         if (f == player) continue;
 
-        // Check if clan holds at least one castle
         int owns = 0;
         for (int c = 0; c < sc->num_castles; c++) {
-            if (sc->castles[c].faction_id == f) {
-                owns++;
-            }
+            if (sc->castles[c].faction_id == f) owns++;
         }
         if (owns == 0) continue;
 
-        // Default stance: 4 (aggressive) if holding >= 3 castles, else 1
-        int stance = (owns >= 3) ? 4 : 1;
+        uint32_t rng = (uint32_t)(sc->year * 131u + sc->month * 17u +
+                                  (uint32_t)f * 977u + 19u);
+        ai_rng(&rng);
+
+        int launched = 0;
 
         for (int c = 0; c < sc->num_castles; c++) {
             if (sc->castles[c].faction_id != f) continue;
 
-            // Step 1: V10 Strategic Target Selection (0x22856)
-            int ref_a = scenario_nearest_enemy_castle(sc, f, c);
-            int ref_b = scenario_nearest_friendly_castle(sc, f, c);
-            AiAdjacentTarget sel;
-            int chosen = ai_choose_adjacent_target_22856(
-                sc, c, f, ref_a, ref_b, c, 50, NULL, NULL, &sel);
+            // Step 1: 0x226E0 Context Preparation
+            AiContext9202 ctx;
+            if (!ai_build_context_226e0(sc, f, c, owns, &ctx)) continue;
 
-            bool dispatched = false;
-            if (chosen >= 0 && sc->castles[c].troops > 400) {
-                int roi = ai_calc_ratio_5bc8(sc->castles[chosen].rice, 100);
-                int count = ai_dispatch_army_22d82(ts, sc, c, chosen, stance, roi);
-                if (count > 0) {
-                    dispatched = true;
-                    report->attacks++;
-                    ai_log(report, "faction=%2d DISPATCH castle=%2d -> %2d (officers=%d)",
-                           f, c, chosen, count);
+            ScenarioCastle *cs = &sc->castles[c];
+            bool strategic_done = false;
+
+            // Step 2a: 0x22F60 Strategic Gate — Offensive Attack
+            if (launched < AI_ATTACKS_PER_FACTION &&
+                cs->troops > AI_ATTACK_TROOP_MIN &&
+                ctx.roi_5bc8 >= 40) {
+                int targets[AI_MAX_TARGETS];
+                int nt = kassen_list_targets(sc, c, f, targets, AI_MAX_TARGETS);
+                int target = -1;
+                int target_troops = 0;
+                for (int t = 0; t < nt; t++) {
+                    ScenarioCastle *tc = &sc->castles[targets[t]];
+                    if (tc->troops + AI_ATTACK_MARGIN >= cs->troops) continue;
+                    if (target < 0 || tc->troops < target_troops) {
+                        target = targets[t];
+                        target_troops = tc->troops;
+                    }
+                }
+                if (target >= 0 && (int)(ai_rng(&rng) % 100u) < AI_ATTACK_CHANCE) {
+                    int officer = turn_find_attack_officer_faction(sc, ts, f, c);
+                    if (officer < 0) officer = cs->lord_officer_id;
+                    if (officer >= 0) {
+                        ts->acted[officer] = 1;
+                        launched++;
+                        report->attacks++;
+                        strategic_done = true;
+
+                        if (sc->castles[target].faction_id == player) {
+                            if (report->pending_count < AI_MAX_PENDING) {
+                                AiPendingBattle *pb =
+                                    &report->pending[report->pending_count++];
+                                pb->from = c;
+                                pb->to = target;
+                                pb->officer = officer;
+                                ai_log(report,
+                                       "faction=%2d ORIG ATTACKS PLAYER castle=%2d from=%2d officer=%3d",
+                                       f, target, c, officer);
+                            }
+                        } else {
+                            KassenState ks;
+                            bool captured =
+                                kassen_auto_resolve(sc, c, target, officer, &ks);
+                            if (captured) {
+                                report->captures++;
+                                ai_log(report,
+                                       "faction=%2d ORIG CAPTURED castle=%2d (from %2d)",
+                                       f, target, c);
+                            } else {
+                                ai_log(report,
+                                       "faction=%2d ORIG assault on castle=%2d repelled",
+                                       f, target);
+                            }
+                        }
+                    }
                 }
             }
 
-            // Step 2: V13 6-branch Domestic Decision (0x2303C)
-            if (!dispatched) {
-                for (int k = 0; k < 2; k++) {
-                    int branch = ai_domestic_eval_and_act_2303c(ts, sc, f, c, report);
-                    if (branch < 0) break;
+            // Step 2b: 0x22856 + 0x22D82 Friendly Reinforcement
+            if (!strategic_done && cs->troops > AI_ATTACK_TROOP_MIN) {
+                AiAdjacentTarget sel;
+                int chosen = ai_choose_adjacent_target_22856(
+                    sc, c, f, ctx.ref_a, ctx.ref_b, c, ctx.roi_5bc8,
+                    NULL, NULL, &sel);
+                if (chosen >= 0) {
+                    int count = ai_dispatch_army_22d82(
+                        ts, sc, c, chosen, ctx.stance, ctx.roi_5bc8);
+                    if (count > 0) {
+                        strategic_done = true;
+                        ai_log(report,
+                               "faction=%2d REINFORCE castle=%2d -> %2d (officers=%d)",
+                               f, c, chosen, count);
+                    }
+                }
+            }
+
+            // Step 3: Balanced 6-way 0x2303C Domestic Dispatch
+            if (!strategic_done) {
+                int last_action = -1;
+                for (int k = 0; k < AI_DOMESTIC_PER_CASTLE; k++) {
+                    int order[6];
+                    int n = 0;
+                    bool used[6] = {false, false, false, false, false, false};
+
+                    int cap = turn_recruit_cap(cs);
+                    if (cs->morale < 75 && last_action != 0 && !used[0]) {
+                        order[n++] = 0; used[0] = true;
+                    }
+                    if (cs->training < 75 && last_action != 3 && !used[3]) {
+                        order[n++] = 3; used[3] = true;
+                    }
+                    if (cs->troops < cap * 3 / 4 && last_action != 4 && !used[4]) {
+                        order[n++] = 4; used[4] = true;
+                    }
+                    if (cs->defense < 500 && last_action != 1 && !used[1]) {
+                        order[n++] = 1; used[1] = true;
+                    }
+                    if (ai_has_low_loyalty_officer(sc, f, c, 85) && last_action != 5 && !used[5]) {
+                        order[n++] = 5; used[5] = true;
+                    }
+                    static const int fallback[6] = {2, 4, 1, 3, 5, 0};
+                    for (int fi = 0; fi < 6; fi++) {
+                        int a = fallback[fi];
+                        if (a != last_action && !used[a]) {
+                            order[n++] = a;
+                            used[a] = true;
+                        }
+                    }
+                    if (last_action >= 0 && last_action < 6 && !used[last_action]) {
+                        order[n++] = last_action;
+                        used[last_action] = true;
+                    }
+
+                    int executed = -1;
+                    for (int oi = 0; oi < n; oi++) {
+                        executed = ai_dispatch_action_2303c(ts, sc, f, c, order[oi], report);
+                        if (executed >= 0) break;
+                    }
+                    if (executed < 0) break;
+                    last_action = executed;
                     report->domestic++;
                 }
             }

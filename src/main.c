@@ -2096,6 +2096,81 @@ static void v10_selftest_run(void) {
 }
 
 
+
+// V17: VM native-dispatch context builder, 6-way action dispatcher (Action 3
+// training cap 100), and full original AI turn pipeline self-test.
+static void v17_selftest_run(void) {
+    Scenario *sc = (Scenario*)calloc(1, sizeof(Scenario));
+    if (!sc) return;
+    char sn_path[512];
+    snprintf(sn_path, sizeof(sn_path), "%s/Sndata.gp", s_asset_dir);
+    if (!scenario_load(sn_path, 0, sc)) {
+        printf("[V17] scenario load failed\n");
+        free(sc);
+        return;
+    }
+
+    int owns0 = 0;
+    for (int c = 0; c < sc->num_castles; c++) {
+        if (sc->castles[c].faction_id == 0) owns0++;
+    }
+    AiContext9202 ctx;
+    bool ok_ctx = ai_build_context_226e0(sc, 0, 30, owns0, &ctx);
+    printf("[V17] ctx30 ok=%d faction=%d refA=%d refB=%d roi=%d stance=%d\n",
+           ok_ctx ? 1 : 0, ctx.faction_id, ctx.ref_a, ctx.ref_b,
+           ctx.roi_5bc8, ctx.stance);
+
+    // Verify Action 3 (Drill) updates training and caps at 100 (live V17 trace)
+    TurnState ts;
+    turn_init(&ts, sc, 0);
+    sc->castles[30].training = 95;
+    sc->castles[30].rice = 1000;
+    sc->castles[30].gold = 1000;
+    AiReport rep;
+    memset(&rep, 0, sizeof(rep));
+    int r3 = ai_dispatch_action_2303c(&ts, sc, 0, 30, 3, &rep);
+    printf("[V17] action3_drill ret=%d training_before=95 training_after=%d\n",
+           r3, sc->castles[30].training);
+
+    // Verify all 6 actions (0..5) dispatch cleanly on a prepared castle
+    turn_init(&ts, sc, 0);
+    sc->castles[30].morale = 60;
+    sc->castles[30].defense = 400;
+    sc->castles[30].training = 60;
+    sc->castles[30].troops = 200;
+    sc->castles[30].gold = 3000;
+    sc->castles[30].rice = 3000;
+    for (int i = 0; i < sc->num_officers; i++) {
+        if (sc->officers[i].is_active && sc->officers[i].faction_id == 0 &&
+            sc->officers[i].castle_id == 30) {
+            sc->officers[i].loyalty = 70;
+            break;
+        }
+    }
+    int res[6];
+    for (int a = 0; a < 6; a++) {
+        res[a] = ai_dispatch_action_2303c(&ts, sc, 0, 30, a, &rep);
+    }
+    printf("[V17] actions0_5=%d,%d,%d,%d,%d,%d\n",
+           res[0], res[1], res[2], res[3], res[4], res[5]);
+
+    // Full V17 original AI turn on fresh Scenario 0
+    Scenario *sc2 = (Scenario*)calloc(1, sizeof(Scenario));
+    if (sc2 && scenario_load(sn_path, 0, sc2)) {
+        TurnState ts2;
+        turn_init(&ts2, sc2, 0);
+        TurnResult tres;
+        turn_end(&ts2, sc2, &tres);
+        AiReport rep2;
+        memset(&rep2, 0, sizeof(rep2));
+        ai_run_turn_original(&ts2, sc2, &rep2);
+        printf("[V17] original_turn domestic=%d attacks=%d captures=%d pending=%d\n",
+               rep2.domestic, rep2.attacks, rep2.captures, rep2.pending_count);
+    }
+    free(sc2);
+    free(sc);
+}
+
 int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     int max_frames = 0;
@@ -2234,6 +2309,7 @@ int main(int argc, char *argv[]) {
     // 子任务 12: encoding / localization CLI.
     bool        v9_selftest = false;           // --v9-selftest
     bool        v10_selftest = false;          // --v10-selftest
+    bool        v17_selftest = false;          // --v17-selftest
     bool        dump_officers = false;         // --dump-officers
     bool        dump_messages = false;         // --dump-messages
     const char *dump_table = NULL;             // --dump-code-table <koei|gbk|big5|all>
@@ -2502,6 +2578,8 @@ int main(int argc, char *argv[]) {
             v9_selftest = true;
         } else if (strcmp(argv[i], "--v10-selftest") == 0) {
             v10_selftest = true;
+        } else if (strcmp(argv[i], "--v17-selftest") == 0) {
+            v17_selftest = true;
         } else if (strcmp(argv[i], "--dump-officers") == 0) {
             dump_officers = true;
             if (max_frames == 0) max_frames = 1;
@@ -2522,6 +2600,10 @@ int main(int argc, char *argv[]) {
     }
     if (v10_selftest) {
         v10_selftest_run();
+        return 0;
+    }
+    if (v17_selftest) {
+        v17_selftest_run();
         return 0;
     }
 

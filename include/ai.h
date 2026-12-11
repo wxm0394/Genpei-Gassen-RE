@@ -60,7 +60,8 @@ void ai_run_turn(TurnState *ts, Scenario *sc, AiReport *report);
 // The original function is reached from the per-castle decision context
 // prepared at linear 0x226E0. Its inputs are the shared words:
 //   0x920A acting castle, 0x920C reference castle A, 0x920E reference castle B,
-//   0x9210 actor faction, 0x9212 route-cost source, 0x9216 current ratio.
+//   0x9210 actor faction, 0x9212 route-cost source / active faction,
+//   0x9216 current ratio.
 //
 // 3B1A:5BC8 computes:
 //   ratio = (value * 100) / (value + cost), or 50 when value == cost == 0.
@@ -87,13 +88,36 @@ int ai_choose_adjacent_target_22856(const Scenario *sc, int castle_id,
                                     AiAdjacentTarget *out);
 
 // ---------------------------------------------------------------------------
+// V16/V17: Per-castle decision context (DS:0x9202..0x9220, built at 0x226E0).
+//
+// Live DOSBox dynamic tracing (V16/V17) confirmed:
+//   - Script VM 0x38CD:12E0 writes DS:0x9212 (active faction / route context)
+//   - VM return trampoline 0x38CD:0A26 dispatches 0x226E0 (void ctx builder)
+//   - VM return trampoline 0x38CD:0A48 dispatches 0x22F60 (gate) & 0x2337E (act4)
+// ---------------------------------------------------------------------------
+typedef struct {
+    int castle_id;       // DS:0x920A acting castle
+    int ref_a;           // DS:0x920C nearest enemy castle
+    int ref_b;           // DS:0x920E nearest friendly castle
+    int faction_id;      // DS:0x9210 actor faction
+    int ds9212_faction;  // DS:0x9212 VM-written active faction context
+    int value_71b8;      // castle economic/garrison value
+    int roi_5bc8;        // DS:0x9216 ROI ratio via 3B1A:5BC8 (0..100)
+    int stance;          // DS:0x9220 stance (4=aggressive, 1=defensive)
+} AiContext9202;
+
+bool ai_build_context_226e0(const Scenario *sc, int faction, int castle_id,
+                            int owned_castles, AiContext9202 *out);
+
+// ---------------------------------------------------------------------------
 // V13: Original 0x22D82 army dispatch executor and 31CA:0A22 march worker.
 //
 // In Main.exe at file offset 0x12834 (runtime 0x22D82):
 //   - Verifies governor of source castle;
 //   - Checks destination capacity (strictly <= 15 officers);
 //   - Preserves at least 5 officers if the clan daimyo is present;
-//   - Scales garrison transfer by ROI ratio [0x9216] and stance [0x9220] (div 3 on stance 4, div 2 otherwise);
+//   - Scales garrison transfer by ROI ratio [0x9216] and stance [0x9220]
+//     (div 3 on stance 4, div 2 otherwise);
 //   - Calls 31CA:0A22 to reassign officers and transfer garrison.
 // Returns the number of officers dispatched, or 0 on rejection.
 // ---------------------------------------------------------------------------
@@ -101,22 +125,30 @@ int ai_dispatch_army_22d82(TurnState *ts, Scenario *sc, int src_castle,
                            int dst_castle, int stance, int roi_ratio);
 
 // ---------------------------------------------------------------------------
-// V13: Original 0x2303C (0x12bb6) 6-branch domestic evaluation and dispatch.
+// V13/V17: Original 0x2303C (0x12bb6) 6-way action dispatcher
+// (overlay 31CA:100C..12B8 / linear 0x32C0C..0x32EB8).
 //
-// In Main.exe at file offset 0x12bb6 / 0x12aee:
-//   - Branch 0: Charity / Peasant Loyalty (Morale boost)
-//   - Branch 1: Fortification Repair (Defense boost)
-//   - Branch 2: Land Development (Kokudaka / Rice boost)
-//   - Branch 3: Military Drill (Morale / Training boost)
-//   - Branch 4: Troop Recruitment (Garrison boost)
-//   - Branch 5: Officer Reward (Loyalty boost)
-// Returns the branch executed (0..5), or -1 if no order was performed.
+// Actions:
+//   0: Charity / Peasant Loyalty (Morale boost)
+//   1: Fortification Repair (Defense boost)
+//   2: Land Development (Kokudaka / Rice boost)
+//   3: Military Drill (Training boost, capped at 100 — V17 live trace verified)
+//   4: Troop Recruitment (Garrison boost)
+//   5: Officer Reward (Loyalty boost)
+//
+// ai_dispatch_action_2303c() executes a specific action_id (0..5), returning
+// action_id on success or -1 if preconditions/resources fail.
+// ai_domestic_eval_and_act_2303c() tries branches 0..5 in order (legacy V13).
 // ---------------------------------------------------------------------------
+int ai_dispatch_action_2303c(TurnState *ts, Scenario *sc, int faction,
+                             int castle, int action_id, AiReport *rep);
+
 int ai_domestic_eval_and_act_2303c(TurnState *ts, Scenario *sc, int faction,
                                    int castle, AiReport *rep);
 
-// Run the full original decision pipeline (V10 0x22856 target selection ->
-// V13 0x22D82 army dispatch / 0x2303C 6-branch domestic orders).
+// Run the full original decision pipeline (V16/V17 0x226E0 context ->
+// 0x22F60 strategic gate [offensive attack + 0x22856/0x22D82 reinforce] ->
+// balanced 6-way 0x2303C domestic dispatch).
 void ai_run_turn_original(TurnState *ts, Scenario *sc, AiReport *report);
 
 #endif // YPHZ_AI_H
