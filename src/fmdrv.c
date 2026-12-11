@@ -72,9 +72,9 @@ static void inspect_track_header(FmdrvTrackInfo *ti) {
         ti->num_instruments = (min_ptr - 14) / 22;
     }
     ti->initial_tempo = 120;
-    if (ti->ch_ptrs[0] >= 14 && ti->ch_ptrs[0] + 2 <= ti->data_size) {
+    if (ti->ch_ptrs[0] >= 14 && (uint32_t)ti->ch_ptrs[0] + 2u <= ti->data_size) {
         uint16_t p = ti->ch_ptrs[0];
-        for (int step = 0; step < 8 && p + 1 < ti->data_size; step++) {
+        for (int step = 0; step < 8 && (uint32_t)p + 1u < ti->data_size; step++) {
             uint8_t op = ti->data[p];
             if (op == 0xF2) {
                 ti->initial_tempo = ti->data[p + 1];
@@ -293,7 +293,7 @@ static void fmdrv_step_channel(FmdrvPlayer *pl, int c) {
         uint8_t op = pl->track_data[ch->cur_ptr++];
 
         if (op <= 0x5F) {
-            if (ch->cur_ptr + 2 > pl->track_size) { ch->active = 0; return; }
+            if ((uint32_t)ch->cur_ptr + 2u > pl->track_size) { ch->active = 0; return; }
             ch->last_dur = pl->track_data[ch->cur_ptr++];
             ch->last_gate = pl->track_data[ch->cur_ptr++];
             if (ch->last_dur == 0) ch->last_dur = 1;
@@ -351,7 +351,7 @@ static void fmdrv_step_channel(FmdrvPlayer *pl, int c) {
         } else if (op == 0xF3) {
             if (ch->cur_ptr < pl->track_size) ch->cur_ptr++;
         } else if (op == 0xF4) {
-            if (ch->cur_ptr + 2 <= pl->track_size) {
+            if ((uint32_t)ch->cur_ptr + 2u <= pl->track_size) {
                 int16_t rel = read_i16_le(pl->track_data + ch->cur_ptr);
                 ch->cur_ptr += 2;
                 int32_t target = (int32_t)op_pos + (int32_t)rel;
@@ -360,7 +360,7 @@ static void fmdrv_step_channel(FmdrvPlayer *pl, int c) {
                 }
             }
         } else if (op == 0xF5 || op == 0xF6 || op == 0xF7) {
-            if (ch->cur_ptr + 2 <= pl->track_size) ch->cur_ptr += 2;
+            if ((uint32_t)ch->cur_ptr + 2u <= pl->track_size) ch->cur_ptr += 2;
         } else if (op == 0xF8) {
             ch->tie_mode = 1;
         } else if (op == 0xF9) {
@@ -609,4 +609,55 @@ bool fmdrv_render_wav(const FmdrvBank *bank, int track_idx, const char *wav_path
     free(pcm);
     fmdrv_player_shutdown(&pl);
     return true;
+}
+
+/* -------------------------------------------------------------------------
+ * V22: Dynamic scene-to-BGM routing
+ * ------------------------------------------------------------------------- */
+
+int fmdrv_scene_track(FmdrvScene scene) {
+    switch (scene) {
+        case FMDRV_SCENE_OPENING:    return 23; /* Opmusic.gp[1] main theme */
+        case FMDRV_SCENE_MAP_SPRING: return 0;  /* Music.gp[0] */
+        case FMDRV_SCENE_MAP_SUMMER: return 1;  /* Music.gp[1] */
+        case FMDRV_SCENE_MAP_AUTUMN: return 2;  /* Music.gp[2] */
+        case FMDRV_SCENE_MAP_WINTER: return 3;  /* Music.gp[3] */
+        case FMDRV_SCENE_COUNCIL:    return 4;  /* Music.gp[4] */
+        case FMDRV_SCENE_EVENT:      return 6;  /* Music.gp[6] */
+        case FMDRV_SCENE_BATTLE:     return 8;  /* Music.gp[8] */
+        case FMDRV_SCENE_DUEL:       return 10; /* Music.gp[10] */
+        case FMDRV_SCENE_ENDING:     return 24; /* Edmusic.gp[0] main ending */
+        default:                     return 0;
+    }
+}
+
+const char *fmdrv_scene_name(FmdrvScene scene) {
+    switch (scene) {
+        case FMDRV_SCENE_OPENING:    return "opening";
+        case FMDRV_SCENE_MAP_SPRING: return "map_spring";
+        case FMDRV_SCENE_MAP_SUMMER: return "map_summer";
+        case FMDRV_SCENE_MAP_AUTUMN: return "map_autumn";
+        case FMDRV_SCENE_MAP_WINTER: return "map_winter";
+        case FMDRV_SCENE_COUNCIL:    return "council";
+        case FMDRV_SCENE_EVENT:      return "event";
+        case FMDRV_SCENE_BATTLE:     return "battle";
+        case FMDRV_SCENE_DUEL:       return "duel";
+        case FMDRV_SCENE_ENDING:     return "ending";
+        default:                     return "unknown";
+    }
+}
+
+FmdrvScene fmdrv_map_scene_for_month(int month) {
+    if (month >= 3 && month <= 5)  return FMDRV_SCENE_MAP_SPRING;
+    if (month >= 6 && month <= 8)  return FMDRV_SCENE_MAP_SUMMER;
+    if (month >= 9 && month <= 11) return FMDRV_SCENE_MAP_AUTUMN;
+    return FMDRV_SCENE_MAP_WINTER;
+}
+
+bool fmdrv_player_sync_scene(FmdrvPlayer *pl, const FmdrvBank *bank, FmdrvScene scene) {
+    if (!pl || !bank || bank->num_tracks <= 0) return false;
+    int target = fmdrv_scene_track(scene);
+    if (target < 0 || target >= bank->num_tracks) target = 0;
+    if (pl->playing && pl->current_track == target) return false;
+    return fmdrv_play_track(pl, bank, target, true);
 }

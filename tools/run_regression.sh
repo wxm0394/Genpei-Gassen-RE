@@ -300,6 +300,11 @@ check "V21 Hkei 192x96 3-plane"         "\[V21\] hkei ok=1 size=192x96 non_zero=
 check "V21 Mainanm 320x1833 3-plane"    "\[V21\] mainanm ok=1 size=320x1833 non_zero=[1-9][0-9]*" --v21-selftest
 check "V21 GUI map loads V21 assets"    "\[\+\] Loaded Hground\.gp \(99 tiles 48x48\)" --map -c 30 --frames 2
 
+echo "== sub-task 24 (V22): Haikei.gp 100% asset coverage & dynamic scene BGM =="
+check "V22 Haikei 10x 128x96 3-plane"   "\[V22\] haikei ok=1 scenes=10 size=128x96 non_zero=[1-9][0-9]*" --v22-selftest
+check "V22 dynamic scene BGM routing"   "\[V22\] bgm_scenes ok=1 count=10 switches=6 dedup=1 battle_peak=[1-9][0-9]*" --v22-selftest
+check "V22 GUI map loads Haikei.gp"     "\[\+\] Loaded Haikei\.gp \(10 scenes 128x96 3-plane\)" --map -c 30 --frames 2
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

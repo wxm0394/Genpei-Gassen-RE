@@ -1099,6 +1099,7 @@ static RawSpriteBank s_hground_bank = {0};
 static RawSpriteBank s_hikuchi_bank = {0};
 static RawSprite     s_hkei_sheet   = {0};
 static RawSprite     s_mainanm_sheet = {0};
+static RawSpriteBank s_haikei_bank   = {0};
 static uint32_t      s_v21_anim_tick = 0;
 
 static void render_battle(const Scenario *sc) {
@@ -2469,6 +2470,64 @@ static void v21_selftest_run(void) {
     raw_sprite_free(&ma);
 }
 
+static void v22_selftest_run(void) {
+    char haikei_path[512];
+    snprintf(haikei_path, sizeof(haikei_path), "%s/Haikei.gp", s_asset_dir);
+
+    RawSpriteBank hk = {0};
+    bool hk_ok = raw_sprite_load_tile_bank_3plane(haikei_path, 128, 96, 16, &hk);
+    int hk_nz = 0;
+    if (hk_ok && hk.count > 0 && hk.tiles[0].pixels) {
+        for (int i = 0; i < 128 * 96; i++) if (hk.tiles[0].pixels[i] != 0) hk_nz++;
+    }
+    printf("[V22] haikei ok=%d scenes=%d size=%dx%d non_zero=%d\n",
+           hk_ok ? 1 : 0, hk.count,
+           hk.count > 0 ? hk.tiles[0].width : 0,
+           hk.count > 0 ? hk.tiles[0].height : 0, hk_nz);
+
+    FmdrvBank bank;
+    bool b_ok = fmdrv_bank_load(&bank, s_asset_dir);
+    FmdrvPlayer pl;
+    fmdrv_player_init(&pl, FMDRV_SAMPLE_RATE, false);
+
+    bool scenes_ok = b_ok;
+    int switches = 0;
+    int dedup_ok = 1;
+    int peak_battle = 0;
+    if (b_ok) {
+        for (int s = 0; s < FMDRV_SCENE_COUNT; s++) {
+            int t = fmdrv_scene_track((FmdrvScene)s);
+            if (t < 0 || t >= bank.num_tracks) scenes_ok = false;
+        }
+        if (fmdrv_player_sync_scene(&pl, &bank, FMDRV_SCENE_OPENING)) switches++;
+        if (fmdrv_player_sync_scene(&pl, &bank, FMDRV_SCENE_OPENING)) dedup_ok = 0;
+        if (fmdrv_player_sync_scene(&pl, &bank, fmdrv_map_scene_for_month(4))) switches++;
+        if (fmdrv_player_sync_scene(&pl, &bank, FMDRV_SCENE_COUNCIL)) switches++;
+        if (fmdrv_player_sync_scene(&pl, &bank, FMDRV_SCENE_BATTLE)) switches++;
+        int16_t buf[4410];
+        fmdrv_render_samples(&pl, buf, 4410);
+        for (int i = 0; i < 4410; i++) {
+            int v = buf[i] < 0 ? -buf[i] : buf[i];
+            if (v > peak_battle) peak_battle = v;
+        }
+        if (fmdrv_player_sync_scene(&pl, &bank, FMDRV_SCENE_DUEL)) switches++;
+        if (fmdrv_player_sync_scene(&pl, &bank, FMDRV_SCENE_ENDING)) switches++;
+    }
+    printf("[V22] bgm_scenes ok=%d count=%d switches=%d dedup=%d battle_peak=%d\n",
+           scenes_ok ? 1 : 0, FMDRV_SCENE_COUNT, switches, dedup_ok, peak_battle);
+
+    if (hk_ok && hk.count == 10 && hk_nz > 0 &&
+        scenes_ok && switches == 6 && dedup_ok == 1 && peak_battle > 0) {
+        printf("[V22-SELFTEST] ALL PASS\n");
+    } else {
+        printf("[V22-SELFTEST] FAIL\n");
+    }
+
+    fmdrv_player_shutdown(&pl);
+    if (b_ok) fmdrv_bank_free(&bank);
+    raw_sprite_free_bank(&hk);
+}
+
 int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     int max_frames = 0;
@@ -2612,6 +2671,7 @@ int main(int argc, char *argv[]) {
     bool        v19_selftest = false;          // --v19-selftest
     bool        v20_selftest = false;          // --v20-selftest
     bool        v21_selftest = false;          // --v21-selftest
+    bool        v22_selftest = false;          // --v22-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -2895,6 +2955,8 @@ int main(int argc, char *argv[]) {
             v20_selftest = true;
         } else if (strcmp(argv[i], "--v21-selftest") == 0) {
             v21_selftest = true;
+        } else if (strcmp(argv[i], "--v22-selftest") == 0) {
+            v22_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -2944,6 +3006,10 @@ int main(int argc, char *argv[]) {
     }
     if (v21_selftest) {
         v21_selftest_run();
+        return 0;
+    }
+    if (v22_selftest) {
+        v22_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {
@@ -3210,8 +3276,15 @@ int main(int argc, char *argv[]) {
         if (raw_sprite_load_sheet_width_3plane(ma_path, 320, &s_mainanm_sheet)) {
             printf("[+] Loaded Mainanm.gp (%dx%d 3-plane anim)\n", s_mainanm_sheet.width, s_mainanm_sheet.height);
         }
+        char haikei_path[512];
+        snprintf(haikei_path, sizeof(haikei_path), "%s/Haikei.gp", s_asset_dir);
+        if (raw_sprite_load_tile_bank_3plane(haikei_path, 128, 96, 16, &s_haikei_bank)) {
+            printf("[+] Loaded Haikei.gp (%d scenes 128x96 3-plane)\n", s_haikei_bank.count);
+        }
     }
     bool show_mainanm = false;
+    bool show_haikei = false;
+    int  haikei_idx = 0;
 
     // 6. Load & Seamlessly Stitch Strategic Japan Map (1696x360)
     size_t map_file_sz = 0;
@@ -3804,6 +3877,31 @@ int main(int argc, char *argv[]) {
         const YphzKey key = in.key;
 
         // --- 子任务 14/15: continuous animation owns input while active -----
+        // V22: Dynamic scene-based FM BGM auto-switching (unless --play-music locked)
+        if (g_music_loaded && play_music_track < 0) {
+            FmdrvScene want_scene;
+            if (g_ending_mode) {
+                want_scene = FMDRV_SCENE_ENDING;
+            } else if (g_movie.active) {
+                want_scene = (movie_arg && strcmp(movie_arg, "end") == 0)
+                             ? FMDRV_SCENE_ENDING : FMDRV_SCENE_OPENING;
+            } else if (opening_active(&g_opening)) {
+                want_scene = FMDRV_SCENE_OPENING;
+            } else if (g_battle_mode) {
+                want_scene = g_kassen.duel_active ? FMDRV_SCENE_DUEL : FMDRV_SCENE_BATTLE;
+            } else if (g_event_mode) {
+                want_scene = FMDRV_SCENE_EVENT;
+            } else if (g_council.visible) {
+                want_scene = FMDRV_SCENE_COUNCIL;
+            } else {
+                want_scene = fmdrv_map_scene_for_month(g_turn.month);
+            }
+            if (fmdrv_player_sync_scene(&g_fmdrv, &g_music_bank, want_scene)) {
+                printf("[FMDRV] scene=%s -> track=%02d\n",
+                       fmdrv_scene_name(want_scene), fmdrv_scene_track(want_scene));
+            }
+        }
+
         if (g_movie.active) {
             bool skip = in.lbutton_pressed || in.rbutton_pressed ||
                         key != YPHZ_KEY_NONE;
@@ -4227,6 +4325,8 @@ int main(int argc, char *argv[]) {
                 show_montage = false;
             } else if (show_mainanm) {
                 show_mainanm = false;
+            } else if (show_haikei) {
+                show_haikei = false;
             } else if (show_treasure) {
                 show_treasure = false;
             } else if (show_dialog) {
@@ -4347,6 +4447,14 @@ int main(int argc, char *argv[]) {
                 if (g_montage_bank.count > 0) show_montage = !show_montage;
             } else if (key == 'a' || key == 'A') {
                 if (s_mainanm_sheet.pixels) show_mainanm = !show_mainanm;
+            } else if (key == 'b' || key == 'B') {
+                if (s_haikei_bank.count > 0) show_haikei = !show_haikei;
+            } else if (show_haikei && s_haikei_bank.count > 0) {
+                if (key == YPHZ_KEY_LEFT || key == '[') {
+                    haikei_idx = (haikei_idx - 1 + s_haikei_bank.count) % s_haikei_bank.count;
+                } else if (key == YPHZ_KEY_RIGHT || key == ']') {
+                    haikei_idx = (haikei_idx + 1) % s_haikei_bank.count;
+                }
             } else if (show_montage && g_montage_bank.count > 0) {
                 if (key == YPHZ_KEY_LEFT || key == '[') {
                     montage_idx = (montage_idx - 1 + g_montage_bank.count) % g_montage_bank.count;
@@ -5061,6 +5169,17 @@ int main(int argc, char *argv[]) {
                          sel->name_sjis, circ_name);
                 hal_video_draw_text_sjis(cx + 16, cy + 12, hdr, 6);
 
+                // V22: Castle backdrop from Haikei.gp (128x96 3-plane)
+                if (s_haikei_bank.count > 0) {
+                    const RawSprite *hb = &s_haikei_bank.tiles[cur_castle % s_haikei_bank.count];
+                    if (hb->pixels && hb->width == 128 && hb->height == 96) {
+                        int bx = cx + cw - 140;
+                        int by = cy + ch - 108;
+                        hal_video_draw_rect(bx - 1, by - 1, 130, 98, 6);
+                        hal_video_blit_indexed(bx, by, 128, 96, hb->pixels, 128);
+                    }
+                }
+
                 // Row 1: 支配勢力
                 char row1[128];
                 snprintf(row1, sizeof(row1), "\x8e\x78\x94\x7a\x81\x46%s \x81\x69%s\x81\x6a",
@@ -5378,6 +5497,20 @@ int main(int argc, char *argv[]) {
             if (show_montage) {
                 hud_montage_render_modal(&g_montage_bank, montage_idx);
             }
+            if (show_haikei && s_haikei_bank.count > 0) {
+                const RawSprite *hb = &s_haikei_bank.tiles[haikei_idx % s_haikei_bank.count];
+                int mx = 224, my = 110, mw = 192, mh = 148;
+                hal_video_fill_rect(mx, my, mw, mh, 1);
+                hal_video_draw_rect(mx, my, mw, mh, 6);
+                if (hb->pixels) {
+                    hal_video_draw_rect(mx + 31, my + 11, 130, 98, 7);
+                    hal_video_blit_indexed(mx + 32, my + 12, 128, 96, hb->pixels, 128);
+                }
+                char hbuf[64];
+                snprintf(hbuf, sizeof(hbuf), "Haikei #%d/%d [B/ESC]",
+                         haikei_idx + 1, s_haikei_bank.count);
+                hal_video_draw_text_sjis(mx + 14, my + 120, hbuf, 6);
+            }
             if (show_mainanm && s_mainanm_sheet.pixels && s_mainanm_sheet.height >= 48) {
                 int y_off = ((frame_count / 8) * 48) % (s_mainanm_sheet.height - 48);
                 int mx = 152, my = 120, mw = 336, mh = 86;
@@ -5468,6 +5601,7 @@ int main(int argc, char *argv[]) {
     raw_sprite_free_bank(&s_hikuchi_bank);
     raw_sprite_free(&s_hkei_sheet);
     raw_sprite_free(&s_mainanm_sheet);
+    raw_sprite_free_bank(&s_haikei_bank);
     if (japan_map_pixels) free(japan_map_pixels);
     if (pld_data) free(pld_data);
     if (lose_pld_data) free(lose_pld_data);

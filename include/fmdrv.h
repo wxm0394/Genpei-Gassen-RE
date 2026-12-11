@@ -101,4 +101,25 @@ void fmdrv_render_samples(FmdrvPlayer *pl, int16_t *out_mono, size_t frames);
 bool fmdrv_render_wav(const FmdrvBank *bank, int track_idx, const char *wav_path,
                       int seconds, int *out_peak, double *out_rms);
 
+
+/* V22: Dynamic scene-to-BGM routing across Music/Opmusic/Edmusic (26 tracks) */
+typedef enum {
+    FMDRV_SCENE_OPENING = 0,
+    FMDRV_SCENE_MAP_SPRING,
+    FMDRV_SCENE_MAP_SUMMER,
+    FMDRV_SCENE_MAP_AUTUMN,
+    FMDRV_SCENE_MAP_WINTER,
+    FMDRV_SCENE_COUNCIL,
+    FMDRV_SCENE_EVENT,
+    FMDRV_SCENE_BATTLE,
+    FMDRV_SCENE_DUEL,
+    FMDRV_SCENE_ENDING,
+    FMDRV_SCENE_COUNT
+} FmdrvScene;
+
+int         fmdrv_scene_track(FmdrvScene scene);
+const char *fmdrv_scene_name(FmdrvScene scene);
+FmdrvScene  fmdrv_map_scene_for_month(int month);
+bool        fmdrv_player_sync_scene(FmdrvPlayer *pl, const FmdrvBank *bank, FmdrvScene scene);
+
 #endif // YPHZ_FMDRV_H
