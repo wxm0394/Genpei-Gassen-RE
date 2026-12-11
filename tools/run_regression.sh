@@ -352,6 +352,10 @@ check "V30 skills scatter/lure/hunt"    "\[V30\] skills2 scatter=1 lure=1 hunt=1
 check "V30 mirumiru & 2P hotseat"       "\[V30\] modes mirumiru=1 p2_faction=1" --v30-selftest
 check "V30 selftest summary"            "\[V30-SELFTEST\] ALL PASS" --v30-selftest
 
+echo "== sub-task 32 (V31): GUI Council Chamber wiring for V24-V30 subsystems =="
+check "V31 council 29 btns & ext exec"  "\[V31\] council_gui btns=29 hit5=5 exec=1,1,1,1,1,1" --v31-selftest
+check "V31 selftest summary"            "\[V31-SELFTEST\] ALL PASS" --v31-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -3049,6 +3049,91 @@ static void v29_selftest_run(void) {
     free(sc);
 }
 
+static bool council_dispatch_ext(HudCouncilExtAction ext, TurnState *ts,
+                                 Scenario *sc, int castle_id, TurnResult *out) {
+    if (!ts || !sc || !out || castle_id < 0 || castle_id >= sc->num_castles) {
+        return false;
+    }
+    memset(out, 0, sizeof(*out));
+    out->castle_id = castle_id;
+    out->officer_id = -1;
+
+    const ScenarioCastle *cs = &sc->castles[castle_id];
+    int adj_enemy = -1;
+    int adj_ally  = -1;
+    for (int i = 0; i < cs->num_conns; i++) {
+        int nc = cs->conns[i];
+        if (nc < 0 || nc >= sc->num_castles) continue;
+        if (sc->castles[nc].faction_id != ts->player_faction && adj_enemy < 0) {
+            adj_enemy = nc;
+        } else if (sc->castles[nc].faction_id == ts->player_faction && adj_ally < 0) {
+            adj_ally = nc;
+        }
+    }
+
+    switch (ext) {
+        case HUD_CO_EXT_RICE_TRADE: {
+            bool buy = (cs->rice < 1500);
+            return turn_rice_trade(ts, sc, castle_id, -1, buy, 200, out);
+        }
+        case HUD_CO_EXT_INSPECT_MINE:
+            return turn_run_inspection(ts, sc, castle_id, -1, out);
+        case HUD_CO_EXT_WAKA_BANQUET:
+            return turn_hold_waka_banquet(ts, sc, castle_id, -1, out);
+        case HUD_CO_EXT_NPC_COURT:
+            return turn_run_npc_action(ts, sc, castle_id, -1, TURN_NPC_MASAKO, out);
+        case HUD_CO_EXT_MERCHANT: {
+            int item = -1;
+            for (int i = 0; i < TREASURE_COUNT; i++) {
+                if (ts->treasures.owner_faction[i] != ts->player_faction) {
+                    item = i;
+                    break;
+                }
+            }
+            if (item < 0) return false;
+            return turn_merchant_treasure(ts, sc, castle_id, -1, item, true, out);
+        }
+        case HUD_CO_EXT_COERCE:
+            if (adj_enemy < 0) return false;
+            return turn_coerce_vassal(ts, sc, castle_id, adj_enemy, -1, out);
+        case HUD_CO_EXT_PILGRIMAGE:
+            return turn_shrine_pilgrimage(ts, sc, castle_id, -1, out);
+        case HUD_CO_EXT_DELEGATE: {
+            bool next_d = !turn_is_castle_delegated(ts, castle_id);
+            turn_set_castle_delegated(ts, castle_id, next_d);
+            out->ok = true;
+            snprintf(out->text, sizeof(out->text), "DELEGATE %s -> %s",
+                     cs->name_sjis, next_d ? "ON" : "OFF");
+            return true;
+        }
+        case HUD_CO_EXT_SPY:
+        case HUD_CO_EXT_ARSON:
+        case HUD_CO_EXT_RAID:
+        case HUD_CO_EXT_KAMURO: {
+            TurnCovertOp op = (ext == HUD_CO_EXT_SPY)    ? TURN_COVERT_SPY
+                            : (ext == HUD_CO_EXT_ARSON)  ? TURN_COVERT_ARSON
+                            : (ext == HUD_CO_EXT_RAID)   ? TURN_COVERT_RAID
+                                                         : TURN_COVERT_KAMURO;
+            if (op != TURN_COVERT_KAMURO && adj_enemy < 0) return false;
+            TurnCovertResult cr;
+            bool ok = turn_run_covert_op(ts, sc, castle_id, adj_enemy, -1, op, &cr);
+            out->ok = ok;
+            snprintf(out->text, sizeof(out->text), "%s", cr.text);
+            return ok;
+        }
+        case HUD_CO_EXT_TRAIN:
+            return turn_train_troops(ts, sc, castle_id, -1, true, out);
+        case HUD_CO_EXT_TRANSPORT:
+            if (adj_ally < 0) return false;
+            return turn_transport_supplies(ts, sc, castle_id, adj_ally, -1,
+                                           100, 100, 50, out);
+        case HUD_CO_EXT_HUNT:
+            return turn_run_npc_action(ts, sc, castle_id, -1, TURN_NPC_HUNT, out);
+        default:
+            return false;
+    }
+}
+
 static void v30_selftest_run(void) {
     char sn_path[512], chikei_path[512];
     snprintf(sn_path, sizeof(sn_path), "%s/Sndata.gp", s_asset_dir);
@@ -3140,6 +3225,68 @@ static void v30_selftest_run(void) {
 
     free(sc);
     kassen_terrain_free();
+}
+
+static void v31_selftest_run(void) {
+    char sn_path[512];
+    snprintf(sn_path, sizeof(sn_path), "%s/Sndata.gp", s_asset_dir);
+
+    Scenario *sc = (Scenario *)calloc(1, sizeof(Scenario));
+    bool sc_ok = (sc && scenario_load(sn_path, 0, sc));
+
+    bool tabs_ok = false, hit_ok = false, exec_ok = false;
+
+    int total_btns = 0;
+    for (int t = 0; t < HUD_COUNCIL_TAB_COUNT; t++) {
+        total_btns += hud_council_item_count(t);
+    }
+    tabs_ok = (total_btns == 29 &&
+               hud_council_ext_action(0, 4) == HUD_CO_EXT_RICE_TRADE &&
+               hud_council_ext_action(1, 3) == HUD_CO_EXT_WAKA_BANQUET &&
+               hud_council_ext_action(2, 3) == HUD_CO_EXT_PILGRIMAGE &&
+               hud_council_ext_action(3, 2) == HUD_CO_EXT_SPY &&
+               hud_council_ext_action(4, 3) == HUD_CO_EXT_TRAIN);
+
+    HudCouncil co;
+    hud_council_open(&co);
+    co.tab = 3; // 計略 (6 items)
+    int hit5 = hud_council_hit_item(&co, 200, 72 + 5 * 24 + 4);
+    hit_ok = (hit5 == 5 && hud_council_ext_action(3, hit5) == HUD_CO_EXT_KAMURO);
+
+    if (sc_ok) {
+        TurnState ts;
+        turn_init(&ts, sc, 0);
+        int cid = 30;
+        sc->castles[cid].gold = 5000;
+        sc->castles[cid].rice = 2000;
+        sc->castles[cid].training = 50;
+
+        TurnResult r1, r2, r3, r4, r5, r6;
+        turn_cheat_reset_actions(&ts);
+        bool e1 = council_dispatch_ext(HUD_CO_EXT_RICE_TRADE,   &ts, sc, cid, &r1);
+        turn_cheat_reset_actions(&ts);
+        bool e2 = council_dispatch_ext(HUD_CO_EXT_WAKA_BANQUET, &ts, sc, cid, &r2);
+        turn_cheat_reset_actions(&ts);
+        bool e3 = council_dispatch_ext(HUD_CO_EXT_PILGRIMAGE,   &ts, sc, cid, &r3);
+        turn_cheat_reset_actions(&ts);
+        bool e4 = council_dispatch_ext(HUD_CO_EXT_KAMURO,       &ts, sc, cid, &r4);
+        turn_cheat_reset_actions(&ts);
+        bool e5 = council_dispatch_ext(HUD_CO_EXT_TRAIN,        &ts, sc, cid, &r5);
+        bool e6 = council_dispatch_ext(HUD_CO_EXT_DELEGATE,     &ts, sc, cid, &r6);
+        exec_ok = (e1 && e2 && e3 && e4 && e5 && e6 &&
+                   ts.blessing_turns == 3 && ts.kamuro_level == 1 &&
+                   turn_is_castle_delegated(&ts, cid));
+        printf("[V31] council_gui btns=%d hit5=%d exec=%d,%d,%d,%d,%d,%d\n",
+               total_btns, hit5, e1?1:0, e2?1:0, e3?1:0, e4?1:0, e5?1:0, e6?1:0);
+    }
+
+    if (sc_ok && tabs_ok && hit_ok && exec_ok) {
+        printf("[V31-SELFTEST] ALL PASS\n");
+    } else {
+        printf("[V31-SELFTEST] FAIL\n");
+    }
+
+    free(sc);
 }
 
 int main(int argc, char *argv[]) {
@@ -3293,6 +3440,7 @@ int main(int argc, char *argv[]) {
     bool        v27_selftest = false;          // --v27-selftest
     bool        v29_selftest = false;          // --v29-selftest
     bool        v30_selftest = false;          // --v30-selftest
+    bool        v31_selftest = false;          // --v31-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -3592,6 +3740,8 @@ int main(int argc, char *argv[]) {
             v29_selftest = true;
         } else if (strcmp(argv[i], "--v30-selftest") == 0) {
             v30_selftest = true;
+        } else if (strcmp(argv[i], "--v31-selftest") == 0) {
+            v31_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -3673,6 +3823,10 @@ int main(int argc, char *argv[]) {
     }
     if (v30_selftest) {
         v30_selftest_run();
+        return 0;
+    }
+    if (v31_selftest) {
+        v31_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {
@@ -4735,9 +4889,27 @@ int main(int argc, char *argv[]) {
                                 g_scenario.castles[cur_castle].faction_id ==
                                     g_turn.player_faction);
             if (activate && player_here) {
+                HudCouncilExtAction ext = hud_council_ext_action(g_council.tab,
+                                                                 g_council.sel);
                 TurnCommand cmd = hud_council_command(g_council.tab,
                                                       g_council.sel);
-                if (cmd == TURN_CMD_OFFICERS) {
+                if (ext != HUD_CO_EXT_NONE) {
+                    TurnResult r;
+                    bool ok = council_dispatch_ext(ext, &g_turn, &g_scenario, cur_castle, &r);
+                    printf("[COUNCIL-EXT] act=%s ok=%d gold=%+d rice=%+d morale=%+d\n",
+                           hud_council_ext_ascii(ext), ok ? 1 : 0,
+                           r.d_gold, r.d_rice, r.d_morale);
+                    if (r.text[0]) {
+                        show_turn_result(&r, &show_dialog, &dlg_custom,
+                                         &dlg_officer, dlg_custom_text,
+                                         sizeof(dlg_custom_text), &dlg_kao,
+                                         &g_scenario, kao_data, kao_size,
+                                         officer_offsets);
+                    }
+                    update_window_title(cur_officer, use_mask, bg_mode,
+                                        map_mode, camera_x, cur_scenario,
+                                        &g_scenario, cur_castle);
+                } else if (cmd == TURN_CMD_OFFICERS) {
                     roster_count = turn_list_castle_officers(
                         &g_scenario, g_turn.player_faction, cur_castle,
                         roster_ids, MAX_OFFICERS);

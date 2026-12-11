@@ -543,29 +543,43 @@ void hud_testbench_render(const HudTestbench *tb, const Scenario *sc,
 #define CO_TAB_W 92
 #define CO_TAB_H 22
 #define CO_ITEM_X 158
-#define CO_ITEM_Y 76
+#define CO_ITEM_Y 72
 #define CO_ITEM_W 466
-#define CO_ITEM_H 30
+#define CO_ITEM_H 24
+#define CO_MAX_ITEMS 6
 #define CO_INFO_Y 226
 
 static const char *const s_co_tab[HUD_COUNCIL_TAB_COUNT] = {
     "内政", "人事", "外交・朝廷", "計略", "軍事"
 };
 
-static const TurnCommand s_co_cmd[HUD_COUNCIL_TAB_COUNT][4] = {
+static const TurnCommand s_co_cmd[HUD_COUNCIL_TAB_COUNT][CO_MAX_ITEMS] = {
     { TURN_CMD_DEVELOP, TURN_CMD_RECRUIT, TURN_CMD_TAX,
-      TURN_CMD_CHARITY },
+      TURN_CMD_CHARITY, TURN_CMD_NONE, TURN_CMD_NONE },
     { TURN_CMD_RECRUIT_OFFICER, TURN_CMD_REWARD, TURN_CMD_MOVE,
-      TURN_CMD_NONE },
+      TURN_CMD_NONE, TURN_CMD_NONE, TURN_CMD_NONE },
     { TURN_CMD_DIPLOMACY, TURN_CMD_COURT, TURN_CMD_NONE,
-      TURN_CMD_NONE },
+      TURN_CMD_NONE, TURN_CMD_NONE, TURN_CMD_NONE },
     { TURN_CMD_ENTICE, TURN_CMD_RUMOR, TURN_CMD_NONE,
-      TURN_CMD_NONE },
+      TURN_CMD_NONE, TURN_CMD_NONE, TURN_CMD_NONE },
     { TURN_CMD_ATTACK, TURN_CMD_OFFICERS, TURN_CMD_END,
-      TURN_CMD_NONE }
+      TURN_CMD_NONE, TURN_CMD_NONE, TURN_CMD_NONE }
 };
 
-static const int s_co_count[HUD_COUNCIL_TAB_COUNT] = { 4, 3, 2, 2, 3 };
+static const HudCouncilExtAction s_co_ext[HUD_COUNCIL_TAB_COUNT][CO_MAX_ITEMS] = {
+    { HUD_CO_EXT_NONE, HUD_CO_EXT_NONE, HUD_CO_EXT_NONE,
+      HUD_CO_EXT_NONE, HUD_CO_EXT_RICE_TRADE, HUD_CO_EXT_INSPECT_MINE },
+    { HUD_CO_EXT_NONE, HUD_CO_EXT_NONE, HUD_CO_EXT_NONE,
+      HUD_CO_EXT_WAKA_BANQUET, HUD_CO_EXT_NPC_COURT, HUD_CO_EXT_MERCHANT },
+    { HUD_CO_EXT_NONE, HUD_CO_EXT_NONE, HUD_CO_EXT_COERCE,
+      HUD_CO_EXT_PILGRIMAGE, HUD_CO_EXT_DELEGATE, HUD_CO_EXT_NONE },
+    { HUD_CO_EXT_NONE, HUD_CO_EXT_NONE, HUD_CO_EXT_SPY,
+      HUD_CO_EXT_ARSON, HUD_CO_EXT_RAID, HUD_CO_EXT_KAMURO },
+    { HUD_CO_EXT_NONE, HUD_CO_EXT_NONE, HUD_CO_EXT_NONE,
+      HUD_CO_EXT_TRAIN, HUD_CO_EXT_TRANSPORT, HUD_CO_EXT_HUNT }
+};
+
+static const int s_co_count[HUD_COUNCIL_TAB_COUNT] = { 6, 6, 5, 6, 6 };
 
 void hud_council_open(HudCouncil *c) {
     if (!c) return;
@@ -600,7 +614,53 @@ TurnCommand hud_council_command(int tab, int idx) {
     return s_co_cmd[tab][idx];
 }
 
+HudCouncilExtAction hud_council_ext_action(int tab, int idx) {
+    if (tab < 0 || tab >= HUD_COUNCIL_TAB_COUNT) return HUD_CO_EXT_NONE;
+    if (idx < 0 || idx >= s_co_count[tab]) return HUD_CO_EXT_NONE;
+    return s_co_ext[tab][idx];
+}
+
+const char *hud_council_ext_ascii(HudCouncilExtAction ext) {
+    switch (ext) {
+        case HUD_CO_EXT_RICE_TRADE:   return "RICE-TRADE";
+        case HUD_CO_EXT_INSPECT_MINE: return "INSPECT";
+        case HUD_CO_EXT_WAKA_BANQUET: return "WAKA-BANQUET";
+        case HUD_CO_EXT_NPC_COURT:    return "MASAKO";
+        case HUD_CO_EXT_MERCHANT:     return "MERCHANT";
+        case HUD_CO_EXT_COERCE:       return "COERCE";
+        case HUD_CO_EXT_PILGRIMAGE:   return "PILGRIMAGE";
+        case HUD_CO_EXT_DELEGATE:     return "DELEGATE";
+        case HUD_CO_EXT_SPY:          return "SPY";
+        case HUD_CO_EXT_ARSON:        return "ARSON";
+        case HUD_CO_EXT_RAID:         return "RAID";
+        case HUD_CO_EXT_KAMURO:       return "KAMURO";
+        case HUD_CO_EXT_TRAIN:        return "TRAIN-YABUSAME";
+        case HUD_CO_EXT_TRANSPORT:    return "TRANSPORT";
+        case HUD_CO_EXT_HUNT:         return "HUNT";
+        default:                      return "NONE";
+    }
+}
+
 const char *hud_council_item_label(int tab, int idx) {
+    HudCouncilExtAction ext = hud_council_ext_action(tab, idx);
+    switch (ext) {
+        case HUD_CO_EXT_RICE_TRADE:   return sj("米市取引 (米買・米売)");
+        case HUD_CO_EXT_INSPECT_MINE: return sj("巡検 (領内視察)");
+        case HUD_CO_EXT_WAKA_BANQUET: return sj("歌会を開く");
+        case HUD_CO_EXT_NPC_COURT:    return sj("政子 (威信・忠誠)");
+        case HUD_CO_EXT_MERCHANT:     return sj("商人・珍宝");
+        case HUD_CO_EXT_COERCE:       return sj("脅迫・服従要請");
+        case HUD_CO_EXT_PILGRIMAGE:   return sj("寺社参拝 (加護)");
+        case HUD_CO_EXT_DELEGATE:     return sj("委任切替 (AI自治)");
+        case HUD_CO_EXT_SPY:          return sj("密偵 (敵情偵察)");
+        case HUD_CO_EXT_ARSON:        return sj("焼き討ち");
+        case HUD_CO_EXT_RAID:         return sj("兵奪");
+        case HUD_CO_EXT_KAMURO:       return sj("かむろ (諜報網)");
+        case HUD_CO_EXT_TRAIN:        return sj("流鏑馬・訓練");
+        case HUD_CO_EXT_TRANSPORT:    return sj("軍資輸送");
+        case HUD_CO_EXT_HUNT:         return sj("狩猟 (武力・訓練)");
+        default: break;
+    }
     TurnCommand cmd = hud_council_command(tab, idx);
     if (cmd == TURN_CMD_END) return sj("評定終了");
     return turn_command_name(cmd);
@@ -618,7 +678,7 @@ int hud_council_hit_tab(int mx, int my) {
 int hud_council_hit_item(const HudCouncil *c, int mx, int my) {
     if (!c) return -1;
     if (mx < CO_ITEM_X || mx >= CO_ITEM_X + CO_ITEM_W) return -1;
-    if (my < CO_ITEM_Y || my >= CO_ITEM_Y + 4 * CO_ITEM_H) return -1;
+    if (my < CO_ITEM_Y || my >= CO_ITEM_Y + CO_MAX_ITEMS * CO_ITEM_H) return -1;
     int idx = (my - CO_ITEM_Y) / CO_ITEM_H;
     if (idx < 0 || idx >= s_co_count[c->tab]) return -1;
     return idx;
@@ -672,7 +732,7 @@ void hud_council_render(const HudCouncil *c, const Scenario *sc,
                             on ? 5 : 1);
         hal_video_draw_rect(CO_ITEM_X, y, CO_ITEM_W, CO_ITEM_H - 3,
                             on ? 7 : 6);
-        text(CO_ITEM_X + 12, y + 6, hud_council_item_label(c->tab, i),
+        text(CO_ITEM_X + 12, y + 3, hud_council_item_label(c->tab, i),
              on ? 0 : 7);
     }
 
@@ -693,10 +753,16 @@ void hud_council_render(const HudCouncil *c, const Scenario *sc,
     snprintf(line, sizeof(line), "金 %d   兵糧 %d   兵力 %d",
              cs->gold, cs->rice, cs->troops);
     text(CO_ITEM_X + 10, CO_INFO_Y + 8, sj(line), 7);
-    snprintf(line, sizeof(line), "士気 %d   城防 %d   威望 %d   位 %d",
-             cs->morale, cs->defense, ts ? ts->prestige : 0,
-             ts ? ts->court_rank : 0);
+    snprintf(line, sizeof(line), "士気 %d   城防 %d   訓練 %d   威望 %d",
+             cs->morale, cs->defense, cs->training, ts ? ts->prestige : 0);
     text(CO_ITEM_X + 10, CO_INFO_Y + 30, sj(line), 7);
+    char rline[256];
+    snprintf(rline, sizeof(rline), "%s  %s:%d  %s:%d  %s:%s",
+             ts ? turn_court_rank_name_sjis(ts->court_rank) : "?",
+             sj("加護"), ts ? ts->blessing_turns : 0,
+             sj("かむろ"), ts ? ts->kamuro_level : 0,
+             sj("委任"), (ts && turn_is_castle_delegated(ts, castle_id)) ? "ON" : "OFF");
+    text(CO_ITEM_X + 10, CO_INFO_Y + 52, rline, 6);
 
     // Lowest-relation adjacent clan (the natural diplomacy target).
     int best_rel = 101;
@@ -718,11 +784,11 @@ void hud_council_render(const HudCouncil *c, const Scenario *sc,
     if (best_rel > 100) best_rel = 0;
     const char *rel_label = sj("隣国友好: ");
     snprintf(line, sizeof(line), "%s%s %d", rel_label, best_name, best_rel);
-    text(CO_ITEM_X + 10, CO_INFO_Y + 52, line, 6);
+    text(CO_ITEM_X + 10, CO_INFO_Y + 74, line, 6);
 
-    text(CO_ITEM_X + 10, CO_INFO_Y + 80,
+    text(CO_ITEM_X + 10, CO_INFO_Y + 95,
          sj("親善は友好80以上で停戦。"), 6);
-    text(CO_ITEM_X + 10, CO_INFO_Y + 100,
+    text(CO_ITEM_X + 10, CO_INFO_Y + 114,
          sj("ESC:閉じる  ENTER:実行"), 6);
 }
 

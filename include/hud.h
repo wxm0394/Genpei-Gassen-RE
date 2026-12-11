@@ -133,7 +133,29 @@ void hud_council_close(HudCouncil *c);
 void hud_council_move(HudCouncil *c, int dtab, int dsel);
 int  hud_council_item_count(int tab);
 const char *hud_council_item_label(int tab, int idx);
-TurnCommand hud_council_command(int tab, int idx);
+// V31: Extended council actions wiring V24-V30 subsystems into GUI buttons
+typedef enum {
+    HUD_CO_EXT_NONE = 0,
+    HUD_CO_EXT_RICE_TRADE,   // Tab 0: 米市取引 (V26)
+    HUD_CO_EXT_INSPECT_MINE, // Tab 0: 巡検 (V30)
+    HUD_CO_EXT_WAKA_BANQUET, // Tab 1: 歌会を開く (V29)
+    HUD_CO_EXT_NPC_COURT,    // Tab 1: 政子 (V30)
+    HUD_CO_EXT_MERCHANT,     // Tab 1: 商人・珍宝 (V29)
+    HUD_CO_EXT_COERCE,       // Tab 2: 脅迫・服従要請 (V30)
+    HUD_CO_EXT_PILGRIMAGE,   // Tab 2: 寺社参拝 (V29)
+    HUD_CO_EXT_DELEGATE,     // Tab 2: 委任切替 (V30)
+    HUD_CO_EXT_SPY,          // Tab 3: 密偵 (V27)
+    HUD_CO_EXT_ARSON,        // Tab 3: 焼き討ち (V27)
+    HUD_CO_EXT_RAID,         // Tab 3: 兵奪 (V27)
+    HUD_CO_EXT_KAMURO,       // Tab 3: かむろ (V27)
+    HUD_CO_EXT_TRAIN,        // Tab 4: 流鏑馬・訓練 (V26)
+    HUD_CO_EXT_TRANSPORT,    // Tab 4: 軍資輸送 (V29)
+    HUD_CO_EXT_HUNT          // Tab 4: 狩猟 (V30)
+} HudCouncilExtAction;
+
+TurnCommand         hud_council_command(int tab, int idx);
+HudCouncilExtAction hud_council_ext_action(int tab, int idx);
+const char         *hud_council_ext_ascii(HudCouncilExtAction ext);
 int  hud_council_hit_tab(int mx, int my);
 int  hud_council_hit_item(const HudCouncil *c, int mx, int my);
 void hud_council_render(const HudCouncil *c, const Scenario *sc,
