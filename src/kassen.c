@@ -1008,8 +1008,11 @@ const char *kassen_skill_name(KassenSkill skill) {
     switch (skill) {
         case KASSEN_SKILL_FIRE:    return "\x89\xce\x8c\x76"; // 火計
         case KASSEN_SKILL_FEINT:   return "\x8b\x95\x95\xf1"; // 虚報
-        case KASSEN_SKILL_AGITATE: return "\x90\xee\x93\xae"; // 扇動
-        default:                   return "\x89\xce\x8c\x76";
+        case KASSEN_SKILL_AGITATE:         return "\x90\xee\x93\xae"; // 扇動
+        case KASSEN_SKILL_SCATTER:         return "\x8e\x55\x95\xba"; // 散兵
+        case KASSEN_SKILL_LURE:            return "\x97\x55\x95\xba"; // 誘兵
+        case KASSEN_SKILL_HUNT_STRAGGLERS: return "\x97\x8e\x95\x90\x8e\xd2\x8e\xeb\x82\xe8"; // 落武者狩り
+        default:                           return "\x89\xce\x8c\x76";
     }
 }
 
@@ -1017,8 +1020,11 @@ const char *kassen_skill_ascii(KassenSkill skill) {
     switch (skill) {
         case KASSEN_SKILL_FIRE:    return "FIRE";
         case KASSEN_SKILL_FEINT:   return "FEINT";
-        case KASSEN_SKILL_AGITATE: return "AGITATE";
-        default:                   return "FIRE";
+        case KASSEN_SKILL_AGITATE:         return "AGITATE";
+        case KASSEN_SKILL_SCATTER:         return "SCATTER";
+        case KASSEN_SKILL_LURE:            return "LURE";
+        case KASSEN_SKILL_HUNT_STRAGGLERS: return "HUNT-STRAGGLERS";
+        default:                           return "FIRE";
     }
 }
 
@@ -1268,6 +1274,38 @@ bool kassen_grid_use_skill(KassenGridState *gs, KassenState *ks,
             if (target->troops <= 0) { target->troops = 0; target->alive = false; }
             u->morale += 8;
             if (u->morale > 100) u->morale = 100;
+            break;
+        }
+        case KASSEN_SKILL_SCATTER: { // 散兵 (Main.exe @ 0x4e3ca)
+            int loss = target->troops / 7 + 8;
+            if (loss > target->troops) loss = target->troops;
+            target->troops -= loss;
+            target->ap = 0;
+            if (target->troops <= 0) { target->troops = 0; target->alive = false; }
+            else {
+                int px = target->gx + ((target->gx >= u->gx) ? 1 : -1);
+                if (px >= 0 && px < KASSEN_SECTOR_W && grid_unit_at(gs, px, target->gy) < 0) {
+                    target->gx = px;
+                }
+            }
+            break;
+        }
+        case KASSEN_SKILL_LURE: { // 誘兵 (Main.exe @ 0x4e3cf)
+            int lured = 12 + intel / 6;
+            if (lured > target->troops) lured = target->troops;
+            target->troops -= lured;
+            u->troops += lured;
+            if (target->troops <= 0) { target->troops = 0; target->alive = false; }
+            break;
+        }
+        case KASSEN_SKILL_HUNT_STRAGGLERS: { // 落武者狩り (Main.exe @ 0x4e3ae)
+            int dmg = 16 + intel / 5;
+            if (target->troops < 60 || target->confused_turns > 0) dmg += 12;
+            if (dmg > target->troops) dmg = target->troops;
+            target->troops -= dmg;
+            target->morale -= 10;
+            if (target->morale < 0) target->morale = 0;
+            if (target->troops <= 0) { target->troops = 0; target->alive = false; }
             break;
         }
         default:

@@ -92,6 +92,7 @@ void turn_init(TurnState *ts, const Scenario *sc, int faction_id) {
     ts->year = sc ? sc->year : 1180;
     ts->month = sc ? sc->month : 9;
     treasure_init(&ts->treasures, sc);
+    ts->player2_faction = -1;
 
     // 子任务 14: all clans start neutral (50); a clan is always friendly with
     // itself. The table is symmetric and clamped to 0..100.
@@ -1704,4 +1705,224 @@ bool turn_dismiss_officer(TurnState *ts, Scenario *sc, int castle_id,
     res->ok = true;
     snprintf(res->text, sizeof(res->text), "\x89\xf0\x8c\xd9 %s", o->full_name_sjis);
     return true;
+}
+
+// ---------------------------------------------------------------------------
+// V30: Remaining Main.exe menu commands (脅迫/服従要請, 委任, 巡検, 編成,
+//      白拍子/政子/狩猟, 見る見るモード, 2P hotseat)
+// ---------------------------------------------------------------------------
+
+bool turn_coerce_vassal(TurnState *ts, Scenario *sc, int from_castle,
+                        int target_castle, int officer_id, TurnResult *res) {
+    if (!ts || !sc || !res) return false;
+    memset(res, 0, sizeof(*res));
+    res->cmd = TURN_CMD_DIPLOMACY;
+    res->castle_id = from_castle;
+    res->officer_id = -1;
+    if (from_castle < 0 || from_castle >= sc->num_castles ||
+        target_castle < 0 || target_castle >= sc->num_castles) return false;
+
+    ScenarioCastle *src_c = &sc->castles[from_castle];
+    ScenarioCastle *tgt_c = &sc->castles[target_castle];
+    if (src_c->faction_id != ts->player_faction ||
+        tgt_c->faction_id == ts->player_faction) return false;
+
+    int oid = (officer_id >= 0) ? officer_id
+                                : turn_find_idle_officer(sc, ts, from_castle);
+    if (oid < 0 || oid >= sc->num_officers || ts->acted[oid]) return false;
+    const ScenarioOfficer *o = &sc->officers[oid];
+
+    const int cost = 300;
+    if (src_c->gold < cost) return false;
+    src_c->gold -= cost;
+    res->d_gold = -cost;
+
+    int own_troops = 0, enemy_troops = 0;
+    int tgt_faction = tgt_c->faction_id;
+    for (int i = 0; i < sc->num_castles; i++) {
+        if (sc->castles[i].faction_id == ts->player_faction) own_troops += sc->castles[i].troops;
+        else if (sc->castles[i].faction_id == tgt_faction)   enemy_troops += sc->castles[i].troops;
+    }
+
+    int score = (o->charm + o->politics) / 2 + ts->prestige / 10;
+    if (own_troops >= enemy_troops * 2) score += 35;
+    else if (own_troops > enemy_troops) score += 15;
+    int resist = tgt_c->defense / 8 + tgt_c->morale / 4;
+
+    ts->acted[oid] = 1;
+    res->officer_id = oid;
+    res->ok = true;
+
+    if (score >= resist) {
+        tgt_c->faction_id = ts->player_faction;
+        for (int i = 0; i < sc->num_officers; i++) {
+            if (sc->officers[i].is_active && sc->officers[i].castle_id == target_castle) {
+                sc->officers[i].faction_id = ts->player_faction;
+                sc->officers[i].loyalty = 65;
+            }
+        }
+        snprintf(res->text, sizeof(res->text), "%s\n\x95\x9e\x8f\x5d\x97\x76\x90\xbf " SJIS_DONE " (%s)",
+                 o->full_name_sjis, tgt_c->name_sjis);
+    } else {
+        int rel = turn_relation(ts, ts->player_faction, tgt_faction) - 15;
+        turn_set_relation(ts, ts->player_faction, tgt_faction, rel);
+        snprintf(res->text, sizeof(res->text), "%s\n\x8b\xba\x94\x97 " SJIS_FAIL " (%s)",
+                 o->full_name_sjis, tgt_c->name_sjis);
+    }
+    return true;
+}
+
+void turn_set_castle_delegated(TurnState *ts, int castle_id, bool delegated) {
+    if (!ts || castle_id < 0 || castle_id >= MAX_CASTLES) return;
+    ts->delegated[castle_id] = delegated ? 1 : 0;
+}
+
+bool turn_is_castle_delegated(const TurnState *ts, int castle_id) {
+    if (!ts || castle_id < 0 || castle_id >= MAX_CASTLES) return false;
+    return ts->delegated[castle_id] != 0;
+}
+
+bool turn_run_inspection(TurnState *ts, Scenario *sc, int castle_id,
+                         int officer_id, TurnResult *res) {
+    if (!ts || !sc || !res) return false;
+    memset(res, 0, sizeof(*res));
+    res->cmd = TURN_CMD_DEVELOP;
+    res->castle_id = castle_id;
+    res->officer_id = -1;
+    if (castle_id < 0 || castle_id >= sc->num_castles) return false;
+
+    ScenarioCastle *cs = &sc->castles[castle_id];
+    if (cs->faction_id != ts->player_faction) return false;
+
+    int oid = (officer_id >= 0) ? officer_id
+                                : turn_find_idle_officer(sc, ts, castle_id);
+    if (oid < 0 || oid >= sc->num_officers || ts->acted[oid]) return false;
+
+    const int cost = 100;
+    if (cs->gold < cost) return false;
+    cs->gold -= cost;
+    res->d_gold = -cost;
+
+    cs->rice += 60;
+    cs->defense += 6;
+    if (cs->defense > 1000) cs->defense = 1000;
+    int m_before = cs->morale;
+    castle_add_morale_capped_by_def(cs, 5);
+    res->d_rice = 60;
+    res->d_defense = 6;
+    res->d_morale = cs->morale - m_before;
+
+    ts->acted[oid] = 1;
+    res->officer_id = oid;
+    res->ok = true;
+    snprintf(res->text, sizeof(res->text), "%s\n\x8f\x84\x8c\x9f " SJIS_DONE,
+             sc->officers[oid].full_name_sjis);
+    return true;
+}
+
+bool turn_reorganize_troops(TurnState *ts, Scenario *sc, int castle_id,
+                            int officer_id, int assign_troops, TurnResult *res) {
+    if (!ts || !sc || !res || assign_troops <= 0) return false;
+    memset(res, 0, sizeof(*res));
+    res->cmd = TURN_CMD_RECRUIT;
+    res->castle_id = castle_id;
+    res->officer_id = officer_id;
+    if (castle_id < 0 || castle_id >= sc->num_castles ||
+        officer_id < 0 || officer_id >= sc->num_officers) return false;
+
+    ScenarioCastle *cs = &sc->castles[castle_id];
+    ScenarioOfficer *o = &sc->officers[officer_id];
+    if (cs->faction_id != ts->player_faction || !o->is_active ||
+        o->faction_id != ts->player_faction || o->castle_id != castle_id) return false;
+    if (assign_troops > cs->troops) return false;
+
+    castle_sub_troops(cs, assign_troops);
+    o->troops += assign_troops;
+    res->d_troops = assign_troops;
+    res->ok = true;
+    snprintf(res->text, sizeof(res->text), "%s\n\x95\xd2\x90\xac +%d",
+             o->full_name_sjis, assign_troops);
+    return true;
+}
+
+bool turn_run_npc_action(TurnState *ts, Scenario *sc, int castle_id,
+                         int officer_id, TurnNpcAction action, TurnResult *res) {
+    if (!ts || !sc || !res) return false;
+    memset(res, 0, sizeof(*res));
+    res->cmd = TURN_CMD_CHARITY;
+    res->castle_id = castle_id;
+    res->officer_id = -1;
+    if (castle_id < 0 || castle_id >= sc->num_castles) return false;
+
+    ScenarioCastle *cs = &sc->castles[castle_id];
+    if (cs->faction_id != ts->player_faction) return false;
+
+    int oid = (officer_id >= 0) ? officer_id
+                                : turn_find_idle_officer(sc, ts, castle_id);
+    if (oid < 0 || oid >= sc->num_officers || ts->acted[oid]) return false;
+    ScenarioOfficer *o = &sc->officers[oid];
+
+    int cost = (action == TURN_NPC_SHIRABYOSHI) ? 180
+             : (action == TURN_NPC_MASAKO)      ? 150 : 80;
+    if (cs->gold < cost) return false;
+    cs->gold -= cost;
+    res->d_gold = -cost;
+
+    switch (action) {
+        case TURN_NPC_SHIRABYOSHI: { // 白拍子 (0x51ad9)
+            int m_before = cs->morale;
+            castle_add_morale_capped_by_def(cs, 8);
+            res->d_morale = cs->morale - m_before;
+            o->loyalty += 6;
+            if (o->loyalty > 100) o->loyalty = 100;
+            snprintf(res->text, sizeof(res->text), "%s\n\x94\x92\x94\x8f\x8e\x71 " SJIS_DONE,
+                     o->full_name_sjis);
+            break;
+        }
+        case TURN_NPC_MASAKO: { // 政子 (0x51ae2)
+            ts->prestige += 20;
+            ts->court_rank = turn_court_rank_for_prestige(ts->prestige);
+            for (int i = 0; i < sc->num_officers; i++) {
+                if (sc->officers[i].is_active &&
+                    sc->officers[i].faction_id == ts->player_faction &&
+                    sc->officers[i].castle_id == castle_id) {
+                    sc->officers[i].loyalty += 5;
+                    if (sc->officers[i].loyalty > 100) sc->officers[i].loyalty = 100;
+                }
+            }
+            snprintf(res->text, sizeof(res->text), "%s\n\x90\xad\x8e\x71 " SJIS_DONE,
+                     o->full_name_sjis);
+            break;
+        }
+        case TURN_NPC_HUNT: { // 狩猟 (0x511b4)
+            if (o->war < 100) o->war++;
+            cs->training += 6;
+            if (cs->training > 100) cs->training = 100;
+            snprintf(res->text, sizeof(res->text), "%s\n\x8e\xeb\x97\xc2 " SJIS_DONE,
+                     o->full_name_sjis);
+            break;
+        }
+        default:
+            return false;
+    }
+
+    ts->acted[oid] = 1;
+    res->officer_id = oid;
+    res->ok = true;
+    return true;
+}
+
+void turn_set_mirumiru_mode(TurnState *ts, bool enabled) {
+    if (!ts) return;
+    ts->mirumiru_mode = enabled;
+}
+
+void turn_set_player2_faction(TurnState *ts, int faction_id) {
+    if (!ts) return;
+    if (faction_id < -1 || faction_id >= MAX_FACTIONS ||
+        faction_id == ts->player_faction) {
+        ts->player2_faction = -1;
+        return;
+    }
+    ts->player2_faction = faction_id;
 }

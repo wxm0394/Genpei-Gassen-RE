@@ -344,6 +344,14 @@ check "V29 merchant treasure cycle"     "\[V29\] merchant item=[0-9]+ price=[1-9
 check "V29 personnel appoint/dismiss"   "\[V29\] personnel appoint=1 dismiss=1 new_lord=[0-9]+" --v29-selftest
 check "V29 selftest summary"            "\[V29-SELFTEST\] ALL PASS" --v29-selftest
 
+echo "== sub-task 31 (V30): Remaining Main.exe menu commands (100% menu parity) =="
+check "V30 coercion diplomacy"          "\[V30\] coerce ok=1 target_faction=0" --v30-selftest
+check "V30 delegate/inspect/reorg"      "\[V30\] admin delegate=1 inspect_rice\+60 org\+120" --v30-selftest
+check "V30 NPC shira/masako/hunt"       "\[V30\] npc shira=1 masako=1 hunt=1 prest=300->320" --v30-selftest
+check "V30 skills scatter/lure/hunt"    "\[V30\] skills2 scatter=1 lure=1 hunt=1 u1=[0-9]+->[0-9]+ def=[0-9]+->[0-9]+" --v30-selftest
+check "V30 mirumiru & 2P hotseat"       "\[V30\] modes mirumiru=1 p2_faction=1" --v30-selftest
+check "V30 selftest summary"            "\[V30-SELFTEST\] ALL PASS" --v30-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

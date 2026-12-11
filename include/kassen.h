@@ -247,9 +247,12 @@ typedef enum {
 } KassenFormation;
 
 typedef enum {
-    KASSEN_SKILL_FIRE = 0, // 火計 (Main.exe @ 0x4e3bb)
-    KASSEN_SKILL_FEINT,    // 虚報 (Main.exe @ 0x4e3c0)
-    KASSEN_SKILL_AGITATE,  // 扇動 (Main.exe @ 0x4e3c5)
+    KASSEN_SKILL_FIRE = 0,        // 火計 (Main.exe @ 0x4e3bb)
+    KASSEN_SKILL_FEINT,           // 虚報 (Main.exe @ 0x4e3c0)
+    KASSEN_SKILL_AGITATE,         // 扇動 (Main.exe @ 0x4e3c5)
+    KASSEN_SKILL_SCATTER,         // 散兵 (Main.exe @ 0x4e3ca)
+    KASSEN_SKILL_LURE,            // 誘兵 (Main.exe @ 0x4e3cf)
+    KASSEN_SKILL_HUNT_STRAGGLERS, // 落武者狩り (Main.exe @ 0x4e3ae)
     KASSEN_SKILL_COUNT
 } KassenSkill;
 

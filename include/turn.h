@@ -56,6 +56,10 @@ typedef struct {
     int     kamuro_level;           // 0..3 (かむろ spy network level)
     // V29: Shrine pilgrimage blessing counter (参拝 / 加護)
     int     blessing_turns;
+    // V30: Delegation (委任), Mirumiru AI-watch (見る見る), 2P hotseat (最大2人)
+    uint8_t delegated[MAX_CASTLES];
+    bool    mirumiru_mode;
+    int     player2_faction;        // -1 = single-player, 0..14 = 2P clan
 } TurnState;
 
 typedef struct {
@@ -265,6 +269,28 @@ bool turn_appoint_lord(TurnState *ts, Scenario *sc, int castle_id,
                        int new_lord_id, TurnResult *res);
 bool turn_dismiss_officer(TurnState *ts, Scenario *sc, int castle_id,
                           int target_officer_id, TurnResult *res);
+
+// V30: Remaining Main.exe menu commands (脅迫/服従要請, 委任, 巡検, 編成,
+//      白拍子/政子/狩猟, 見る見るモード, 2P hotseat)
+typedef enum {
+    TURN_NPC_SHIRABYOSHI = 0, // 白拍子 (Main.exe @ 0x51ad9)
+    TURN_NPC_MASAKO,          // 政子   (Main.exe @ 0x51ae2)
+    TURN_NPC_HUNT,            // 狩猟   (Main.exe @ 0x511b4)
+    TURN_NPC_ACTION_COUNT
+} TurnNpcAction;
+
+bool turn_coerce_vassal(TurnState *ts, Scenario *sc, int from_castle,
+                        int target_castle, int officer_id, TurnResult *res);
+void turn_set_castle_delegated(TurnState *ts, int castle_id, bool delegated);
+bool turn_is_castle_delegated(const TurnState *ts, int castle_id);
+bool turn_run_inspection(TurnState *ts, Scenario *sc, int castle_id,
+                         int officer_id, TurnResult *res);
+bool turn_reorganize_troops(TurnState *ts, Scenario *sc, int castle_id,
+                            int officer_id, int assign_troops, TurnResult *res);
+bool turn_run_npc_action(TurnState *ts, Scenario *sc, int castle_id,
+                         int officer_id, TurnNpcAction action, TurnResult *res);
+void turn_set_mirumiru_mode(TurnState *ts, bool enabled);
+void turn_set_player2_faction(TurnState *ts, int faction_id);
 
 // Testbench cheats (子任务 14): fill the selected castle's coffers/garrison
 // and clear every officer's monthly action flag.

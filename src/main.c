@@ -1109,6 +1109,12 @@ static bool battle_input(Scenario *sc, const InputState *in, YphzKey key) {
             kassen_grid_use_skill(&g_kassen_grid, &g_kassen, sc, g_kassen_grid.selected_unit, KASSEN_SKILL_FEINT);
         } else if (key == YPHZ_KEY_3) {
             kassen_grid_use_skill(&g_kassen_grid, &g_kassen, sc, g_kassen_grid.selected_unit, KASSEN_SKILL_AGITATE);
+        } else if (key == YPHZ_KEY_4) {
+            kassen_grid_use_skill(&g_kassen_grid, &g_kassen, sc, g_kassen_grid.selected_unit, KASSEN_SKILL_SCATTER);
+        } else if (key == '5') {
+            kassen_grid_use_skill(&g_kassen_grid, &g_kassen, sc, g_kassen_grid.selected_unit, KASSEN_SKILL_LURE);
+        } else if (key == '6') {
+            kassen_grid_use_skill(&g_kassen_grid, &g_kassen, sc, g_kassen_grid.selected_unit, KASSEN_SKILL_HUNT_STRAGGLERS);
         } else if (key == YPHZ_KEY_ENTER || key == YPHZ_KEY_SPACE) {
             kassen_grid_ai_step(&g_kassen_grid, &g_kassen);
         } else if (key == YPHZ_KEY_ESCAPE) {
@@ -3043,6 +3049,99 @@ static void v29_selftest_run(void) {
     free(sc);
 }
 
+static void v30_selftest_run(void) {
+    char sn_path[512], chikei_path[512];
+    snprintf(sn_path, sizeof(sn_path), "%s/Sndata.gp", s_asset_dir);
+    snprintf(chikei_path, sizeof(chikei_path), "%s/Hchikei.gp", s_asset_dir);
+
+    Scenario *sc = (Scenario *)calloc(1, sizeof(Scenario));
+    bool sc_ok = (sc && scenario_load(sn_path, 0, sc));
+    bool t_ok = kassen_terrain_load(chikei_path);
+
+    bool coe_ok = false, adm_ok = false, npc_ok = false, sk_ok = false, mode_ok = false;
+
+    if (sc_ok && t_ok) {
+        TurnState ts;
+        turn_init(&ts, sc, 0);
+        int c_from = 30;
+        int c_tgt  = 29;
+        sc->castles[c_from].gold = 5000;
+        sc->castles[c_from].troops = 5000;
+        sc->castles[c_tgt].defense = 40;
+        sc->castles[c_tgt].morale = 20;
+        ts.prestige = 300;
+
+        // (a) Coercion diplomacy (脅迫 / 服従要請)
+        TurnResult r_coe = {0};
+        turn_cheat_reset_actions(&ts);
+        coe_ok = turn_coerce_vassal(&ts, sc, c_from, c_tgt, -1, &r_coe) &&
+                 (sc->castles[c_tgt].faction_id == 0);
+        printf("[V30] coerce ok=%d target_faction=%d\n",
+               coe_ok ? 1 : 0, sc->castles[c_tgt].faction_id);
+
+        // (b) Delegation (委任), Inspection (巡検), Troop Formation (編成)
+        turn_set_castle_delegated(&ts, c_tgt, true);
+        bool del_on = turn_is_castle_delegated(&ts, c_tgt);
+        TurnResult r_ins = {0}, r_org = {0};
+        turn_cheat_reset_actions(&ts);
+        bool ins_ok = turn_run_inspection(&ts, sc, c_from, -1, &r_ins) && (r_ins.d_rice == 60);
+        int oid = turn_find_idle_officer(sc, &ts, c_from);
+        if (oid < 0) { turn_cheat_reset_actions(&ts); oid = turn_find_idle_officer(sc, &ts, c_from); }
+        int p_before = sc->officers[oid].troops;
+        bool org_ok = turn_reorganize_troops(&ts, sc, c_from, oid, 120, &r_org) &&
+                      (sc->officers[oid].troops == p_before + 120);
+        adm_ok = (del_on && ins_ok && org_ok);
+        printf("[V30] admin delegate=%d inspect_rice+%d org+%d\n",
+               del_on ? 1 : 0, r_ins.d_rice, sc->officers[oid].troops - p_before);
+
+        // (c) Special NPC actions (白拍子 / 政子 / 狩猟)
+        TurnResult r_n1 = {0}, r_n2 = {0}, r_n3 = {0};
+        turn_cheat_reset_actions(&ts);
+        bool n1 = turn_run_npc_action(&ts, sc, c_from, oid, TURN_NPC_SHIRABYOSHI, &r_n1);
+        turn_cheat_reset_actions(&ts);
+        int p_pre = ts.prestige;
+        bool n2 = turn_run_npc_action(&ts, sc, c_from, oid, TURN_NPC_MASAKO, &r_n2);
+        turn_cheat_reset_actions(&ts);
+        int tr_pre = sc->castles[c_from].training;
+        bool n3 = turn_run_npc_action(&ts, sc, c_from, oid, TURN_NPC_HUNT, &r_n3);
+        npc_ok = (n1 && n2 && n3 && ts.prestige == p_pre + 20 && sc->castles[c_from].training >= tr_pre);
+        printf("[V30] npc shira=%d masako=%d hunt=%d prest=%d->%d\n",
+               n1 ? 1 : 0, n2 ? 1 : 0, n3 ? 1 : 0, p_pre, ts.prestige);
+
+        // (d) Remaining 3 battlefield skills (散兵 / 誘兵 / 落武者狩り)
+        sc->castles[c_tgt].faction_id = 1; // restore enemy for battle init
+        KassenState ks;
+        kassen_begin(&ks, sc, c_from, c_tgt, sc->castles[c_from].lord_officer_id);
+        KassenGridState gs;
+        kassen_grid_init(&gs, &ks);
+        int u1_before = gs.units[1].troops;
+        int def_before = ks.def_troops;
+        bool s4 = kassen_grid_use_skill(&gs, &ks, sc, 0, KASSEN_SKILL_SCATTER);
+        bool s5 = kassen_grid_use_skill(&gs, &ks, sc, 1, KASSEN_SKILL_LURE);
+        bool s6 = kassen_grid_use_skill(&gs, &ks, sc, 2, KASSEN_SKILL_HUNT_STRAGGLERS);
+        sk_ok = (s4 && s5 && s6 && gs.units[1].troops > u1_before && ks.def_troops < def_before);
+        printf("[V30] skills2 scatter=%d lure=%d hunt=%d u1=%d->%d def=%d->%d\n",
+               s4 ? 1 : 0, s5 ? 1 : 0, s6 ? 1 : 0,
+               u1_before, gs.units[1].troops, def_before, ks.def_troops);
+
+        // (e) Mirumiru AI-watch & 2P hotseat
+        turn_set_mirumiru_mode(&ts, true);
+        turn_set_player2_faction(&ts, 1);
+        mode_ok = (ts.mirumiru_mode && ts.player2_faction == 1);
+        printf("[V30] modes mirumiru=%d p2_faction=%d\n",
+               ts.mirumiru_mode ? 1 : 0, ts.player2_faction);
+    }
+
+    if (sc_ok && t_ok && coe_ok && adm_ok && npc_ok && sk_ok && mode_ok) {
+        printf("[V30-SELFTEST] ALL PASS\n");
+    } else {
+        printf("[V30-SELFTEST] FAIL\n");
+    }
+
+    free(sc);
+    kassen_terrain_free();
+}
+
 int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     int max_frames = 0;
@@ -3193,6 +3292,7 @@ int main(int argc, char *argv[]) {
     bool        v26_selftest = false;          // --v26-selftest
     bool        v27_selftest = false;          // --v27-selftest
     bool        v29_selftest = false;          // --v29-selftest
+    bool        v30_selftest = false;          // --v30-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -3490,6 +3590,8 @@ int main(int argc, char *argv[]) {
             v27_selftest = true;
         } else if (strcmp(argv[i], "--v29-selftest") == 0) {
             v29_selftest = true;
+        } else if (strcmp(argv[i], "--v30-selftest") == 0) {
+            v30_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -3567,6 +3669,10 @@ int main(int argc, char *argv[]) {
     }
     if (v29_selftest) {
         v29_selftest_run();
+        return 0;
+    }
+    if (v30_selftest) {
+        v30_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {
