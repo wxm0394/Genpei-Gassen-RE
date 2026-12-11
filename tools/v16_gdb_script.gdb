@@ -26,7 +26,7 @@ end
 # ============================================================
 
 # BP #1: 六路表读监视 (GDB watch on memory)
-watch *(short*)0x23117
+rwatch *(short*)0x23117
 commands
   silent
   printf "\n>>> BP#1 SIXWAY_TABLE_READ: addr=0x23117 value=0x%x\n", *(short*)0x23117
@@ -37,8 +37,9 @@ end
 break *0x2303C
 commands
   silent
+  set $stk = ($ss << 4) + $bp
   printf "\n>>> BP#2 DISPATCHER: unit=0x%x targets=0x%x action=0x%x\n",
-         *(short*)($bp+6), *(short*)($bp+8), *(short*)($bp+0xA)
+         *(unsigned short*)($stk+6), *(unsigned short*)($stk+8), *(unsigned short*)($stk+0xA)
   continue
 end
 
@@ -192,7 +193,7 @@ end
 # ============================================================
 
 # BP #13: 表 A 读监视 DS:0x427A = 线性 0x65C6A
-watch *(short*)0x65C6A
+rwatch *(short*)0x65C6A
 commands
   silent
   printf ">>> BP#13 TABLE_A_READ: idx record at 0x65C6A\n"
@@ -200,7 +201,7 @@ commands
 end
 
 # BP #14: 表 B 读监视 DS:0x7B0E = 线性 0x694FE
-watch *(short*)0x694FE
+rwatch *(short*)0x694FE
 commands
   silent
   printf ">>> BP#14 TABLE_B_READ: idx record at 0x694FE\n"
@@ -208,7 +209,7 @@ commands
 end
 
 # BP #15: 0x281AF 5 个 4 字节记录
-watch *(short*)0x281AF
+rwatch *(short*)0x281AF
 commands
   silent
   printf ">>> BP#15 REGION_281AF_READ: value=0x%x\n", *(short*)0x281AF

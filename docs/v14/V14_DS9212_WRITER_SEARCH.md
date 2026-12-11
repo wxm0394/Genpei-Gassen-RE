@@ -1,5 +1,7 @@
 # V14 — Writer Search for DS:0x9212 (Genpei Kassen / Genpei Gassen)
 
+> **⚠ ERRATA (2026-12-10 baseline cleanup):** Item 10 below previously cited `src/ai.c:86` (`ai_run_turn`) as a "recovered source tree" semantic writer for `DS:0x9212`. That was a circular self-reference to this repository's own clean-room C port, not original `Main.exe` source code. The static binary scan (0 stores to `DS:0x9212`) and startup BSS clear (`0x11155–0x11167` zeroing `DS:0x7D4C–0x95FF`) remain valid; the actual runtime writer of `DS:0x9212` remains **unresolved** pending V16 dynamic tracing.
+
 **Status:** NULL RESULT — no static writer located. Do not claim a writer.  
 **Confidence:** B (exhaustive static scan; no dynamic verification, so no "A" claims).  
 **Static analysis only.** No DOSBox-X execution, no modification of original binaries.  

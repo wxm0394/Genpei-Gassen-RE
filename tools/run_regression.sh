@@ -264,7 +264,7 @@ echo "== sub-task 18 (V13): original 0x22D82 army dispatch & 0x2303C 6-branch do
 check "V13 5BC8 ratio formula"       "\\[V10\\] real .*ratio5bc8=50" --v10-selftest
 check "V13 0x22D82 daimyo safety guard" "\\[V13\\] dispatch30_29=0" --v10-selftest
 check "V13 0x2303C domestic branch"   "\\[V13\\].*domestic30=1" --v10-selftest
-check "V13 original AI turn execution" "\\[AI\\] date=1180/10 domestic=.*attacks=.*captures=.*" --scenario 0 --castle 30 --ai-original --max-frames 1
+check "V13 original AI turn execution" "\\[AI\\] date=1180/10 domestic=.*attacks=.*captures=.*" --scenario 0 --castle 30 --ai-step --ai-original --frames 1
 
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
