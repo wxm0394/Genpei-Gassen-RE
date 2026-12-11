@@ -182,6 +182,10 @@ void kassen_begin(KassenState *ks, Scenario *sc, int from_castle, int to_castle,
     ks->att_morale = from->morale;
     ks->def_morale = to->morale;
     ks->defense = to->defense;
+    ks->initial_defense = (to->defense > 0) ? to->defense : 1;
+    ks->siege_stage = KASSEN_STAGE_OUTER_WALL;
+    ks->stage_transitions = 0;
+    ks->duel_branch = KASSEN_DUEL_MELEE;
     ks->bg = (to_castle * 7 + sc->month) % 4;
     ks->rng = (uint32_t)(from_castle * 7919 + to_castle * 104729 +
                          attacker_officer * 31 + sc->month * 13 + 1);
@@ -276,6 +280,7 @@ bool kassen_command(KassenState *ks, Scenario *sc, KassenCommand cmd) {
             int d_roll = d_war * 3 + (int)((r >> 8) % 50);
             ks->duel_active = true;
             ks->duel_bg = (ks->turn & 1);
+            ks->duel_branch = (int)((r >> 24) % KASSEN_DUEL_BRANCH_COUNT);
             ks->defense -= 8;
 
             if (a_roll >= d_roll) {
@@ -332,6 +337,7 @@ bool kassen_command(KassenState *ks, Scenario *sc, KassenCommand cmd) {
     clamp_morale(&ks->att_morale);
     clamp_morale(&ks->def_morale);
 
+    kassen_siege_stage_eval(ks);
     check_finished(ks);
     return !ks->finished;
 }
@@ -397,12 +403,14 @@ static void kassen_defender_action(KassenState *ks, Scenario *sc,
     ks->duel_winner = -1;
 
     switch (cmd) {
-        case KASSEN_CMD_HOLD:
-            ks->defense += 6;
+        case KASSEN_CMD_HOLD: {
+            int bonus_def = (ks->siege_stage == KASSEN_STAGE_INNER_KEEP) ? 10 : 6;
+            ks->defense += bonus_def;
             ks->def_morale += 5;
             clamp_morale(&ks->def_morale);
-            push_log(ks, SJIS_HOLD "  " SJIS_DEFEND " +6");
+            push_log(ks, SJIS_HOLD "  " SJIS_DEFEND " +%d", bonus_def);
             break;
+        }
 
         case KASSEN_CMD_CHARGE:
             att_loss = 45 + def_power / 3 + (int)(r % 25);
@@ -425,6 +433,7 @@ static void kassen_defender_action(KassenState *ks, Scenario *sc,
             int d_roll = d_war * 3 + (int)((r >> 8) % 50);
             ks->duel_active = true;
             ks->duel_bg = ((ks->turn + 1) & 1);
+            ks->duel_branch = (int)((r >> 24) % KASSEN_DUEL_BRANCH_COUNT);
             if (d_roll >= a_roll) {
                 ks->duel_winner = 1;
                 att_loss = 70 + d_war + (int)((r >> 16) % 40);
@@ -1434,4 +1443,151 @@ void kassen_grid_render_textured(int x, int y, const KassenGridState *gs,
 void kassen_grid_render(int x, int y, const KassenGridState *gs,
                         const KassenState *ks) {
     kassen_grid_render_textured(x, y, gs, ks, NULL);
+}
+
+// ---------------------------------------------------------------------------
+// V25: Main.exe duel animation branches (0x5236c..0x5237b) & multi-stage siege
+// ---------------------------------------------------------------------------
+
+const char *kassen_duel_branch_name(KassenDuelBranch branch) {
+    switch (branch) {
+        case KASSEN_DUEL_MELEE:   return "\x93\xf7\x92\x65"; // 肉弾 (0x5236c)
+        case KASSEN_DUEL_ARCHERY: return "\x8b\x7c\x96\xee"; // 弓矢 (0x52371)
+        case KASSEN_DUEL_SPECIAL: return "\x93\xc1\x8e\xea"; // 特殊 (0x52376)
+        case KASSEN_DUEL_GUARD:   return "\x96\x68\x8c\xe4"; // 防御 (0x5237b)
+        default:                  return "\x93\xf7\x92\x65";
+    }
+}
+
+const char *kassen_duel_branch_ascii(KassenDuelBranch branch) {
+    switch (branch) {
+        case KASSEN_DUEL_MELEE:   return "MELEE";
+        case KASSEN_DUEL_ARCHERY: return "ARCHERY";
+        case KASSEN_DUEL_SPECIAL: return "SPECIAL";
+        case KASSEN_DUEL_GUARD:   return "GUARD";
+        default:                  return "MELEE";
+    }
+}
+
+int kassen_duel_anim_frame(KassenDuelBranch branch, uint32_t tick,
+                           int total_frames) {
+    if (total_frames <= 0) return 0;
+    int b = (int)branch;
+    if (b < 0 || b >= KASSEN_DUEL_BRANCH_COUNT) b = 0;
+    int slice = total_frames / KASSEN_DUEL_BRANCH_COUNT;
+    if (slice < 1) slice = 1;
+    int start = b * slice;
+    if (start >= total_frames) start = 0;
+    int local = (int)((tick / 4u) % (uint32_t)slice);
+    return (start + local) % total_frames;
+}
+
+void kassen_duel_init(KassenDuelState *ds, KassenDuelBranch branch) {
+    if (!ds) return;
+    memset(ds, 0, sizeof(*ds));
+    int b = (int)branch;
+    if (b < 0 || b >= KASSEN_DUEL_BRANCH_COUNT) b = 0;
+    ds->att_hp = 100;
+    ds->def_hp = 100;
+    ds->exchange = 0;
+    ds->branch = b;
+    ds->anim_frame_start = b * 9;
+    ds->anim_frame_count = 9;
+    ds->winner = -1;
+}
+
+bool kassen_duel_step(KassenDuelState *ds, KassenState *ks,
+                      const Scenario *sc, KassenDuelBranch branch) {
+    if (!ds || ds->winner >= 0) return false;
+    int b = (int)branch;
+    if (b < 0 || b >= KASSEN_DUEL_BRANCH_COUNT) b = 0;
+    ds->branch = b;
+    ds->anim_frame_start = b * 9;
+    ds->anim_frame_count = 9;
+    ds->exchange++;
+
+    int a_war = 70, d_war = 65;
+    if (sc && ks) {
+        if (ks->attacker_officer >= 0 && ks->attacker_officer < sc->num_officers)
+            a_war = sc->officers[ks->attacker_officer].war;
+        if (ks->defender_officer >= 0 && ks->defender_officer < sc->num_officers)
+            d_war = sc->officers[ks->defender_officer].war;
+    }
+
+    // Defender chooses deterministic counter-branch per exchange
+    int def_b = (ds->exchange * 3 + d_war) % KASSEN_DUEL_BRANCH_COUNT;
+
+    int a_dmg = 20 + a_war / 5;
+    int d_dmg = 16 + d_war / 5;
+
+    // Rock-paper-scissors stance advantage (Main.exe 0x5236c..0x5237b)
+    bool att_adv = (b == KASSEN_DUEL_MELEE   && def_b == KASSEN_DUEL_SPECIAL) ||
+                   (b == KASSEN_DUEL_ARCHERY && def_b == KASSEN_DUEL_GUARD)   ||
+                   (b == KASSEN_DUEL_SPECIAL && def_b == KASSEN_DUEL_ARCHERY) ||
+                   (b == KASSEN_DUEL_GUARD   && def_b == KASSEN_DUEL_MELEE);
+    if (att_adv) {
+        a_dmg = (a_dmg * 135) / 100;
+        d_dmg = (d_dmg * 70) / 100;
+    } else if (b == KASSEN_DUEL_GUARD) {
+        d_dmg /= 2;
+        a_dmg = (a_dmg * 80) / 100;
+    }
+
+    ds->def_hp -= a_dmg;
+    ds->att_hp -= d_dmg;
+    if (ds->def_hp < 0) ds->def_hp = 0;
+    if (ds->att_hp < 0) ds->att_hp = 0;
+
+    if (ds->def_hp <= 0 || (ds->exchange >= 3 && ds->att_hp >= ds->def_hp)) {
+        ds->winner = 0;
+    } else if (ds->att_hp <= 0 || ds->exchange >= 3) {
+        ds->winner = 1;
+    }
+
+    if (ks) {
+        ks->duel_active = true;
+        ks->duel_branch = b;
+        if (ds->winner >= 0) ks->duel_winner = ds->winner;
+    }
+    return (ds->winner < 0);
+}
+
+const char *kassen_siege_stage_name(int stage) {
+    switch (stage) {
+        case KASSEN_STAGE_OUTER_WALL: return "\x8a\x4f\x8a\x73"; // 外郭
+        case KASSEN_STAGE_GATE:       return "\x8f\xe9\x96\xe5"; // 城門
+        case KASSEN_STAGE_INNER_KEEP: return "\x96\x7b\x8a\xdb"; // 本丸
+        default:                      return "\x8a\x4f\x8a\x73";
+    }
+}
+
+const char *kassen_siege_stage_ascii(int stage) {
+    switch (stage) {
+        case KASSEN_STAGE_OUTER_WALL: return "OUTER-WALL";
+        case KASSEN_STAGE_GATE:       return "CASTLE-GATE";
+        case KASSEN_STAGE_INNER_KEEP: return "INNER-KEEP";
+        default:                      return "OUTER-WALL";
+    }
+}
+
+int kassen_siege_stage_eval(KassenState *ks) {
+    if (!ks) return KASSEN_STAGE_OUTER_WALL;
+    int init_def = (ks->initial_defense > 0) ? ks->initial_defense : 1;
+    int pct = (ks->defense * 100) / init_def;
+    int target_stage = KASSEN_STAGE_OUTER_WALL;
+    if (pct <= 33)      target_stage = KASSEN_STAGE_INNER_KEEP;
+    else if (pct <= 66) target_stage = KASSEN_STAGE_GATE;
+
+    if (target_stage > ks->siege_stage) {
+        ks->stage_transitions += (target_stage - ks->siege_stage);
+        ks->siege_stage = target_stage;
+        if (target_stage == KASSEN_STAGE_GATE) {
+            push_log(ks, "\x8f\xe9\x96\xe5\x93\xcb\x94\x6a"); // 城門突破
+        } else if (target_stage == KASSEN_STAGE_INNER_KEEP) {
+            ks->def_morale += 10;
+            clamp_morale(&ks->def_morale);
+            push_log(ks, "\x96\x7b\x8a\xdb\x8c\x88\x90\xed  " SJIS_MORALE " +10"); // 本丸決戦
+        }
+    }
+    return ks->siege_stage;
 }

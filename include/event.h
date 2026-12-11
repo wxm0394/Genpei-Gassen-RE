@@ -2,6 +2,7 @@
 #define YPHZ_EVENT_H
 
 #include <stdbool.h>
+#include "scenario.h"
 
 // ---------------------------------------------------------------------------
 // Historical event triggers (子任务 7).
@@ -40,5 +41,17 @@ int event_match_date(int year, int month);
 
 // Index of the event fired by the fall of `castle_id`, or -1.
 int event_match_castle_fall(int castle_id);
+
+
+// V25: Gameplay effect applied when a historical event fires.
+typedef struct {
+    int d_gold;
+    int d_morale;
+    int d_prestige;
+    int affected_castles;
+} EventEffectResult;
+
+bool event_apply_effect(int event_index, Scenario *sc, int player_faction,
+                        int *prestige_inout, EventEffectResult *out);
 
 #endif // YPHZ_EVENT_H

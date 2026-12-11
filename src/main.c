@@ -1219,7 +1219,7 @@ static void render_battle(const Scenario *sc) {
     }
 
     // Turn counter.
-    snprintf(line, sizeof(line), SJIS_KASSEN "  TURN %d", g_kassen.turn + 1);
+    snprintf(line, sizeof(line), SJIS_KASSEN " T%d %s", g_kassen.turn + 1, kassen_siege_stage_name(g_kassen.siege_stage));
     hal_video_fill_rect(216, 4, 208, 16, 1);
     hal_video_draw_rect(216, 4, 208, 16, 6);
     hal_video_draw_text_sjis(272, 5, line, 7);
@@ -1256,7 +1256,8 @@ static void render_battle(const Scenario *sc) {
         hal_video_draw_rect(x - 3, y - 3, w + 6, h + 6, 6);
         hal_video_blit_indexed(x, y, w, h, s_battle_duel.pixels, w);
         if (s_hikuchi_bank.count > 0) {
-            int df = (int)((s_v21_anim_tick / 6u) % (uint32_t)s_hikuchi_bank.count);
+            int df = kassen_duel_anim_frame((KassenDuelBranch)g_kassen.duel_branch,
+                                            s_v21_anim_tick, s_hikuchi_bank.count);
             const RawSprite *ds = &s_hikuchi_bank.tiles[df];
             if (ds->pixels && ds->width == 80 && ds->height == 48) {
                 hal_video_blit_transparent(x + w - 84, y + h - 52, 80, 48,
@@ -1264,7 +1265,8 @@ static void render_battle(const Scenario *sc) {
             }
         }
         char banner[64];
-        snprintf(banner, sizeof(banner), SJIS_DUEL "  %s " SJIS_VICTORY,
+        snprintf(banner, sizeof(banner), SJIS_DUEL "[%s] %s " SJIS_VICTORY,
+                 kassen_duel_branch_name((KassenDuelBranch)g_kassen.duel_branch),
                  g_kassen.duel_winner == 0 ? SJIS_ATT_SIDE : SJIS_DEF_SIDE);
         hal_video_fill_rect(x, y + h + 4, w, 20, 1);
         hal_video_draw_rect(x, y + h + 4, w, 20, 7);
@@ -2716,6 +2718,84 @@ static void v24_selftest_run(void) {
     kassen_terrain_free();
 }
 
+static void v25_selftest_run(void) {
+    char sn_path[512], hik_path[512];
+    snprintf(sn_path, sizeof(sn_path), "%s/Sndata.gp", s_asset_dir);
+    snprintf(hik_path, sizeof(hik_path), "%s/Hikuchi.gp", s_asset_dir);
+
+    Scenario *sc = (Scenario *)calloc(1, sizeof(Scenario));
+    bool sc_ok = (sc && scenario_load(sn_path, 0, sc));
+    RawSpriteBank hik = {0};
+    bool hik_ok = raw_sprite_load_tile_bank_3plane(hik_path, 80, 48, 64, &hik);
+
+    bool ev_ok = false, duel_ok = false, siege_ok = false;
+
+    if (sc_ok) {
+        // (a) Original Main.exe historical events (12 entries) + effect application
+        int ecnt = event_count();
+        int idx_edict = event_match_date(1181, 2);
+        int idx_kichi = event_match_date(1182, 6);
+        int prestige = 100;
+        EventEffectResult er1 = {0}, er2 = {0};
+        bool ap1 = event_apply_effect(idx_edict, sc, 0, &prestige, &er1);
+        bool ap2 = event_apply_effect(idx_kichi, sc, 0, &prestige, &er2);
+        ev_ok = (ecnt == 12 && idx_edict == 8 && idx_kichi == 10 &&
+                 ap1 && ap2 && prestige == 135 && er2.d_gold == 400 &&
+                 er1.affected_castles > 0);
+        printf("[V25] events count=%d edict=%d kichi=%d prestige=100->%d gold+%d castles=%d\n",
+               ecnt, idx_edict, idx_kichi, prestige, er2.d_gold, er1.affected_castles);
+
+        // (b) 4-branch Main.exe duel state machine + Hikuchi.gp 36-frame branch slices
+        KassenState ks;
+        kassen_begin(&ks, sc, 30, 29, sc->castles[30].lord_officer_id);
+        KassenDuelState ds;
+        kassen_duel_init(&ds, KASSEN_DUEL_MELEE);
+        int f_melee   = kassen_duel_anim_frame(KASSEN_DUEL_MELEE,   0, hik.count);
+        int f_archery = kassen_duel_anim_frame(KASSEN_DUEL_ARCHERY, 0, hik.count);
+        int f_special = kassen_duel_anim_frame(KASSEN_DUEL_SPECIAL, 0, hik.count);
+        int f_guard   = kassen_duel_anim_frame(KASSEN_DUEL_GUARD,   0, hik.count);
+
+        kassen_duel_step(&ds, &ks, sc, KASSEN_DUEL_MELEE);
+        if (ds.winner < 0) kassen_duel_step(&ds, &ks, sc, KASSEN_DUEL_SPECIAL);
+        if (ds.winner < 0) kassen_duel_step(&ds, &ks, sc, KASSEN_DUEL_ARCHERY);
+        duel_ok = (hik_ok && hik.count == 36 &&
+                   f_melee == 0 && f_archery == 9 && f_special == 18 && f_guard == 27 &&
+                   ds.winner >= 0 && ds.exchange >= 1 && ds.exchange <= 3);
+        printf("[V25] duel_branches slices=%d,%d,%d,%d exchanges=%d winner=%d hp=%d:%d\n",
+               f_melee, f_archery, f_special, f_guard,
+               ds.exchange, ds.winner, ds.att_hp, ds.def_hp);
+
+        // (c) Multi-stage siege defense (OUTER-WALL -> CASTLE-GATE -> INNER-KEEP)
+        KassenState ks2;
+        kassen_begin(&ks2, sc, 30, 29, sc->castles[30].lord_officer_id);
+        int s0 = ks2.siege_stage;
+        ks2.defense = ks2.initial_defense / 2; // 50% -> GATE
+        int s1 = kassen_siege_stage_eval(&ks2);
+        int morale_before_keep = ks2.def_morale;
+        ks2.defense = ks2.initial_defense / 5; // 20% -> INNER-KEEP
+        int s2 = kassen_siege_stage_eval(&ks2);
+        siege_ok = (s0 == KASSEN_STAGE_OUTER_WALL &&
+                    s1 == KASSEN_STAGE_GATE &&
+                    s2 == KASSEN_STAGE_INNER_KEEP &&
+                    ks2.stage_transitions == 2 &&
+                    ks2.def_morale >= morale_before_keep);
+        printf("[V25] siege_stages %s->%s->%s transitions=%d rally_morale=%d->%d\n",
+               kassen_siege_stage_ascii(s0),
+               kassen_siege_stage_ascii(s1),
+               kassen_siege_stage_ascii(s2),
+               ks2.stage_transitions, morale_before_keep, ks2.def_morale);
+    }
+
+    if (sc_ok && hik_ok && ev_ok && duel_ok && siege_ok) {
+        printf("[V25-SELFTEST] ALL PASS\n");
+    } else {
+        printf("[V25-SELFTEST] FAIL\n");
+    }
+
+    raw_sprite_free_bank(&hik);
+    free(sc);
+}
+
 int main(int argc, char *argv[]) {
     const char *screenshot_path = NULL;
     int max_frames = 0;
@@ -2862,6 +2942,7 @@ int main(int argc, char *argv[]) {
     bool        v22_selftest = false;          // --v22-selftest
     bool        v23_selftest = false;          // --v23-selftest
     bool        v24_selftest = false;          // --v24-selftest
+    bool        v25_selftest = false;          // --v25-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -3151,6 +3232,8 @@ int main(int argc, char *argv[]) {
             v23_selftest = true;
         } else if (strcmp(argv[i], "--v24-selftest") == 0) {
             v24_selftest = true;
+        } else if (strcmp(argv[i], "--v25-selftest") == 0) {
+            v25_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -3212,6 +3295,10 @@ int main(int argc, char *argv[]) {
     }
     if (v24_selftest) {
         v24_selftest_run();
+        return 0;
+    }
+    if (v25_selftest) {
+        v25_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {

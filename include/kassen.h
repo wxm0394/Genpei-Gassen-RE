@@ -62,6 +62,11 @@ typedef struct {
     uint32_t rng;
     char     log[KASSEN_LOG_LINES][KASSEN_LOG_LEN];
     int      log_count;
+    // V25: Multi-stage siege defense & duel branch state
+    int      initial_defense;   // castle defense at battle start
+    int      siege_stage;       // 0=外郭, 1=城門, 2=本丸
+    int      stage_transitions; // number of breached defense tiers
+    int      duel_branch;       // KassenDuelBranch (0..3)
 } KassenState;
 
 #pragma pack(pop)
@@ -297,5 +302,47 @@ void kassen_grid_render(int x, int y, const KassenGridState *gs,
 void kassen_grid_render_textured(int x, int y, const KassenGridState *gs,
                                  const KassenState *ks,
                                  const RawSpriteBank *hground);
+
+
+// ---------------------------------------------------------------------------
+// V25: Main.exe duel animation branches (0x5236c..0x5237b) & multi-stage siege
+// ---------------------------------------------------------------------------
+
+typedef enum {
+    KASSEN_DUEL_MELEE = 0, // 肉弾 (Main.exe @ 0x5236c) -> Hikuchi frames 0..8
+    KASSEN_DUEL_ARCHERY,   // 弓矢 (Main.exe @ 0x52371) -> Hikuchi frames 9..17
+    KASSEN_DUEL_SPECIAL,   // 特殊 (Main.exe @ 0x52376) -> Hikuchi frames 18..26
+    KASSEN_DUEL_GUARD,     // 防御 (Main.exe @ 0x5237b) -> Hikuchi frames 27..35
+    KASSEN_DUEL_BRANCH_COUNT
+} KassenDuelBranch;
+
+typedef struct {
+    int  att_hp;
+    int  def_hp;
+    int  exchange;
+    int  branch;
+    int  anim_frame_start;
+    int  anim_frame_count;
+    int  winner; // -1 ongoing, 0 attacker, 1 defender
+} KassenDuelState;
+
+typedef enum {
+    KASSEN_STAGE_OUTER_WALL = 0, // 外郭 (>66% defense)
+    KASSEN_STAGE_GATE,           // 城門 (33%..66% defense)
+    KASSEN_STAGE_INNER_KEEP,     // 本丸 (<=33% defense)
+    KASSEN_STAGE_COUNT
+} KassenSiegeStage;
+
+const char *kassen_duel_branch_name(KassenDuelBranch branch);
+const char *kassen_duel_branch_ascii(KassenDuelBranch branch);
+void        kassen_duel_init(KassenDuelState *ds, KassenDuelBranch branch);
+bool        kassen_duel_step(KassenDuelState *ds, KassenState *ks,
+                             const Scenario *sc, KassenDuelBranch branch);
+int         kassen_duel_anim_frame(KassenDuelBranch branch, uint32_t tick,
+                                   int total_frames);
+
+const char *kassen_siege_stage_name(int stage);
+const char *kassen_siege_stage_ascii(int stage);
+int         kassen_siege_stage_eval(KassenState *ks);
 
 #endif // YPHZ_KASSEN_H

@@ -317,6 +317,12 @@ check "V24 naval water move cost"        "\[V24\] naval water_cost=3->1 squad2_n
 check "V24 Main.exe court & diplomacy"   "\[V24\] court_diplo ranks=8 r0=Dainagon r7=Seii Taishogun rel=50->74 prest=750->822\(rank=7\)" --v24-selftest
 check "V24 selftest summary"             "\[V24-SELFTEST\] ALL PASS" --v24-selftest
 
+echo "== sub-task 27 (V25): Main.exe historical events, duel branches & multi-stage siege =="
+check "V25 Main.exe 12 events & effects" "\[V25\] events count=12 edict=8 kichi=10 prestige=100->135 gold\+400 castles=[1-9][0-9]*" --v25-selftest
+check "V25 4-branch duel & Hikuchi"      "\[V25\] duel_branches slices=0,9,18,27 exchanges=[1-3] winner=[01] hp=[0-9]+:[0-9]+" --v25-selftest
+check "V25 multi-stage siege defense"    "\[V25\] siege_stages OUTER-WALL->CASTLE-GATE->INNER-KEEP transitions=2 rally_morale=[0-9]+->[0-9]+" --v25-selftest
+check "V25 selftest summary"             "\[V25-SELFTEST\] ALL PASS" --v25-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
