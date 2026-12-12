@@ -3231,6 +3231,48 @@ static void v30_selftest_run(void) {
 // ---------------------------------------------------------------------------
 // V33: Exact Main.exe 38CD P-Code formula verification selftest
 // ---------------------------------------------------------------------------
+static void v35_selftest_run(void) {
+    uint16_t md = kassen_muldiv_u16(1200, 75, 500);
+    uint16_t wa = kassen_weighted_avg_u16(80, 1000, 40, 1000);
+    int dmg = kassen_duel_hit_and_damage_native(95, 70, 60, 1, 0, 100, 30, 10, 50);
+    int miss = kassen_duel_hit_and_damage_native(50, 70, 30, 1, 0, 100, 0, 99, 50);
+    int act_smart = kassen_duel_ai_action_native(60, 90, 80, 100, 10, 10, 10, 10);
+    printf("[V35] duel muldiv=%u wavg=%u dmg=%d miss=%d ai_act=%d\n",
+           (unsigned)md, (unsigned)wa, dmg, miss, act_smart);
+
+    int dg = 0, df = 0, dt = 0, dm = 0, ft = 0, fm = 0, new_disc = 0;
+    kassen_fire_damage_native(1000, 2000, 1000, 80, 60, 5, &dg, &df, &dt, &dm);
+    kassen_feint_damage_native(1000, 80, 60, &ft, &fm);
+    int scat = kassen_scatter_damage_native(400, 80, 25);
+    int lure = kassen_lure_transfer_native(200, 80, 40, 1000, 80, 50, &new_disc);
+    printf("[V35] skills fire=%d/%d/%d/%d feint=%d/%d scat=%d lure=%d disc=%d\n",
+           dg, df, dt, dm, ft, fm, scat, lure, new_disc);
+
+    Scenario sc;
+    memset(&sc, 0, sizeof(sc));
+    if (!scenario_load("games/yphz/Sndata.gp", 0, &sc)) {
+        printf("[V35-SELFTEST] FAIL (scenario_load)\n");
+        return;
+    }
+    uint16_t def16 = ai_castle_defense_strength_native(&sc, 16);
+    int r_eq = ai_strength_ratio_pct_native(0, 0);
+    int r_hi = ai_strength_ratio_pct_native(9000, 1000);
+    int best_r = 0;
+    int atk_hi = ai_eval_neighbor_attack_native(&sc, 30, 30000, 50, &best_r);
+    int atk_lo = ai_eval_neighbor_attack_native(&sc, 30, 10, 0, NULL);
+    int hop_d = 99;
+    int hop = ai_pick_reinforce_hop_native(&sc, 16, 30, &hop_d);
+    printf("[V35] ai def16=%u r_eq=%d r_hi=%d atk=%d/%d hop=%d dist=%d\n",
+           (unsigned)def16, r_eq, r_hi, atk_hi, atk_lo, hop, hop_d);
+
+    bool ok = (md == 180 && wa == 60 && dmg >= 1 && dmg <= 48 && miss == 0 && act_smart == 4 &&
+               dg == 750 && df == 1500 && dt == 220 && dm == 9 &&
+               ft == 320 && fm == 12 && scat == 465 && lure == 300 && new_disc == 73 &&
+               def16 > 0 && r_eq == 50 && r_hi == 90 && atk_hi == 1 && atk_lo == 0 &&
+               hop >= 0 && hop_d < 99);
+    printf("[V35-SELFTEST] %s\n", ok ? "ALL PASS" : "FAIL");
+}
+
 static void v33_selftest_run(void) {
     Scenario sc;
     if (!scenario_load("games/yphz/Sndata.gp", 0, &sc)) {
@@ -3507,6 +3549,7 @@ int main(int argc, char *argv[]) {
     bool        v30_selftest = false;          // --v30-selftest
     bool        v31_selftest = false;          // --v31-selftest
     bool        v33_selftest = false;          // --v33-selftest
+    bool        v35_selftest = false;          // --v35-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -3810,6 +3853,8 @@ int main(int argc, char *argv[]) {
             v31_selftest = true;
         } else if (strcmp(argv[i], "--v33-selftest") == 0) {
             v33_selftest = true;
+        } else if (strcmp(argv[i], "--v35-selftest") == 0) {
+            v35_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -3899,6 +3944,10 @@ int main(int argc, char *argv[]) {
     }
     if (v33_selftest) {
         v33_selftest_run();
+        return 0;
+    }
+    if (v35_selftest) {
+        v35_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {

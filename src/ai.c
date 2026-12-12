@@ -808,3 +808,167 @@ void ai_run_turn_original(TurnState *ts, Scenario *sc, AiReport *report) {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// V35: Exact Main.exe native 8086 AI strength, neighbor attack & BFS hop
+// ---------------------------------------------------------------------------
+
+static uint16_t ai_sat_add_u16(uint16_t a, uint16_t b, uint16_t cap) {
+    uint32_t sum = (uint32_t)a + (uint32_t)b;
+    return (sum > (uint32_t)cap) ? cap : (uint16_t)sum;
+}
+
+int ai_strength_ratio_pct_native(uint16_t my_str, uint16_t enemy_str) {
+    // 3B1A:5BC8
+    if (my_str == 0 && enemy_str == 0) return 50;
+    uint16_t total = ai_sat_add_u16(my_str, enemy_str, 0xFFFFu);
+    if (total == 0) return 50;
+    uint32_t pct = ((uint32_t)my_str * 100u) / (uint32_t)total;
+    return (pct > 100u) ? 100 : (int)pct;
+}
+
+uint16_t ai_castle_defense_strength_native(const Scenario *sc, int castle_id) {
+    // 28FD:71B8 + 28FD:70F0
+    if (!sc || castle_id < 0 || castle_id >= sc->num_castles) return 1;
+    const ScenarioCastle *c = &sc->castles[castle_id];
+
+    uint16_t scores[MAX_OFFICERS];
+    int n = 0;
+    for (int i = 0; i < sc->num_officers; i++) {
+        const ScenarioOfficer *o = &sc->officers[i];
+        if (!o->is_active || o->castle_id != castle_id) continue;
+        uint32_t troops = (o->troops > 0) ? (uint32_t)o->troops : 0u;
+        uint32_t factor = (uint32_t)((o->war > 0 ? o->war : 0) + (c->training > 0 ? c->training : 0));
+        uint32_t p = (troops * factor) / 500u; // 0x1F4 = 500
+        if (p > 10000u) p = 10000u;
+        scores[n++] = (uint16_t)p;
+    }
+    if (n == 0) return 1;
+
+    for (int i = 0; i < n - 1; i++) {
+        int best = i;
+        for (int j = i + 1; j < n; j++) {
+            if (scores[j] > scores[best]) best = j;
+        }
+        if (best != i) {
+            uint16_t tmp = scores[i];
+            scores[i] = scores[best];
+            scores[best] = tmp;
+        }
+    }
+
+    int top_k = (n < 5) ? n : 5;
+    uint16_t top5_power = 0;
+    for (int i = 0; i < top_k; i++) {
+        top5_power = ai_sat_add_u16(top5_power, scores[i], 10000u);
+    }
+
+    int extra = (n > 5) ? (n - 5) : 0;
+    if (extra > 20) extra = 20; // 0x14
+    uint16_t extra_power = (uint16_t)(extra * 150); // 0x96 = 150
+
+    uint32_t res = (c->troops > 0) ? (uint32_t)c->troops : 0u;
+    if (res > 20000u) res = 20000u; // 0x4E20
+    uint32_t disc = (c->training > 0) ? (uint32_t)c->training : 50u;
+    uint16_t gar_power = (uint16_t)((res * disc) / 500u);
+
+    uint16_t total = ai_sat_add_u16(top5_power, ai_sat_add_u16(gar_power, extra_power, 30000u), 30000u); // 0x7530
+    return total ? total : 1;
+}
+
+int ai_eval_neighbor_attack_native(const Scenario *sc, int castle_id, uint16_t my_str,
+                                   int rand_pct, int *out_best_ratio) {
+    // 2078:307C
+    if (!sc || castle_id < 0 || castle_id >= sc->num_castles) {
+        if (out_best_ratio) *out_best_ratio = 0;
+        return 0;
+    }
+    const ScenarioCastle *c = &sc->castles[castle_id];
+    int best = 0;
+    int max_adj = (c->num_conns < 7) ? c->num_conns : 7;
+    for (int i = 0; i < max_adj; i++) {
+        int nb = c->conns[i];
+        if (nb < 0 || nb >= sc->num_castles) continue;
+        if (sc->castles[nb].faction_id == c->faction_id) continue;
+        uint16_t en_str = ai_castle_defense_strength_native(sc, nb);
+        int ratio = ai_strength_ratio_pct_native(my_str, en_str);
+        if (ratio >= 90) { // 0x5A
+            if (out_best_ratio) *out_best_ratio = ratio;
+            return 1;
+        }
+        if (ratio > best) best = ratio;
+    }
+    if (out_best_ratio) *out_best_ratio = best;
+    if (best < 25) return 0; // 0x19
+    return ((rand_pct % 100) < best) ? 1 : 0;
+}
+
+static int ai_bfs_hop_distance(const Scenario *sc, int src, int dst) {
+    if (!sc || src < 0 || src >= sc->num_castles || dst < 0 || dst >= sc->num_castles) return 99;
+    if (src == dst) return 0;
+    int dist[MAX_CASTLES];
+    int q[MAX_CASTLES];
+    for (int i = 0; i < sc->num_castles; i++) dist[i] = 99;
+    dist[src] = 0;
+    int head = 0, tail = 0;
+    q[tail++] = src;
+    while (head < tail) {
+        int u = q[head++];
+        const ScenarioCastle *cu = &sc->castles[u];
+        for (int k = 0; k < cu->num_conns; k++) {
+            int v = cu->conns[k];
+            if (v >= 0 && v < sc->num_castles && dist[v] == 99) {
+                dist[v] = dist[u] + 1;
+                if (v == dst) return dist[v];
+                q[tail++] = v;
+            }
+        }
+    }
+    return 99;
+}
+
+int ai_pick_reinforce_hop_native(const Scenario *sc, int src_castle, int target_castle,
+                                 int *out_hop_dist) {
+    // 2078:2130
+    if (!sc || src_castle < 0 || src_castle >= sc->num_castles ||
+        target_castle < 0 || target_castle >= sc->num_castles) {
+        if (out_hop_dist) *out_hop_dist = 99;
+        return -1;
+    }
+    const ScenarioCastle *src = &sc->castles[src_castle];
+    int best_nb = -1;
+    int best_dist = ai_bfs_hop_distance(sc, src_castle, target_castle);
+    int best_offs = 999;
+    int best_ratio = 999;
+
+    int max_adj = (src->num_conns < 7) ? src->num_conns : 7;
+    for (int i = 0; i < max_adj; i++) {
+        int nb = src->conns[i];
+        if (nb < 0 || nb >= sc->num_castles) continue;
+        if (sc->castles[nb].faction_id != src->faction_id) continue;
+
+        int offs = 0;
+        for (int j = 0; j < sc->num_officers; j++) {
+            if (sc->officers[j].is_active && sc->officers[j].castle_id == nb) offs++;
+        }
+        if (offs >= 15) continue; // cmp di, 0x0F
+
+        int d = ai_bfs_hop_distance(sc, nb, target_castle);
+        uint16_t def_s = ai_castle_defense_strength_native(sc, nb);
+        int ratio = ai_strength_ratio_pct_native(def_s, 1000u);
+
+        bool better = false;
+        if (d < best_dist) better = true;
+        else if (d == best_dist && offs < best_offs) better = true;
+        else if (d == best_dist && offs == best_offs && ratio < best_ratio) better = true;
+
+        if (better) {
+            best_nb = nb;
+            best_dist = d;
+            best_offs = offs;
+            best_ratio = ratio;
+        }
+    }
+    if (out_hop_dist) *out_hop_dist = best_dist;
+    return best_nb;
+}

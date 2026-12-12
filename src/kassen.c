@@ -1767,3 +1767,108 @@ int kassen_supply_desertion_pcode(int faction_id, int officer_stat,
     }
     return total_lost;
 }
+
+// ---------------------------------------------------------------------------
+// V35: Exact Main.exe native 8086 math, duel (4C33) & battle skill (2078)
+// ---------------------------------------------------------------------------
+
+uint16_t kassen_muldiv_u16(uint16_t a, uint16_t b, uint16_t denom) {
+    // 3B1A:5A0E
+    if (denom == 0) return 0xFFFFu;
+    uint32_t res = ((uint32_t)a * (uint32_t)b) / (uint32_t)denom;
+    return (res > 0xFFFFu) ? 0xFFFFu : (uint16_t)res;
+}
+
+uint16_t kassen_pct_u16(uint16_t val, uint16_t pct) {
+    // 3B1A:5A38 -> 3B1A:5A0E(val, pct, 100)
+    return kassen_muldiv_u16(val, pct, 100u);
+}
+
+uint16_t kassen_weighted_avg_u16(uint16_t v1, uint16_t w1, uint16_t v2, uint16_t w2) {
+    // 3B1A:5A4A
+    uint32_t total = (uint32_t)w1 + (uint32_t)w2;
+    if (total == 0) return 0;
+    uint32_t num = (uint32_t)v1 * (uint32_t)w1 + (uint32_t)v2 * (uint32_t)w2;
+    return (uint16_t)(num / total);
+}
+
+int kassen_duel_hit_and_damage_native(int atk_war, int def_war, int atk_luck,
+                                      int atk_stance, int def_stance, int def_hp,
+                                      int rand_luck, int rand_hit, int rand_dmg) {
+    // 4C33:41FA (0x5052A)
+    if (def_hp <= 0) return 0;
+    if (atk_war < 1) atk_war = 1;
+    if (def_war < 1) def_war = 1;
+    int luck_mod = (atk_luck > 0) ? ((rand_luck % atk_luck) / 3) : 0;
+    int st_mult = (atk_stance == 0) ? 5 : 2;
+    int hit_prob = luck_mod + (atk_war * st_mult) / 5;
+    if ((rand_hit % 100) >= hit_prob) return 0;
+
+    uint32_t atk_sq = ((uint32_t)atk_war * (uint32_t)atk_war) >> 6;
+    uint32_t atk_w  = atk_sq * (uint32_t)(atk_stance == 0 ? 4 : 10);
+    uint32_t def_sq = ((uint32_t)def_war * (uint32_t)def_war) >> 6;
+    uint32_t def_w  = def_sq * (uint32_t)(def_stance == 0 ? 10 : 4);
+    uint32_t denom  = atk_w + def_w;
+    if (denom == 0) return 1;
+
+    uint32_t dmg = ((uint32_t)((rand_dmg % 100) + 50) * atk_w * 2u) / denom / 5u;
+    int cap = (def_hp < 48) ? def_hp : 48; // 0x30 = 48
+    if ((int)dmg < 1) return 1;
+    if ((int)dmg > cap) return cap;
+    return (int)dmg;
+}
+
+int kassen_duel_ai_action_native(int war, int intel, int my_hp, int enemy_hp,
+                                 int r1, int r2, int r3, int r4) {
+    // 4C33:3C74 (0x4FFA4): returns 0=guard, 1=melee, 2=counter, 3=bow/feint, 4=special
+    if (war + 10 <= intel) {
+        if (enemy_hp * (2 * intel - war) > (r1 % 300) * my_hp) return 4;
+        if ((r2 % 500) + war < intel * 3) return 3;
+        if ((r3 % 300) + war < intel * 3) return 2;
+        if ((r4 % 600) < war + 20) return 0;
+        return 1;
+    } else {
+        if (enemy_hp * 70 + (r1 % 400) * my_hp < enemy_hp * intel) return 4;
+        if ((r2 % 300) < intel + 20) return 3;
+        if ((r3 % 300) < intel + 20) return 2;
+        if ((r4 % 500) + intel < war * 2) return 0;
+        return 1;
+    }
+}
+
+void kassen_fire_damage_native(int gold, int food, int troops, int morale, int discipline,
+                               int r16, int *d_gold, int *d_food, int *d_troops, int *d_morale) {
+    // 2078:656A
+    int pct_res = (r16 % 16) + 70;
+    int d_clamp = (discipline > 100) ? 100 : (discipline < 0 ? 0 : discipline);
+    if (d_gold)   *d_gold   = (int)kassen_pct_u16((uint16_t)gold, (uint16_t)pct_res);
+    if (d_food)   *d_food   = (int)kassen_pct_u16((uint16_t)food, (uint16_t)pct_res);
+    if (d_troops) *d_troops = (int)kassen_pct_u16((uint16_t)troops, (uint16_t)(((100 - d_clamp) >> 1) + 2));
+    if (d_morale) *d_morale = (int)kassen_pct_u16((uint16_t)morale, (uint16_t)(((100 - d_clamp) >> 2) + 2));
+}
+
+void kassen_feint_damage_native(int troops, int morale, int discipline,
+                                int *d_troops, int *d_morale) {
+    // 2078:67FC
+    int d_clamp = (discipline > 100) ? 100 : (discipline < 0 ? 0 : discipline);
+    if (d_troops) *d_troops = (int)kassen_pct_u16((uint16_t)troops, (uint16_t)(((120 - d_clamp) >> 1) + 2));
+    if (d_morale) *d_morale = (int)kassen_pct_u16((uint16_t)morale, (uint16_t)(((100 - d_clamp) / 3) + 2));
+}
+
+int kassen_scatter_damage_native(int gold_spent, int intel, int r100) {
+    // 2078:690A
+    return (gold_spent >> 1) + intel * 3 + (r100 % 100);
+}
+
+int kassen_lure_transfer_native(int gold_spent, int charm, int r100,
+                                int caster_troops, int caster_disc, int enemy_disc,
+                                int *new_caster_disc) {
+    // 2078:6A22
+    int lured = (gold_spent >> 1) + charm * 2 + (r100 % 100);
+    if (new_caster_disc) {
+        *new_caster_disc = (int)kassen_weighted_avg_u16(
+            (uint16_t)caster_disc, (uint16_t)caster_troops,
+            (uint16_t)enemy_disc, (uint16_t)lured);
+    }
+    return lured;
+}

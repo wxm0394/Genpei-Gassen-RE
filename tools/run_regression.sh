@@ -362,6 +362,13 @@ check "V33 P-Code domestic/court costs" "\[V33\] domestic waka_p=90 pilg_p=60 ya
 check "V33 P-Code battle formulas"      "\[V33\] battle agitate_p=54 recruit_m=[1-9][0-9]* recruit_t=[1-9][0-9]* desert_m=[1-9][0-9]* desert_t=[1-9][0-9]*" --v33-selftest
 check "V33 selftest summary"            "\[V33-SELFTEST\] ALL PASS" --v33-selftest
 
+
+echo "== sub-task 34 (V35): Native 8086 battle, duel & AI/BFS formulas =="
+check "V35 native 8086 duel/math"          "\[V35\] duel muldiv=180 wavg=60 dmg=[1-9][0-9]* miss=0 ai_act=4" --v35-selftest
+check "V35 native battle skill damage"     "\[V35\] skills fire=750/1500/220/9 feint=320/12 scat=465 lure=300 disc=73" --v35-selftest
+check "V35 native AI strength & BFS hop"   "\[V35\] ai def16=[1-9][0-9]* r_eq=50 r_hi=90 atk=1/0 hop=[0-9]+ dist=[0-9]+" --v35-selftest
+check "V35 selftest summary"               "\[V35-SELFTEST\] ALL PASS" --v35-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

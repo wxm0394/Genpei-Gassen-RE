@@ -377,5 +377,27 @@ int kassen_supply_desertion_pcode(int faction_id, int officer_stat,
                                   int *primary_troops, int *secondary_troops,
                                   uint32_t *rng);
 
+
+// V35: Exact Main.exe native 8086 battle, duel & math formulas (3B1A / 4C33 / 2078)
+uint16_t kassen_muldiv_u16(uint16_t a, uint16_t b, uint16_t denom);
+uint16_t kassen_pct_u16(uint16_t val, uint16_t pct);
+uint16_t kassen_weighted_avg_u16(uint16_t v1, uint16_t w1, uint16_t v2, uint16_t w2);
+// 4C33:41FA: Native 8086 duel hit roll & quadratic war^2/64 damage (max 48)
+int kassen_duel_hit_and_damage_native(int atk_war, int def_war, int atk_luck,
+                                      int atk_stance, int def_stance, int def_hp,
+                                      int rand_luck, int rand_hit, int rand_dmg);
+// 4C33:3C74: Native 8086 duel AI action selector (returns 0..4)
+int kassen_duel_ai_action_native(int war, int intel, int my_hp, int enemy_hp,
+                                 int r1, int r2, int r3, int r4);
+// 2078:656A / 67FC / 690A / 6A22: Native/P-Code battle skill exact damage formulas
+void kassen_fire_damage_native(int gold, int food, int troops, int morale, int discipline,
+                               int r16, int *d_gold, int *d_food, int *d_troops, int *d_morale);
+void kassen_feint_damage_native(int troops, int morale, int discipline,
+                                int *d_troops, int *d_morale);
+int  kassen_scatter_damage_native(int gold_spent, int intel, int r100);
+int  kassen_lure_transfer_native(int gold_spent, int charm, int r100,
+                                 int caster_troops, int caster_disc, int enemy_disc,
+                                 int *new_caster_disc);
+
 #endif // YPHZ_KASSEN_H
 

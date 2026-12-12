@@ -151,4 +151,16 @@ int ai_domestic_eval_and_act_2303c(TurnState *ts, Scenario *sc, int faction,
 // balanced 6-way 0x2303C domestic dispatch).
 void ai_run_turn_original(TurnState *ts, Scenario *sc, AiReport *report);
 
+
+// ---------------------------------------------------------------------------
+// V35: Exact Main.exe native 8086 AI strength, neighbor attack & BFS hop
+// (3B1A:5BC8, 28FD:70F0, 28FD:71B8, 2078:307C, 2078:2130)
+// ---------------------------------------------------------------------------
+int ai_strength_ratio_pct_native(uint16_t my_str, uint16_t enemy_str);
+uint16_t ai_castle_defense_strength_native(const Scenario *sc, int castle_id);
+int ai_eval_neighbor_attack_native(const Scenario *sc, int castle_id, uint16_t my_str,
+                                   int rand_pct, int *out_best_ratio);
+int ai_pick_reinforce_hop_native(const Scenario *sc, int src_castle, int target_castle,
+                                 int *out_hop_dist);
+
 #endif // YPHZ_AI_H
