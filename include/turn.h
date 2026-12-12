@@ -302,5 +302,49 @@ void turn_cheat_reset_actions(TurnState *ts);
 int turn_waka_success_prob_pcode(int charm);      // 31CA:35AE -> (charm >> 1) + 50
 int turn_pilgrimage_success_prob_pcode(int stat); // 31CA:1F68 -> (stat * 2) / 3
 
+
+// V36: March Phase (行軍戦略) field corps & commands (2078:6CA2..71AE)
+typedef struct {
+    int  faction_id;
+    int  home_castle;
+    int  cur_castle;
+    int  leader_id;
+    int  officer_ids[8];
+    int  num_officers;
+    int  gold;
+    int  food;
+    int  troops;
+    int  discipline;
+    int  morale;
+    bool active;
+} MarchCorps;
+
+typedef struct {
+    int enemy_troops;
+    int enemy_gold;
+    int enemy_food;
+    int enemy_officers;
+    bool exact;
+} MarchScoutReport;
+
+bool turn_march_deploy(Scenario *sc, int src_castle, const int *officer_ids, int num_officers,
+                       int gold, int food, int troops, MarchCorps *out_corps);
+int  turn_march_monthly_upkeep(MarchCorps *corps, int *out_deserted);
+bool turn_march_scout(const Scenario *sc, const MarchCorps *corps, int target_castle,
+                      MarchScoutReport *out_rep);
+int  turn_march_kangen(Scenario *sc, MarchCorps *corps, uint32_t *rng, int *out_loyalty_hits);
+int  turn_march_heishi(const Scenario *sc, MarchCorps *corps, bool forage_gold,
+                       uint32_t *rng, int *out_morale_gain);
+bool turn_march_procure(Scenario *sc, MarchCorps *corps, int friendly_castle,
+                        int take_gold, int take_food, int take_troops);
+int  turn_march_rest(Scenario *sc, MarchCorps *corps, uint32_t *rng, int *out_morale_gain);
+bool turn_march_return(Scenario *sc, MarchCorps *corps, int friendly_castle);
+
+// V36: Officer lifecycle (annual aging/mortality, free/ronin recruitment, merit promotion)
+int  turn_officer_annual_aging(Scenario *sc, uint32_t *rng, int *out_deaths, int *out_retirements);
+bool turn_officer_recruit_free(Scenario *sc, int faction_id, int castle_id,
+                               int lord_id, int target_officer_id, uint32_t *rng);
+int  turn_officer_eval_promotion(ScenarioOfficer *o);
+
 #endif // YPHZ_TURN_H
 

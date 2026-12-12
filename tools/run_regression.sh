@@ -92,7 +92,7 @@ check "preview-npk"             "Preview Mainitem.gp block 0/19: 64x64" --previe
 check "test-msg"                "Loaded Message.gp: 5 LS11 entries" --test-msg 0
 
 echo "== sub-task 8: save / load / opening =="
-check "save size"               "SAVE\] wrote $TMP/x.sav \(63655 bytes\)" --do-cmd develop -c 30 --faction 0 --save "$TMP/x.sav"
+check "save size"               "SAVE\] wrote $TMP/x.sav \(72076 bytes\)" --do-cmd develop -c 30 --faction 0 --save "$TMP/x.sav"
 check "opening flow"            "enter map: faction=0 castle=30 officer=0" \
       --click 320,200@2 --click 60,110@4 --click 60,74@6 --frames 10
 check_not "opening not leaked"  "enter map" --map -c 30
@@ -368,6 +368,13 @@ check "V35 native 8086 duel/math"          "\[V35\] duel muldiv=180 wavg=60 dmg=
 check "V35 native battle skill damage"     "\[V35\] skills fire=750/1500/220/9 feint=320/12 scat=465 lure=300 disc=73" --v35-selftest
 check "V35 native AI strength & BFS hop"   "\[V35\] ai def16=[1-9][0-9]* r_eq=50 r_hi=90 atk=1/0 hop=[0-9]+ dist=[0-9]+" --v35-selftest
 check "V35 selftest summary"               "\[V35-SELFTEST\] ALL PASS" --v35-selftest
+
+
+echo "== sub-task 35 (V36): March Phase field commands & Officer 8-skill/lifecycle =="
+check "V36 Sndata 8-skill & status"        "\[V36\] skills yoichi_bow=1 yoichi_status=Free yoritomo_eleg=95" --v36-selftest
+check "V36 March Phase field commands"     "\[V36\] march dep=1 eaten=100 scout=1 kangen_m=[1-9][0-9]* heishi_f=[1-9][0-9]* proc=1 healed=1 ret=1" --v36-selftest
+check "V36 Officer lifecycle & promo"      "\[V36\] lifecycle recruit=1 promo=General aged=[34][0-9][0-9]" --v36-selftest
+check "V36 selftest summary"               "\[V36-SELFTEST\] ALL PASS" --v36-selftest
 
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"

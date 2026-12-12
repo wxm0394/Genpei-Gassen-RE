@@ -204,6 +204,16 @@ bool scenario_load(const char *sndata_path, int scenario_idx, Scenario *out_sc) 
         o->troops = (rec[66] | (rec[67] << 8));
         if (o->troops == 65535) o->troops = 0;
         o->is_active = (o->age > 0 && o->full_name_sjis[0] != 0);
+        o->fame       = rec[53];
+        o->elegance   = rec[54];
+        o->merit      = rec[55];
+        o->skill_bits = rec[60];
+        o->stamina    = (rec[68] > 0 && rec[68] <= 100) ? rec[68] : 100;
+        if (!o->is_active) o->status = OFFICER_STATUS_DEAD;
+        else if (o->faction_id < 0) o->status = OFFICER_STATUS_FREE;
+        else if (o->merit >= 60) o->status = OFFICER_STATUS_DAIKAN;
+        else if (o->merit >= 30) o->status = OFFICER_STATUS_GENERAL;
+        else o->status = OFFICER_STATUS_GOKENIN;
     }
 
     // 2. Parse 39 Strategic Castles
@@ -538,4 +548,38 @@ int scenario_nearest_enemy_castle(const Scenario *sc, int faction,
         best = i;
     }
     return best;
+}
+
+// V36: Officer 8-skill & status helpers
+bool scenario_officer_has_skill(const ScenarioOfficer *o, uint8_t skill_bit) {
+    return o && ((o->skill_bits & skill_bit) != 0);
+}
+
+const char *scenario_skill_name(uint8_t skill_bit) {
+    switch (skill_bit) {
+        case SKILL_BIT_KIRYAKU:  return "Kiryaku";
+        case SKILL_BIT_SOSEN:    return "Sosen";
+        case SKILL_BIT_BODAI:    return "Bodai";
+        case SKILL_BIT_ONGAKU:   return "Ongaku";
+        case SKILL_BIT_KYUJUTSU: return "Kyujutsu";
+        case SKILL_BIT_WAKA:     return "Waka";
+        case SKILL_BIT_KAGO:     return "Kago";
+        case SKILL_BIT_MUJO:     return "Mujo";
+        default:                 return "Unknown";
+    }
+}
+
+const char *scenario_status_name(int status) {
+    switch (status) {
+        case OFFICER_STATUS_DEAD:     return "Dead";
+        case OFFICER_STATUS_ADVISOR:  return "Advisor";
+        case OFFICER_STATUS_RONIN:    return "Ronin";
+        case OFFICER_STATUS_FREE:     return "Free";
+        case OFFICER_STATUS_PRISONER: return "Prisoner";
+        case OFFICER_STATUS_GOKENIN:  return "Gokenin";
+        case OFFICER_STATUS_GENERAL:  return "General";
+        case OFFICER_STATUS_DAIKAN:   return "Daikan";
+        case OFFICER_STATUS_TORYO:    return "Toryo";
+        default:                      return "Unknown";
+    }
 }

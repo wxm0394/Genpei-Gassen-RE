@@ -3231,6 +3231,63 @@ static void v30_selftest_run(void) {
 // ---------------------------------------------------------------------------
 // V33: Exact Main.exe 38CD P-Code formula verification selftest
 // ---------------------------------------------------------------------------
+static void v36_selftest_run(void) {
+    Scenario sc;
+    memset(&sc, 0, sizeof(sc));
+    if (!scenario_load("games/yphz/Sndata.gp", 0, &sc)) {
+        printf("[V36-SELFTEST] FAIL (scenario_load)\n");
+        return;
+    }
+    // 1. Verify Sndata.gp 8-skill bitmask & extended fields (Yoichi #40 = 0x10 Kyujutsu, Free)
+    bool yoichi_bow = scenario_officer_has_skill(&sc.officers[40], SKILL_BIT_KYUJUTSU);
+    int  yoichi_st  = sc.officers[40].status;
+    int  yoritomo_el = sc.officers[0].elegance;
+    printf("[V36] skills yoichi_bow=%d yoichi_status=%s yoritomo_eleg=%d\n",
+           yoichi_bow ? 1 : 0, scenario_status_name(yoichi_st), yoritomo_el);
+
+    // 2. March Phase field commands (deploy, upkeep, scout, kangen, heishi, procure, rest, return)
+    uint32_t rng = 0x11800901u;
+    int offs[2] = {0, 1};
+    sc.officers[0].stamina = 70;
+    sc.castles[30].gold = 2000; sc.castles[30].rice = 3000; sc.castles[30].troops = 1500;
+    MarchCorps mc;
+    bool dep = turn_march_deploy(&sc, 30, offs, 2, 500, 1000, 1000, &mc);
+    int des = 0;
+    int eaten = turn_march_monthly_upkeep(&mc, &des);
+    MarchScoutReport srep;
+    bool scout_ok = turn_march_scout(&sc, &mc, 16, &srep);
+    int lhits = 0;
+    int km = turn_march_kangen(&sc, &mc, &rng, &lhits);
+    int hm = 0;
+    int hfood = turn_march_heishi(&sc, &mc, false, &rng, &hm);
+    bool proc_ok = turn_march_procure(&sc, &mc, 30, 100, 100, 200);
+    int rm = 0;
+    int healed = turn_march_rest(&sc, &mc, &rng, &rm);
+    bool ret_ok = turn_march_return(&sc, &mc, 30);
+    printf("[V36] march dep=%d eaten=%d scout=%d kangen_m=%d heishi_f=%d proc=%d healed=%d ret=%d\n",
+           dep ? 1 : 0, eaten, scout_ok ? 1 : 0, km, hfood, proc_ok ? 1 : 0, healed, ret_ok ? 1 : 0);
+
+    // 3. Officer lifecycle: recruit free (#40), promote, annual aging
+    uint32_t rng2 = 0x00000001u;
+    bool rec_ok = false;
+    for (int tries = 0; tries < 5 && !rec_ok; tries++) {
+        rec_ok = turn_officer_recruit_free(&sc, 0, 30, 0, 40, &rng2);
+    }
+    sc.officers[40].merit = 45;
+    sc.officers[40].fame  = 50;
+    int promo = turn_officer_eval_promotion(&sc.officers[40]);
+    int deaths = 0, retires = 0;
+    int aged = turn_officer_annual_aging(&sc, &rng, &deaths, &retires);
+    printf("[V36] lifecycle recruit=%d promo=%s aged=%d deaths=%d retires=%d\n",
+           rec_ok ? 1 : 0, scenario_status_name(promo), aged, deaths, retires);
+
+    bool ok = (yoichi_bow && yoichi_st == OFFICER_STATUS_FREE && yoritomo_el == 95 &&
+               dep && eaten == 100 && scout_ok && km > 0 && hfood > 0 &&
+               proc_ok && healed == 1 && ret_ok && !mc.active &&
+               rec_ok && promo == OFFICER_STATUS_GENERAL && aged > 300);
+    printf("[V36-SELFTEST] %s\n", ok ? "ALL PASS" : "FAIL");
+}
+
 static void v35_selftest_run(void) {
     uint16_t md = kassen_muldiv_u16(1200, 75, 500);
     uint16_t wa = kassen_weighted_avg_u16(80, 1000, 40, 1000);
@@ -3550,6 +3607,7 @@ int main(int argc, char *argv[]) {
     bool        v31_selftest = false;          // --v31-selftest
     bool        v33_selftest = false;          // --v33-selftest
     bool        v35_selftest = false;          // --v35-selftest
+    bool        v36_selftest = false;          // --v36-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -3855,6 +3913,8 @@ int main(int argc, char *argv[]) {
             v33_selftest = true;
         } else if (strcmp(argv[i], "--v35-selftest") == 0) {
             v35_selftest = true;
+        } else if (strcmp(argv[i], "--v36-selftest") == 0) {
+            v36_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -3948,6 +4008,10 @@ int main(int argc, char *argv[]) {
     }
     if (v35_selftest) {
         v35_selftest_run();
+        return 0;
+    }
+    if (v36_selftest) {
+        v36_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {

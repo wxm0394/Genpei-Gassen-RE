@@ -1964,3 +1964,295 @@ int turn_pilgrimage_success_prob_pcode(int stat) {
     if (p > 100) p = 100;
     return p;
 }
+
+// ---------------------------------------------------------------------------
+// V36: March Phase (行軍戦略, 2078:6CA2..71AE) & Officer Lifecycle
+// ---------------------------------------------------------------------------
+
+static uint32_t turn_v36_lcg(uint32_t *rng) {
+    uint32_t x = (rng && *rng) ? *rng : 0x51A3C91Du;
+    x = x * 1664525u + 1013904223u;
+    if (rng) *rng = x;
+    return (x >> 16) & 0x7FFFu;
+}
+
+static uint16_t turn_v36_weighted_avg(int v1, int w1, int v2, int w2) {
+    uint32_t total = (uint32_t)(w1 > 0 ? w1 : 0) + (uint32_t)(w2 > 0 ? w2 : 0);
+    if (total == 0) return 0;
+    uint32_t num = (uint32_t)(v1 > 0 ? v1 : 0) * (uint32_t)(w1 > 0 ? w1 : 0)
+                 + (uint32_t)(v2 > 0 ? v2 : 0) * (uint32_t)(w2 > 0 ? w2 : 0);
+    return (uint16_t)(num / total);
+}
+
+bool turn_march_deploy(Scenario *sc, int src_castle, const int *officer_ids, int num_officers,
+                       int gold, int food, int troops, MarchCorps *out_corps) {
+    if (!sc || !out_corps || !officer_ids || num_officers <= 0) return false;
+    if (src_castle < 0 || src_castle >= sc->num_castles) return false;
+    ScenarioCastle *c = &sc->castles[src_castle];
+    if (gold < 0 || food < 0 || troops <= 0) return false;
+    if (gold > c->gold) gold = c->gold;
+    if (food > c->rice) food = c->rice;
+    if (troops > c->troops) troops = c->troops;
+
+    memset(out_corps, 0, sizeof(*out_corps));
+    out_corps->faction_id  = c->faction_id;
+    out_corps->home_castle = src_castle;
+    out_corps->cur_castle  = src_castle;
+    out_corps->num_officers = (num_officers > 8) ? 8 : num_officers;
+    for (int i = 0; i < out_corps->num_officers; i++) {
+        out_corps->officer_ids[i] = officer_ids[i];
+    }
+    out_corps->leader_id  = out_corps->officer_ids[0];
+    out_corps->gold       = gold;
+    out_corps->food       = food;
+    out_corps->troops     = troops;
+    out_corps->discipline = (c->training > 0) ? c->training : 50;
+    out_corps->morale     = (c->morale > 0) ? c->morale : 60;
+    out_corps->active     = true;
+
+    c->gold   -= gold;
+    c->rice   -= food;
+    c->troops -= troops;
+    return true;
+}
+
+int turn_march_monthly_upkeep(MarchCorps *corps, int *out_deserted) {
+    // 月消費量: troops / 10 food per month; starvation causes morale drop & desertion
+    if (out_deserted) *out_deserted = 0;
+    if (!corps || !corps->active) return 0;
+    int need = (corps->troops + 9) / 10;
+    if (corps->food >= need) {
+        corps->food -= need;
+        return need;
+    }
+    int consumed = corps->food;
+    corps->food = 0;
+    int desert = corps->troops / 5;
+    if (desert < 1 && corps->troops > 0) desert = corps->troops;
+    corps->troops -= desert;
+    corps->morale -= 12;
+    if (corps->morale < 0) corps->morale = 0;
+    if (out_deserted) *out_deserted = desert;
+    return consumed;
+}
+
+bool turn_march_scout(const Scenario *sc, const MarchCorps *corps, int target_castle,
+                      MarchScoutReport *out_rep) {
+    // 物見: scout enemy castle; SKILL_BIT_KIRYAKU grants exact intelligence
+    if (!sc || !corps || !corps->active || !out_rep) return false;
+    if (target_castle < 0 || target_castle >= sc->num_castles) return false;
+    const ScenarioCastle *tc = &sc->castles[target_castle];
+    bool has_kiryaku = false;
+    for (int i = 0; i < corps->num_officers; i++) {
+        int oid = corps->officer_ids[i];
+        if (oid >= 0 && oid < sc->num_officers &&
+            scenario_officer_has_skill(&sc->officers[oid], SKILL_BIT_KIRYAKU)) {
+            has_kiryaku = true;
+            break;
+        }
+    }
+    int offs = 0;
+    for (int i = 0; i < sc->num_officers; i++) {
+        if (sc->officers[i].is_active && sc->officers[i].castle_id == target_castle) offs++;
+    }
+    out_rep->exact          = has_kiryaku;
+    out_rep->enemy_troops   = has_kiryaku ? tc->troops : ((tc->troops / 100) * 100);
+    out_rep->enemy_gold     = has_kiryaku ? tc->gold   : ((tc->gold / 50) * 50);
+    out_rep->enemy_food     = has_kiryaku ? tc->rice   : ((tc->rice / 50) * 50);
+    out_rep->enemy_officers = offs;
+    return true;
+}
+
+int turn_march_kangen(Scenario *sc, MarchCorps *corps, uint32_t *rng, int *out_loyalty_hits) {
+    // 2078:6E1A (管弦): morale += (elegance / 17) + rand(5) + 1 (+3 if SKILL_BIT_ONGAKU);
+    // 2 officers gain loyalty +(rand(2)+1), others 30% chance
+    if (out_loyalty_hits) *out_loyalty_hits = 0;
+    if (!sc || !corps || !corps->active || corps->num_officers <= 0) return 0;
+    int lid = corps->leader_id;
+    int eleg = (lid >= 0 && lid < sc->num_officers) ? sc->officers[lid].elegance : 50;
+    bool has_music = (lid >= 0 && lid < sc->num_officers) &&
+                     scenario_officer_has_skill(&sc->officers[lid], SKILL_BIT_ONGAKU);
+
+    int m_gain = (eleg / 17) + (int)(turn_v36_lcg(rng) % 5u) + 1 + (has_music ? 3 : 0);
+    corps->morale += m_gain;
+    if (corps->morale > 100) corps->morale = 100;
+
+    int hits = 0;
+    for (int i = 0; i < corps->num_officers; i++) {
+        int oid = corps->officer_ids[i];
+        if (oid < 0 || oid >= sc->num_officers) continue;
+        if (i < 2 || (int)(turn_v36_lcg(rng) % 100u) < 30) {
+            int dl = (int)(turn_v36_lcg(rng) % 2u) + 1;
+            sc->officers[oid].loyalty += dl;
+            if (sc->officers[oid].loyalty > 100) sc->officers[oid].loyalty = 100;
+            hits++;
+        }
+    }
+    if (out_loyalty_hits) *out_loyalty_hits = hits;
+    return m_gain;
+}
+
+int turn_march_heishi(const Scenario *sc, MarchCorps *corps, bool forage_gold,
+                      uint32_t *rng, int *out_morale_gain) {
+    // 2078:6EFA (food) & 2078:6F70 (gold): min(elegance * 7 + rand(200), 50000 - cur)
+    if (out_morale_gain) *out_morale_gain = 0;
+    if (!sc || !corps || !corps->active) return 0;
+    int lid = corps->leader_id;
+    int eleg = (lid >= 0 && lid < sc->num_officers) ? sc->officers[lid].elegance : 50;
+
+    if (forage_gold) {
+        // 2078:6F40 roll_percent(elegance / 3)
+        if ((int)(turn_v36_lcg(rng) % 100u) >= (eleg / 3)) return 0;
+    }
+    int raw = eleg * 7 + (int)(turn_v36_lcg(rng) % 200u);
+    int cur = forage_gold ? corps->gold : corps->food;
+    int room = (cur < 50000) ? (50000 - cur) : 0;
+    int gain = (raw < room) ? raw : room;
+    if (forage_gold) corps->gold += gain;
+    else             corps->food += gain;
+
+    int m_gain = (eleg / 17) + (int)(turn_v36_lcg(rng) % 5u);
+    corps->morale += m_gain;
+    if (corps->morale > 100) corps->morale = 100;
+    if (out_morale_gain) *out_morale_gain = m_gain;
+    return gain;
+}
+
+bool turn_march_procure(Scenario *sc, MarchCorps *corps, int friendly_castle,
+                        int take_gold, int take_food, int take_troops) {
+    // 2078:6CA2 (調達): resupply from friendly castle + weighted_avg(disc/morale)
+    if (!sc || !corps || !corps->active) return false;
+    if (friendly_castle < 0 || friendly_castle >= sc->num_castles) return false;
+    ScenarioCastle *c = &sc->castles[friendly_castle];
+    if (c->faction_id != corps->faction_id) return false;
+
+    if (take_gold > c->gold) take_gold = c->gold;
+    if (take_food > c->rice) take_food = c->rice;
+    if (take_troops > c->troops) take_troops = c->troops;
+    if (take_gold < 0) take_gold = 0;
+    if (take_food < 0) take_food = 0;
+    if (take_troops < 0) take_troops = 0;
+
+    if (take_troops > 0) {
+        int c_disc = (c->training > 0) ? c->training : 50;
+        corps->discipline = (int)turn_v36_weighted_avg(corps->discipline, corps->troops, c_disc, take_troops);
+        corps->morale     = (int)turn_v36_weighted_avg(corps->morale, corps->troops, 50, take_troops);
+        corps->troops    += take_troops;
+        c->troops        -= take_troops;
+    }
+    corps->gold += take_gold; c->gold -= take_gold;
+    corps->food += take_food; c->rice -= take_food;
+    return true;
+}
+
+int turn_march_rest(Scenario *sc, MarchCorps *corps, uint32_t *rng, int *out_morale_gain) {
+    // 2078:70F0 (休養): restore officers stamina -> 100; 60% chance morale +(rand(5)+3)
+    if (out_morale_gain) *out_morale_gain = 0;
+    if (!sc || !corps || !corps->active) return 0;
+    int healed = 0;
+    for (int i = 0; i < corps->num_officers; i++) {
+        int oid = corps->officer_ids[i];
+        if (oid >= 0 && oid < sc->num_officers && sc->officers[oid].stamina < 100) {
+            sc->officers[oid].stamina = 100;
+            healed++;
+        }
+    }
+    if ((int)(turn_v36_lcg(rng) % 100u) < 60) {
+        int mg = (int)(turn_v36_lcg(rng) % 5u) + 3;
+        corps->morale += mg;
+        if (corps->morale > 100) corps->morale = 100;
+        if (out_morale_gain) *out_morale_gain = mg;
+    }
+    return healed;
+}
+
+bool turn_march_return(Scenario *sc, MarchCorps *corps, int friendly_castle) {
+    // 2078:6D4C (帰還): merge corps resources & officers back into friendly castle
+    if (!sc || !corps || !corps->active) return false;
+    if (friendly_castle < 0 || friendly_castle >= sc->num_castles) return false;
+    ScenarioCastle *c = &sc->castles[friendly_castle];
+    if (c->faction_id != corps->faction_id) return false;
+    c->gold   += corps->gold;
+    c->rice   += corps->food;
+    c->troops += corps->troops;
+    for (int i = 0; i < corps->num_officers; i++) {
+        int oid = corps->officer_ids[i];
+        if (oid >= 0 && oid < sc->num_officers) {
+            sc->officers[oid].castle_id = friendly_castle;
+        }
+    }
+    corps->gold = corps->food = corps->troops = 0;
+    corps->active = false;
+    return true;
+}
+
+int turn_officer_annual_aging(Scenario *sc, uint32_t *rng, int *out_deaths, int *out_retirements) {
+    if (out_deaths) *out_deaths = 0;
+    if (out_retirements) *out_retirements = 0;
+    if (!sc) return 0;
+    int aged = 0, deaths = 0, retires = 0;
+    for (int i = 0; i < sc->num_officers; i++) {
+        ScenarioOfficer *o = &sc->officers[i];
+        if (!o->is_active || o->status == OFFICER_STATUS_DEAD) continue;
+        o->age++;
+        aged++;
+        if (o->age >= 65) {
+            int risk = (o->age - 63) * 4 + (100 - o->stamina) / 5;
+            if (scenario_officer_has_skill(o, SKILL_BIT_KAGO)) risk /= 2;
+            if (risk > 60) risk = 60;
+            if ((int)(turn_v36_lcg(rng) % 100u) < risk) {
+                if (scenario_officer_has_skill(o, SKILL_BIT_MUJO)) {
+                    o->status = OFFICER_STATUS_ADVISOR;
+                    o->troops = 0;
+                    retires++;
+                } else {
+                    o->is_active = false;
+                    o->status = OFFICER_STATUS_DEAD;
+                    o->troops = 0;
+                    deaths++;
+                }
+            }
+        }
+    }
+    if (out_deaths) *out_deaths = deaths;
+    if (out_retirements) *out_retirements = retires;
+    return aged;
+}
+
+bool turn_officer_recruit_free(Scenario *sc, int faction_id, int castle_id,
+                               int lord_id, int target_officer_id, uint32_t *rng) {
+    if (!sc || target_officer_id < 0 || target_officer_id >= sc->num_officers) return false;
+    ScenarioOfficer *t = &sc->officers[target_officer_id];
+    if (!t->is_active) return false;
+    if (t->status != OFFICER_STATUS_FREE && t->status != OFFICER_STATUS_RONIN) return false;
+
+    int lord_charm = 60, lord_eleg = 60;
+    bool bonus = false;
+    if (lord_id >= 0 && lord_id < sc->num_officers) {
+        const ScenarioOfficer *l = &sc->officers[lord_id];
+        lord_charm = l->charm;
+        lord_eleg  = l->elegance;
+        bonus = scenario_officer_has_skill(l, SKILL_BIT_WAKA) ||
+                scenario_officer_has_skill(l, SKILL_BIT_BODAI);
+    }
+    int prob = (lord_charm + lord_eleg) / 3 + (bonus ? 15 : 0);
+    if (prob > 95) prob = 95;
+    if ((int)(turn_v36_lcg(rng) % 100u) >= prob) return false;
+
+    t->faction_id = faction_id;
+    t->castle_id  = castle_id;
+    t->status     = OFFICER_STATUS_GOKENIN;
+    t->loyalty    = 75;
+    return true;
+}
+
+int turn_officer_eval_promotion(ScenarioOfficer *o) {
+    if (!o || !o->is_active) return OFFICER_STATUS_DEAD;
+    if (o->status == OFFICER_STATUS_TORYO) return OFFICER_STATUS_TORYO;
+    if (o->status == OFFICER_STATUS_GOKENIN && o->merit >= 30 && o->fame >= 40) {
+        o->status = OFFICER_STATUS_GENERAL;
+    } else if (o->status == OFFICER_STATUS_GENERAL && o->merit >= 60 && o->fame >= 65) {
+        o->status = OFFICER_STATUS_DAIKAN;
+    }
+    return o->status;
+}

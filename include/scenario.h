@@ -27,6 +27,28 @@ typedef struct {
     uint8_t flag_color; // PC-98 16-color index
 } FactionDef;
 
+// V36: Main.exe 8-bit officer skill mask (Sndata.gp +60 / 43B3:0F1E)
+#define SKILL_BIT_KIRYAKU   0x01u  // 奇略
+#define SKILL_BIT_SOSEN     0x02u  // 操船
+#define SKILL_BIT_BODAI     0x04u  // 菩提
+#define SKILL_BIT_ONGAKU    0x08u  // 音楽
+#define SKILL_BIT_KYUJUTSU  0x10u  // 弓術 (verified: Nasu no Yoichi #40 = 0x10)
+#define SKILL_BIT_WAKA      0x20u  // 和歌
+#define SKILL_BIT_KAGO      0x40u  // 加護
+#define SKILL_BIT_MUJO      0x80u  // 無常
+
+typedef enum {
+    OFFICER_STATUS_DEAD = 0,     // 死亡
+    OFFICER_STATUS_ADVISOR = 1,  // 相談役
+    OFFICER_STATUS_RONIN = 2,    // 落武者
+    OFFICER_STATUS_FREE = 3,     // 在野
+    OFFICER_STATUS_PRISONER = 4, // 捕虜
+    OFFICER_STATUS_GOKENIN = 5,  // 御家人
+    OFFICER_STATUS_GENERAL = 6,  // 大将
+    OFFICER_STATUS_DAIKAN = 7,   // 代官
+    OFFICER_STATUS_TORYO = 8     // 棟梁
+} OfficerStatus;
+
 // Officer structure parsed from Sndata.gp (71-byte record)
 typedef struct {
     int id;
@@ -47,6 +69,12 @@ typedef struct {
     int faction_id;     // Affiliated clan (0..14)
     int troops;         // Personal troop count
     bool is_active;     // True if alive and active in scenario
+    int elegance;       // 優雅 (Sndata.gp +54)
+    int fame;           // 勇名 (Sndata.gp +53)
+    int merit;          // 勲功 (Sndata.gp +55)
+    int stamina;        // 体力 0..100 (Sndata.gp +68)
+    uint8_t skill_bits; // 8-bit skill mask (Sndata.gp +60)
+    int status;         // OfficerStatus (身分)
 } ScenarioOfficer;
 
 // Castle structure parsed from Sndata.gp (76-byte record)
@@ -217,5 +245,11 @@ int scenario_nearest_friendly_castle(const Scenario *sc, int faction,
 // the given faction; keeps the first minimum matrix[castle][source] byte.
 int scenario_nearest_enemy_castle(const Scenario *sc, int faction,
                                   int source_castle);
+
+
+// V36: Officer 8-skill & status helpers
+bool        scenario_officer_has_skill(const ScenarioOfficer *o, uint8_t skill_bit);
+const char *scenario_skill_name(uint8_t skill_bit);
+const char *scenario_status_name(int status);
 
 #endif // YPHZ_SCENARIO_H
