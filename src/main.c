@@ -711,6 +711,9 @@ static ImageDecoded s_battle_kao[2];
 // 天下統一 ending (forced with --unified or reached by capturing the last
 // enemy castle).  Uses a Mainevt.gp illustration as the ending CG.
 static bool         g_ending_mode = false;
+static FmdrvPlayer       *s_live_fmdrv     = NULL;
+static GameSettings      *s_live_settings  = NULL;
+static CampaignChronicle *s_live_chronicle = NULL;
 static NpkFile      s_ending_pack;
 static ImageDecoded s_ending_img;
 static int          s_ending_block = 4;
@@ -726,6 +729,12 @@ static void ending_enter(void) {
                 s_ending_block);
     }
     g_ending_mode = true;
+    if (s_live_fmdrv && s_live_settings) {
+        fmdrv_play_se(s_live_fmdrv, OPL2_SE_FANFARE, s_live_settings->se_enabled);
+    }
+    if (s_live_chronicle) {
+        event_chronicle_add(s_live_chronicle, g_turn.year, g_turn.month, 1, "Unified Japan");
+    }
     printf("[ENDING] 天下統一 CG: Mainevt.gp block %d (%dx%d)\n",
            s_ending_block, s_ending_img.width, s_ending_img.height);
 
@@ -1024,6 +1033,14 @@ static void battle_leave(Scenario *sc) {
     }
 
     if (victory) {
+        if (s_live_fmdrv && s_live_settings) {
+            fmdrv_play_se(s_live_fmdrv, OPL2_SE_FANFARE, s_live_settings->se_enabled);
+        }
+        if (s_live_chronicle) {
+            char clog[64];
+            snprintf(clog, sizeof(clog), "Battle Victory C#%d", to);
+            event_chronicle_add(s_live_chronicle, g_turn.year, g_turn.month, 1, clog);
+        }
         int ev = event_match_castle_fall(to);
         if (ev >= 0) {
             g_queued_event = ev;
@@ -1050,6 +1067,9 @@ static void battle_leave(Scenario *sc) {
 // processing further (non-battle) input this frame.
 static void battle_apply_command(Scenario *sc, KassenCommand cmd) {
     if (!g_battle_mode || cmd == KASSEN_CMD_NONE) return;
+    if (s_live_fmdrv && s_live_settings) {
+        fmdrv_play_se(s_live_fmdrv, (Opl2SeId)kassen_se_for_command(cmd), s_live_settings->se_enabled);
+    }
     if (g_kassen.player_defends) {
         // Defensive battle: the AI attacker commits a tactic and the human's
         // garrison answers with the chosen command (both resolve this turn).
@@ -3241,6 +3261,88 @@ static void v30_selftest_run(void) {
 // ---------------------------------------------------------------------------
 
 
+
+static void v39_selftest_run(void) {
+    Scenario sc;
+    memset(&sc, 0, sizeof(sc));
+    if (!scenario_load("games/yphz/Sndata.gp", 0, &sc)) {
+        printf("[V39-SELFTEST] FAIL (scenario_load)\n");
+        return;
+    }
+
+    // 1. V39A: Battle command -> OPL2 SE mapping
+    int se_chg = kassen_se_for_command(KASSEN_CMD_CHARGE);
+    int se_vol = kassen_se_for_command(KASSEN_CMD_VOLLEY);
+    int se_due = kassen_se_for_command(KASSEN_CMD_DUEL);
+    int se_ret = kassen_se_for_command(KASSEN_CMD_RETREAT);
+    int se_hld = kassen_se_for_command(KASSEN_CMD_HOLD);
+    printf("[V39] battle_se chg=%d vol=%d duel=%d ret=%d hold=%d\n",
+           se_chg, se_vol, se_due, se_ret, se_hld);
+
+    // 2. V39B/C: Full 12-month headless campaign simulation (1180/09 -> 1181/09)
+    TurnState ts;
+    turn_init(&ts, &sc, 0);
+    GameSettings cfg;
+    turn_settings_default(&cfg);
+    CampaignChronicle chron;
+    event_chronicle_init(&chron);
+    event_chronicle_add(&chron, ts.year, ts.month, 0, "Campaign Start");
+
+    // Deploy an active MarchCorps so monthly upkeep runs across the campaign
+    sc.castles[30].gold = 2000; sc.castles[30].rice = 5000; sc.castles[30].troops = 1500;
+    MarchCorps mc;
+    int offs[2] = {0, 1};
+    turn_march_deploy(&sc, 30, offs, 2, 500, 2000, 1000, &mc);
+
+    uint16_t fired_evts = 0;
+    uint32_t rng = 0x11800901u;
+    int total_aged = 0;
+    int total_eaten = 0;
+    int total_ai_dom = 0;
+    int total_ai_atk = 0;
+    for (int m = 0; m < 12; m++) {
+        TurnResult tr;
+        int aged = 0, eaten = 0;
+        uint16_t ev = 0;
+        turn_run_month_cycle(&ts, &sc, 0, &cfg, &mc, &chron, &fired_evts, &rng,
+                             &tr, &aged, &eaten, &ev);
+        total_aged  += aged;
+        total_eaten += eaten;
+        AiReport air;
+        ai_run_turn_original(&ts, &sc, &air);
+        total_ai_dom += air.domestic;
+        total_ai_atk += air.attacks;
+    }
+    printf("[V39] sim12m end=%d/%02d aged=%d eaten=%d evts=0x%04X ai_dom=%d ai_atk=%d chron=%d\n",
+           ts.year, ts.month, total_aged, total_eaten, (unsigned)fired_evts,
+           total_ai_dom, total_ai_atk, chron.count);
+
+    // 3. V39B: Chronicle save/load round-trip
+    const char *cpath = "/tmp/yphz_v39_chronicle.txt";
+    bool c_sv = event_chronicle_save(&chron, cpath);
+    CampaignChronicle chron2;
+    bool c_ld = event_chronicle_load(&chron2, cpath);
+    bool c_eq = (c_sv && c_ld && chron2.count == chron.count &&
+                 chron2.count >= 3 &&
+                 strcmp(chron2.entries[0].text, "Campaign Start") == 0);
+    printf("[V39] chronicle_io save=%d load=%d count=%d match=%d\n",
+           c_sv ? 1 : 0, c_ld ? 1 : 0, chron2.count, c_eq ? 1 : 0);
+
+    // 4. V39C: Post-campaign EndingEvaluation + Scenario ABI invariant
+    EndingEvaluation ev;
+    event_eval_ending_variant(&sc, 0, 1180, 9, ts.year, ts.month, &ev);
+    printf("[V39] ending var=%s score=%d grade=%c months=%d sc_size=%zu\n",
+           event_ending_name(ev.variant), ev.score, ev.grade, ev.months_elapsed, sizeof(Scenario));
+
+    bool ok = (se_chg == OPL2_SE_SWORD && se_vol == OPL2_SE_ARROW &&
+               se_due == OPL2_SE_SWORD && se_ret == OPL2_SE_HORN && se_hld == OPL2_SE_CLICK &&
+               ts.year == 1181 && ts.month == 9 &&
+               total_aged > 300 && total_eaten == 1200 &&
+               (fired_evts & EVT_BIT_KISEGAWA) != 0 &&
+               c_eq && ev.months_elapsed == 12 && sizeof(Scenario) == 71274u);
+    printf("[V39-SELFTEST] %s\n", ok ? "ALL PASS" : "FAIL");
+}
+
 static void v38_selftest_run(void) {
     Scenario sc;
     memset(&sc, 0, sizeof(sc));
@@ -3802,6 +3904,7 @@ int main(int argc, char *argv[]) {
     bool        v36_selftest = false;          // --v36-selftest
     bool        v37_selftest = false;          // --v37-selftest
     bool        v38_selftest = false;          // --v38-selftest
+    bool        v39_selftest = false;          // --v39-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -4113,6 +4216,8 @@ int main(int argc, char *argv[]) {
             v37_selftest = true;
         } else if (strcmp(argv[i], "--v38-selftest") == 0) {
             v38_selftest = true;
+        } else if (strcmp(argv[i], "--v39-selftest") == 0) {
+            v39_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -4218,6 +4323,10 @@ int main(int argc, char *argv[]) {
     }
     if (v38_selftest) {
         v38_selftest_run();
+        return 0;
+    }
+    if (v39_selftest) {
+        v39_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {
@@ -4470,6 +4579,9 @@ int main(int argc, char *argv[]) {
     int  settings_sel        = 0;
     bool show_chronicle      = false;
     int  chronicle_scroll    = 0;
+    s_live_fmdrv     = &g_fmdrv;
+    s_live_settings  = &g_settings;
+    s_live_chronicle = &g_chronicle;
     {
         char k_path[512], m_path[512], mo_path[512];
         snprintf(k_path, sizeof(k_path), "%s/Kisetsu.gp", s_asset_dir);

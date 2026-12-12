@@ -1872,3 +1872,18 @@ int kassen_lure_transfer_native(int gold_spent, int charm, int r100,
     }
     return lured;
 }
+
+// ---------------------------------------------------------------------------
+// V39A: Battle Command -> OPL2 Sound Effect Router
+// ---------------------------------------------------------------------------
+
+int kassen_se_for_command(KassenCommand cmd) {
+    switch (cmd) {
+        case KASSEN_CMD_CHARGE:  return 2; // OPL2_SE_SWORD
+        case KASSEN_CMD_VOLLEY:  return 3; // OPL2_SE_ARROW
+        case KASSEN_CMD_DUEL:    return 2; // OPL2_SE_SWORD
+        case KASSEN_CMD_RETREAT: return 1; // OPL2_SE_HORN
+        case KASSEN_CMD_HOLD:    return 0; // OPL2_SE_CLICK
+        default:                 return 0;
+    }
+}

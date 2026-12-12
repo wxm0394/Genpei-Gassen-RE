@@ -2513,3 +2513,50 @@ bool turn_settings_load(GameSettings *s, const char *path) {
     fclose(fp);
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// V39B: Authoritative Monthly Campaign Cycle Driver
+// ---------------------------------------------------------------------------
+
+bool turn_run_month_cycle(TurnState *ts, Scenario *sc, int scenario_idx,
+                          const GameSettings *cfg, MarchCorps *corps,
+                          CampaignChronicle *chron, uint16_t *fired_events,
+                          uint32_t *rng, TurnResult *res,
+                          int *out_aged, int *out_eaten, uint16_t *out_evt) {
+    if (out_aged)  *out_aged  = 0;
+    if (out_eaten) *out_eaten = 0;
+    if (out_evt)   *out_evt   = 0;
+    if (!ts || !sc || !res) return false;
+
+    int eaten = 0;
+    if (!turn_end_with_settings(ts, sc, cfg, corps, &eaten, res)) return false;
+    if (out_eaten) *out_eaten = eaten;
+
+    // January annual officer aging & mortality rollover
+    if (ts->month == 1) {
+        int deaths = 0, retires = 0;
+        int aged = turn_officer_annual_aging(sc, rng, &deaths, &retires);
+        if (out_aged) *out_aged = aged;
+        if (chron) {
+            char line[64];
+            snprintf(line, sizeof(line), "Annual %d: aged=%d d=%d r=%d",
+                     ts->year, aged, deaths, retires);
+            event_chronicle_add(chron, ts->year, ts->month, 3, line);
+        }
+    }
+
+    // Strategic P-Code historical event check
+    if (fired_events) {
+        int rel_gp = turn_relation(ts, 0, 1);
+        uint16_t ev = event_check_strategic_pcode(sc, scenario_idx,
+                                                  ts->year, ts->month,
+                                                  rel_gp, fired_events);
+        if (out_evt) *out_evt = ev;
+        if (ev != 0 && chron) {
+            char eline[64];
+            snprintf(eline, sizeof(eline), "Historical Event 0x%04X", (unsigned)ev);
+            event_chronicle_add(chron, ts->year, ts->month, 0, eline);
+        }
+    }
+    return true;
+}

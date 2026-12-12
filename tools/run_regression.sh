@@ -392,6 +392,14 @@ check "V38B Live Fmdrv OPL2 SE mixer"      "\[V38\] fmdrv_se played=1 mix_peak=[
 check "V38C Settings toggle & INI round"   "\[V38\] settings_ini save=1 load=1 diff=Hard speed=Slow anim=0 se=0 spec=1 toggle_ok=1" --v38-selftest
 check "V38 selftest summary"               "\[V38-SELFTEST\] ALL PASS" --v38-selftest
 
+
+echo "== sub-task 38 (V39): Full 12-Month Campaign Cycle, Battle SE & Chronicle IO =="
+check "V39A Battle command -> OPL2 SE"     "\[V39\] battle_se chg=2 vol=3 duel=2 ret=1 hold=0" --v39-selftest
+check "V39B 12-month sim aging+upkeep+evt" "\[V39\] sim12m end=1181/09 aged=[34][0-9][0-9] eaten=1200 evts=0x000[1-9A-F] ai_dom=[0-9]+ ai_atk=[0-9]+ chron=[3-9]" --v39-selftest
+check "V39B Chronicle save/load roundtrip" "\[V39\] chronicle_io save=1 load=1 count=[3-9] match=1" --v39-selftest
+check "V39C Post-sim ending & ABI"         "\[V39\] ending var=Kamakura score=[0-9]+ grade=[SABC] months=12 sc_size=71274" --v39-selftest
+check "V39 selftest summary"               "\[V39-SELFTEST\] ALL PASS" --v39-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

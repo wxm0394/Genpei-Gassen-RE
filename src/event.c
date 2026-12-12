@@ -366,3 +366,42 @@ bool event_chronicle_add(CampaignChronicle *c, int year, int month,
     snprintf(e->text, sizeof(e->text), "%s", text);
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// V39B: Campaign Chronicle Persistence
+// ---------------------------------------------------------------------------
+
+bool event_chronicle_save(const CampaignChronicle *c, const char *path) {
+    if (!c || !path) return false;
+    FILE *fp = fopen(path, "w");
+    if (!fp) return false;
+    for (int i = 0; i < c->count && i < CHRONICLE_MAX_ENTRIES; i++) {
+        const ChronicleEntry *e = &c->entries[i];
+        fprintf(fp, "%d %d %u %s\n", e->year, e->month, (unsigned)e->kind, e->text);
+    }
+    fclose(fp);
+    return true;
+}
+
+bool event_chronicle_load(CampaignChronicle *c, const char *path) {
+    if (!c || !path) return false;
+    FILE *fp = fopen(path, "r");
+    if (!fp) return false;
+    event_chronicle_init(c);
+    char line[160];
+    while (fgets(line, sizeof(line), fp) && c->count < CHRONICLE_MAX_ENTRIES) {
+        int y = 0, m = 0;
+        unsigned k = 0;
+        int n = 0;
+        if (sscanf(line, "%d %d %u %n", &y, &m, &k, &n) >= 3 && n > 0) {
+            char *txt = line + n;
+            size_t len = strlen(txt);
+            while (len > 0 && (txt[len - 1] == '\n' || txt[len - 1] == '\r')) {
+                txt[--len] = '\0';
+            }
+            event_chronicle_add(c, y, m, (uint8_t)k, txt);
+        }
+    }
+    fclose(fp);
+    return true;
+}

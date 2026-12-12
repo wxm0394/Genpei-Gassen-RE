@@ -399,5 +399,9 @@ int  kassen_lure_transfer_native(int gold_spent, int charm, int r100,
                                  int caster_troops, int caster_disc, int enemy_disc,
                                  int *new_caster_disc);
 
+
+// V39A: Map battle command to Opl2SeId (0=CLICK, 1=HORN, 2=SWORD, 3=ARROW, 4=FANFARE)
+int kassen_se_for_command(KassenCommand cmd);
+
 #endif // YPHZ_KASSEN_H
 

@@ -121,5 +121,10 @@ void event_chronicle_init(CampaignChronicle *c);
 bool event_chronicle_add(CampaignChronicle *c, int year, int month,
                          uint8_t kind, const char *text);
 
+
+// V39B: Campaign Chronicle text persistence (yphz_chronicle.txt)
+bool event_chronicle_save(const CampaignChronicle *c, const char *path);
+bool event_chronicle_load(CampaignChronicle *c, const char *path);
+
 #endif // YPHZ_EVENT_H
 

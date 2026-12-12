@@ -7,6 +7,7 @@
 
 #include "scenario.h"
 #include "treasure.h"
+#include "event.h"
 
 // ---------------------------------------------------------------------------
 // Turn / domestic-affairs state machine.
@@ -371,6 +372,14 @@ bool turn_march_exec_action(int btn_idx, Scenario *sc, const TurnState *ts,
                             char *out_msg, size_t out_sz);
 bool turn_settings_save(const GameSettings *s, const char *path);
 bool turn_settings_load(GameSettings *s, const char *path);
+
+
+// V39B: Authoritative monthly campaign cycle (difficulty turn_end + march upkeep + Jan aging + P-Code events + chronicle)
+bool turn_run_month_cycle(TurnState *ts, Scenario *sc, int scenario_idx,
+                          const GameSettings *cfg, MarchCorps *corps,
+                          CampaignChronicle *chron, uint16_t *fired_events,
+                          uint32_t *rng, TurnResult *res,
+                          int *out_aged, int *out_eaten, uint16_t *out_evt);
 
 #endif // YPHZ_TURN_H
 
