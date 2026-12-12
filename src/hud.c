@@ -928,3 +928,354 @@ void hud_montage_render_modal(const RawSpriteBank *bank, int tile_idx) {
     text(mx + 124, my + 92, sj("[ / ] : 切替"), 6);
     text(mx + 124, my + 112, sj("V / ESC : 閉じる"), 6);
 }
+
+// ---------------------------------------------------------------------------
+// V37A/B/C: March Phase GUI, 8-Skill Badges, Faction Overview Map & Debug Menu
+// ---------------------------------------------------------------------------
+
+void hud_format_officer_skills_ascii(uint8_t skill_bits, char *out, size_t out_sz) {
+    static const char *k_abbr[8] = { "Ki", "So", "Bo", "On", "Ky", "Wa", "Ka", "Mu" };
+    if (!out || out_sz == 0) return;
+    out[0] = '\0';
+    size_t pos = 0;
+    for (int i = 0; i < 8; i++) {
+        if (skill_bits & (uint8_t)(1u << i)) {
+            if (pos > 0 && pos + 1 < out_sz) {
+                out[pos++] = '/';
+                out[pos] = '\0';
+            }
+            int n = snprintf(out + pos, out_sz - pos, "%s", k_abbr[i]);
+            if (n > 0) {
+                pos += (size_t)n;
+                if (pos >= out_sz) pos = out_sz - 1;
+            }
+        }
+    }
+    if (pos == 0) {
+        snprintf(out, out_sz, "-");
+    }
+}
+
+// March panel geometry (centered modal on 640x400)
+#define MARCH_PX 96
+#define MARCH_PY 66
+#define MARCH_PW 448
+#define MARCH_PH 246
+#define MARCH_BX (MARCH_PX + 14)
+#define MARCH_BY (MARCH_PY + 148)
+#define MARCH_BW 100
+#define MARCH_BH 26
+#define MARCH_BGAP_X 6
+#define MARCH_BGAP_Y 8
+
+static void march_btn_rect(int idx, int *x, int *y, int *w, int *h) {
+    int col = idx % 4;
+    int row = idx / 4;
+    *x = MARCH_BX + col * (MARCH_BW + MARCH_BGAP_X);
+    *y = MARCH_BY + row * (MARCH_BH + MARCH_BGAP_Y);
+    *w = MARCH_BW;
+    *h = MARCH_BH;
+}
+
+int hud_march_hit_btn(int mx, int my) {
+    for (int i = 0; i < HUD_MARCH_BTN_COUNT; i++) {
+        int bx, by, bw, bh;
+        march_btn_rect(i, &bx, &by, &bw, &bh);
+        if (mx >= bx && mx < bx + bw && my >= by && my < by + bh) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void hud_march_render(const Scenario *sc, const MarchCorps *corps, int castle_id) {
+    static const char *k_btns_utf8[HUD_MARCH_BTN_COUNT] = {
+        "1:出陣", "2:物見", "3:管弦", "4:兵施",
+        "5:調達", "6:休養", "7:帰還"
+    };
+    hal_video_fill_rect(MARCH_PX, MARCH_PY, MARCH_PW, MARCH_PH, 1);
+    hal_video_draw_rect(MARCH_PX, MARCH_PY, MARCH_PW, MARCH_PH, 6);
+    hal_video_draw_rect(MARCH_PX + 2, MARCH_PY + 2, MARCH_PW - 4, MARCH_PH - 4, 7);
+
+    char hdr[96];
+    const char *cname = (sc && castle_id >= 0 && castle_id < sc->num_castles)
+                      ? sc->castles[castle_id].name_sjis : "?";
+    snprintf(hdr, sizeof(hdr), "%s  [%s]", sj("行軍戦略"), cname);
+    text(MARCH_PX + 14, MARCH_PY + 10, hdr, 6);
+
+    char line[128];
+    if (corps && corps->active) {
+        int upkeep = (corps->troops + 9) / 10;
+        const char *lname = (sc && corps->leader_id >= 0 && corps->leader_id < sc->num_officers)
+                          ? sc->officers[corps->leader_id].full_name_sjis : "?";
+        char sk[32];
+        uint8_t sbits = (sc && corps->leader_id >= 0 && corps->leader_id < sc->num_officers)
+                      ? sc->officers[corps->leader_id].skill_bits : 0;
+        hud_format_officer_skills_ascii(sbits, sk, sizeof(sk));
+
+        snprintf(line, sizeof(line), "%s:%s (%d%s)  SK:%s",
+                 sj("大将"), lname, corps->num_officers, sj("名"), sk);
+        text(MARCH_PX + 14, MARCH_PY + 38, line, 7);
+
+        snprintf(line, sizeof(line), "TROOPS:%d  GOLD:%d  FOOD:%d",
+                 corps->troops, corps->gold, corps->food);
+        text(MARCH_PX + 14, MARCH_PY + 62, line, 7);
+
+        snprintf(line, sizeof(line), "DISC:%d  MORALE:%d  %s:%d/M",
+                 corps->discipline, corps->morale, sj("月消費量"), upkeep);
+        text(MARCH_PX + 14, MARCH_PY + 86, line, 6);
+    } else {
+        text(MARCH_PX + 14, MARCH_PY + 46,
+             sj("待機中 — 「出陣」で野外行軍団を編成"), 7);
+        text(MARCH_PX + 14, MARCH_PY + 74,
+             sj("月消費量 = 兵数 / 10 (兵糧)"), 6);
+    }
+
+    for (int i = 0; i < HUD_MARCH_BTN_COUNT; i++) {
+        int bx, by, bw, bh;
+        march_btn_rect(i, &bx, &by, &bw, &bh);
+        bool enabled = (i == 0) ? !(corps && corps->active) : (corps && corps->active);
+        hal_video_fill_rect(bx, by, bw, bh, enabled ? 4 : 0);
+        hal_video_draw_rect(bx, by, bw, bh, enabled ? 6 : 7);
+        text(bx + 10, by + 5, sj(k_btns_utf8[i]), enabled ? 7 : 6);
+    }
+
+    text(MARCH_PX + 14, MARCH_PY + MARCH_PH - 22,
+         sj("R / ESC : 閉じる"), 6);
+}
+
+static void hud_draw_line_i(int x0, int y0, int x1, int y1, uint8_t col) {
+    int dx = (x1 > x0) ? (x1 - x0) : (x0 - x1);
+    int sx = (x0 < x1) ? 1 : -1;
+    int dy = -((y1 > y0) ? (y1 - y0) : (y0 - y1));
+    int sy = (y0 < y1) ? 1 : -1;
+    int err = dx + dy;
+    for (int steps = 0; steps < 1024; steps++) {
+        if (x0 >= 0 && x0 < PC98_WIDTH && y0 >= 0 && y0 < PC98_HEIGHT) {
+            hal_video_draw_pixel(x0, y0, col);
+        }
+        if (x0 == x1 && y0 == y1) break;
+        int e2 = err * 2;
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+
+void hud_faction_map_render(const Scenario *sc, const TurnState *ts) {
+    if (!sc) return;
+    hal_video_fill_rect(0, 0, PC98_WIDTH, PC98_HEIGHT, 1);
+    hal_video_draw_rect(4, 4, PC98_WIDTH - 8, PC98_HEIGHT - 8, 6);
+
+    char hdr[96];
+    snprintf(hdr, sizeof(hdr), "%s  %d/%02d  (W / ESC : CLOSE)",
+             sj("勢力地図"), ts ? ts->year : sc->year, ts ? ts->month : sc->month);
+    text(16, 10, hdr, 6);
+
+    // Map viewport: x [16..420], y [34..376]
+    const int vx = 16, vy = 34, vw = 404, vh = 342;
+    hal_video_fill_rect(vx, vy, vw, vh, 0);
+    hal_video_draw_rect(vx, vy, vw, vh, 7);
+
+    // Find bounding box of castle world coords
+    int min_x = 100000, max_x = -100000, min_y = 100000, max_y = -100000;
+    for (int i = 0; i < sc->num_castles; i++) {
+        int cx = sc->castles[i].map_x;
+        int cy = sc->castles[i].map_y;
+        if (cx < min_x) min_x = cx;
+        if (cx > max_x) max_x = cx;
+        if (cy < min_y) min_y = cy;
+        if (cy > max_y) max_y = cy;
+    }
+    int span_x = (max_x > min_x) ? (max_x - min_x) : 1;
+    int span_y = (max_y > min_y) ? (max_y - min_y) : 1;
+
+    int sx_arr[MAX_CASTLES];
+    int sy_arr[MAX_CASTLES];
+    for (int i = 0; i < sc->num_castles; i++) {
+        sx_arr[i] = vx + 14 + ((sc->castles[i].map_x - min_x) * (vw - 28)) / span_x;
+        sy_arr[i] = vy + 14 + ((sc->castles[i].map_y - min_y) * (vh - 28)) / span_y;
+    }
+
+    // Draw road network
+    for (int i = 0; i < sc->num_castles; i++) {
+        for (int k = 0; k < sc->castles[i].num_conns; k++) {
+            int j = sc->castles[i].conns[k];
+            if (j > i && j < sc->num_castles) {
+                hud_draw_line_i(sx_arr[i], sy_arr[i], sx_arr[j], sy_arr[j], 4);
+            }
+        }
+    }
+
+    // Count castles per faction & draw nodes
+    int counts[MAX_FACTIONS];
+    memset(counts, 0, sizeof(counts));
+    for (int i = 0; i < sc->num_castles; i++) {
+        int fid = sc->castles[i].faction_id;
+        uint8_t col = 7;
+        if (fid >= 0 && fid < MAX_FACTIONS) {
+            counts[fid]++;
+            const FactionDef *fd = scenario_get_faction(fid);
+            if (fd) col = fd->flag_color;
+        }
+        hal_video_fill_rect(sx_arr[i] - 3, sy_arr[i] - 3, 7, 7, col);
+        hal_video_draw_rect(sx_arr[i] - 4, sy_arr[i] - 4, 9, 9, 7);
+    }
+
+    // Right sidebar: faction castle bar chart
+    const int rx = 430, ry = 34, rw = 196, rh = 342;
+    hal_video_fill_rect(rx, ry, rw, rh, 1);
+    hal_video_draw_rect(rx, ry, rw, rh, 7);
+    text(rx + 10, ry + 8, sj("勢力別領城数"), 6);
+
+    int row = 0;
+    for (int f = 0; f < MAX_FACTIONS && row < 12; f++) {
+        if (counts[f] == 0) continue;
+        const FactionDef *fd = scenario_get_faction(f);
+        uint8_t col = fd ? fd->flag_color : 7;
+        int y = ry + 34 + row * 24;
+        char fline[48];
+        snprintf(fline, sizeof(fline), "%s:%2d", fd ? fd->name_sjis : "?", counts[f]);
+        text(rx + 8, y, fline, 7);
+        int bar_w = (counts[f] * 80) / (sc->num_castles > 0 ? sc->num_castles : 1);
+        if (bar_w < 4) bar_w = 4;
+        hal_video_fill_rect(rx + 106, y + 3, bar_w, 10, col);
+        hal_video_draw_rect(rx + 106, y + 3, 80, 10, 7);
+        row++;
+    }
+}
+
+// Hidden Debug Menu geometry (F12)
+#define DBG_PX 160
+#define DBG_PY 72
+#define DBG_PW 320
+#define DBG_PH 244
+#define DBG_IY (DBG_PY + 42)
+#define DBG_IH 26
+
+int hud_debug_hit_item(int mx, int my) {
+    if (mx < DBG_PX + 12 || mx >= DBG_PX + DBG_PW - 12) return -1;
+    for (int i = 0; i < HUD_DEBUG_ITEM_COUNT; i++) {
+        int y = DBG_IY + i * (DBG_IH + 4);
+        if (my >= y && my < y + DBG_IH) return i;
+    }
+    return -1;
+}
+
+void hud_debug_menu_render(const Scenario *sc, const TurnState *ts,
+                           const GameSettings *cfg, int castle_id, int selected_idx) {
+    static const char *k_items_utf8[HUD_DEBUG_ITEM_COUNT] = {
+        "1. 城資源 MAX (金/米/兵/士気)",
+        "2. 隣接敵城を即座に占領",
+        "3. 1年経過 (武将加齢・寿命判定)",
+        "4. 静観するモード切替",
+        "5. 難易度切替 (初級 / 上級)",
+        "6. エンディング評価プレビュー"
+    };
+    (void)sc;
+    hal_video_fill_rect(DBG_PX, DBG_PY, DBG_PW, DBG_PH, 1);
+    hal_video_draw_rect(DBG_PX, DBG_PY, DBG_PW, DBG_PH, 3);
+    hal_video_draw_rect(DBG_PX + 2, DBG_PY + 2, DBG_PW - 4, DBG_PH - 4, 6);
+
+    char hdr[96];
+    snprintf(hdr, sizeof(hdr), "%s [C#%d] %s/%s",
+             sj("デバッグ"), castle_id,
+             turn_difficulty_name(cfg ? cfg->difficulty : 0),
+             (cfg && cfg->spectate_mode) ? "SPEC" : "PLAY");
+    text(DBG_PX + 14, DBG_PY + 12, hdr, 6);
+
+    for (int i = 0; i < HUD_DEBUG_ITEM_COUNT; i++) {
+        int y = DBG_IY + i * (DBG_IH + 4);
+        bool sel = (i == selected_idx);
+        hal_video_fill_rect(DBG_PX + 12, y, DBG_PW - 24, DBG_IH, sel ? 4 : 0);
+        hal_video_draw_rect(DBG_PX + 12, y, DBG_PW - 24, DBG_IH, sel ? 6 : 7);
+        text(DBG_PX + 20, y + 5, sj(k_items_utf8[i]), sel ? 6 : 7);
+    }
+
+    char foot[64];
+    snprintf(foot, sizeof(foot), "Y:%d/%02d  F12 / ESC : CLOSE",
+             ts ? ts->year : 1180, ts ? ts->month : 9);
+    text(DBG_PX + 14, DBG_PY + DBG_PH - 22, foot, 6);
+}
+
+bool hud_debug_exec(int action_idx, Scenario *sc, TurnState *ts,
+                    GameSettings *cfg, int castle_id, uint32_t *rng,
+                    char *out_msg, size_t out_sz) {
+    if (!sc || !ts) return false;
+    switch (action_idx) {
+        case 0: { // Max resources on selected castle
+            if (castle_id < 0 || castle_id >= sc->num_castles) return false;
+            ScenarioCastle *cs = &sc->castles[castle_id];
+            cs->gold   = 9999;
+            cs->rice   = 9999;
+            cs->troops = 5000;
+            cs->morale = 100;
+            if (out_msg && out_sz > 0) snprintf(out_msg, out_sz, "MAX_RES C#%d", castle_id);
+            return true;
+        }
+        case 1: { // Annex first adjacent enemy castle (fallback: any enemy castle)
+            int target = -1;
+            if (castle_id >= 0 && castle_id < sc->num_castles) {
+                const ScenarioCastle *cs = &sc->castles[castle_id];
+                for (int k = 0; k < cs->num_conns; k++) {
+                    int nb = cs->conns[k];
+                    if (nb >= 0 && nb < sc->num_castles &&
+                        sc->castles[nb].faction_id != ts->player_faction) {
+                        target = nb;
+                        break;
+                    }
+                }
+            }
+            if (target < 0) {
+                for (int i = 0; i < sc->num_castles; i++) {
+                    if (sc->castles[i].faction_id != ts->player_faction) {
+                        target = i;
+                        break;
+                    }
+                }
+            }
+            if (target < 0) return false;
+            sc->castles[target].faction_id = ts->player_faction;
+            if (out_msg && out_sz > 0) snprintf(out_msg, out_sz, "ANNEX C#%d", target);
+            return true;
+        }
+        case 2: { // Advance 1 year + officer aging
+            ts->year++;
+            sc->year = (uint16_t)ts->year;
+            int deaths = 0, retires = 0;
+            int aged = turn_officer_annual_aging(sc, rng, &deaths, &retires);
+            if (out_msg && out_sz > 0) {
+                snprintf(out_msg, out_sz, "YEAR+1 aged=%d d=%d r=%d", aged, deaths, retires);
+            }
+            return true;
+        }
+        case 3: { // Toggle spectate mode (静観する)
+            if (!cfg) return false;
+            cfg->spectate_mode = !cfg->spectate_mode;
+            turn_set_mirumiru_mode(ts, cfg->spectate_mode);
+            if (out_msg && out_sz > 0) {
+                snprintf(out_msg, out_sz, "SPECTATE=%d", cfg->spectate_mode ? 1 : 0);
+            }
+            return true;
+        }
+        case 4: { // Toggle difficulty (初級 <-> 上級)
+            if (!cfg) return false;
+            cfg->difficulty = (cfg->difficulty == 0) ? 1 : 0;
+            if (out_msg && out_sz > 0) {
+                snprintf(out_msg, out_sz, "DIFF=%s", turn_difficulty_name(cfg->difficulty));
+            }
+            return true;
+        }
+        case 5: { // Preview ending evaluation
+            EndingEvaluation ev;
+            event_eval_ending_variant(sc, ts->player_faction, 1180, 9,
+                                      ts->year, ts->month, &ev);
+            if (out_msg && out_sz > 0) {
+                snprintf(out_msg, out_sz, "END=%s SCORE=%d GRADE=%c",
+                         event_ending_name(ev.variant), ev.score, ev.grade);
+            }
+            return true;
+        }
+        default:
+            return false;
+    }
+}

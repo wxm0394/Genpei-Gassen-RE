@@ -57,4 +57,19 @@ void opl2_reset(Opl2Chip *chip);
 void opl2_write(Opl2Chip *chip, uint8_t reg, uint8_t val);
 void opl2_render_i16(Opl2Chip *chip, int16_t *out_mono, size_t frames);
 
+
+// V37B: Hardware-synthesized YM3812 OPL2 Sound Effects (zero external audio deps)
+typedef enum {
+    OPL2_SE_CLICK = 0,   // UI cursor / confirm blip
+    OPL2_SE_HORN,        // Battle conch / horagai (法螺貝)
+    OPL2_SE_SWORD,       // Metallic sword clash (斬撃)
+    OPL2_SE_ARROW,       // Bowstring twang / volley (矢)
+    OPL2_SE_FANFARE,     // Victory / castle capture 3-note fanfare
+    OPL2_SE_COUNT
+} Opl2SeId;
+
+const char *opl2_se_name(Opl2SeId se);
+size_t      opl2_render_se_pcm(Opl2SeId se, uint32_t sample_rate,
+                               int16_t *out_mono, size_t max_frames);
+
 #endif // YPHZ_OPL2_H

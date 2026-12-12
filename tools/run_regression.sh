@@ -376,6 +376,14 @@ check "V36 March Phase field commands"     "\[V36\] march dep=1 eaten=100 scout=
 check "V36 Officer lifecycle & promo"      "\[V36\] lifecycle recruit=1 promo=General aged=[34][0-9][0-9]" --v36-selftest
 check "V36 selftest summary"               "\[V36-SELFTEST\] ALL PASS" --v36-selftest
 
+
+echo "== sub-task 36 (V37): March GUI, Settings, OPL2 SE, Endings & Debug Menu =="
+check "V37A 8-skill badges & March GUI"    "\[V37\] skills_march yoichi=Ky hit0=0 hit6=6 upkeep=100" --v37-selftest
+check "V37B Settings & difficulty scale"   "\[V37\] settings easy=115/85 hard=90/120 speed=Normal" --v37-selftest
+check "V37B OPL2 hardware SE synth (5)"    "\[V37\] opl2_se count=5 frames=[0-9]+/[0-9]+/[0-9]+/[0-9]+/[0-9]+ nz=5" --v37-selftest
+check "V37C 5 Ending variants & chronicle" "\[V37\] endings v0=Kamakura v1=Heike v2=Asahi v3=Oshu grade=S chron=2" --v37-selftest
+check "V37C Debug menu & ABI + summary"    "\[V37-SELFTEST\] ALL PASS" --v37-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

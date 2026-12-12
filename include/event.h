@@ -78,5 +78,48 @@ uint16_t event_check_battle_pcode(int atk_faction, int atk_officer_id,
                                   int *d_atk_morale, int *d_def_morale,
                                   uint32_t *rng);
 
+
+// V37C: Multi-Faction Historical Endings & Campaign Chronicle
+typedef enum {
+    ENDING_KAMAKURA_SHOGUNATE = 0, // 源氏 (#0) -> 鎌倉幕府開創
+    ENDING_HEIKE_DYNASTY,          // 平氏 (#1) -> 平家栄華再興
+    ENDING_ASAHI_SHOGUN,           // 木曾源氏 (#2) -> 朝日将軍入洛
+    ENDING_OSHU_GOLDEN,            // 奥州藤原氏 (#3) -> 奥州黄金王国
+    ENDING_UNIFIED_REALM           // 其他大名 -> 天下泰平
+} EndingVariant;
+
+typedef struct {
+    EndingVariant variant;
+    int           score;
+    char          grade;          // 'S', 'A', 'B', 'C'
+    int           months_elapsed;
+    int           castles_held;
+} EndingEvaluation;
+
+void        event_eval_ending_variant(const Scenario *sc, int winner_faction,
+                                      int start_year, int start_month,
+                                      int end_year, int end_month,
+                                      EndingEvaluation *out);
+const char *event_ending_name(EndingVariant v);
+const char *event_ending_sjis(EndingVariant v);
+
+#define CHRONICLE_MAX_ENTRIES 64
+
+typedef struct {
+    int     year;
+    int     month;
+    uint8_t kind;    // 0=history, 1=conquest, 2=recruit, 3=annual
+    char    text[64];
+} ChronicleEntry;
+
+typedef struct {
+    ChronicleEntry entries[CHRONICLE_MAX_ENTRIES];
+    int            count;
+} CampaignChronicle;
+
+void event_chronicle_init(CampaignChronicle *c);
+bool event_chronicle_add(CampaignChronicle *c, int year, int month,
+                         uint8_t kind, const char *text);
+
 #endif // YPHZ_EVENT_H
 

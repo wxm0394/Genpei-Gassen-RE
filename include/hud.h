@@ -187,4 +187,26 @@ bool        hud_kisetsu_hit(int mx, int my, bool expanded);
 void        hud_toolbar_set_maincmd(const RawSprite *sheet);
 void        hud_montage_render_modal(const RawSpriteBank *bank, int tile_idx);
 
+
+// ---------------------------------------------------------------------------
+// V37A/B/C: March Phase GUI, 8-Skill Badges, Faction Overview Map & Debug Menu
+// ---------------------------------------------------------------------------
+
+#define HUD_MARCH_BTN_COUNT  7
+#define HUD_DEBUG_ITEM_COUNT 6
+
+void hud_format_officer_skills_ascii(uint8_t skill_bits, char *out, size_t out_sz);
+
+void hud_march_render(const Scenario *sc, const MarchCorps *corps, int castle_id);
+int  hud_march_hit_btn(int mx, int my);
+
+void hud_faction_map_render(const Scenario *sc, const TurnState *ts);
+
+void hud_debug_menu_render(const Scenario *sc, const TurnState *ts,
+                           const GameSettings *cfg, int castle_id, int selected_idx);
+int  hud_debug_hit_item(int mx, int my);
+bool hud_debug_exec(int action_idx, Scenario *sc, TurnState *ts,
+                    GameSettings *cfg, int castle_id, uint32_t *rng,
+                    char *out_msg, size_t out_sz);
+
 #endif // YPHZ_HUD_H

@@ -2256,3 +2256,36 @@ int turn_officer_eval_promotion(ScenarioOfficer *o) {
     }
     return o->status;
 }
+
+// ---------------------------------------------------------------------------
+// V37B: Environment Settings & Difficulty Income Scaling
+// ---------------------------------------------------------------------------
+
+void turn_settings_default(GameSettings *s) {
+    if (!s) return;
+    s->difficulty    = 0;     // Easy (初級)
+    s->msg_speed     = 1;     // Normal (標準)
+    s->anim_enabled  = true;
+    s->se_enabled    = true;
+    s->spectate_mode = false;
+}
+
+int turn_difficulty_income_scale(const GameSettings *s, bool is_player) {
+    int diff = s ? s->difficulty : 0;
+    if (diff == 1) {
+        return is_player ? 90 : 120; // Hard (上級)
+    }
+    return is_player ? 115 : 85;     // Easy (初級)
+}
+
+const char *turn_difficulty_name(int difficulty) {
+    return (difficulty == 1) ? "Hard" : "Easy";
+}
+
+const char *turn_msg_speed_name(int msg_speed) {
+    switch (msg_speed) {
+        case 0:  return "Fast";
+        case 2:  return "Slow";
+        default: return "Normal";
+    }
+}

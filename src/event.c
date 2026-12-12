@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include <stdio.h>
 
 // ---------------------------------------------------------------------------
 // SJIS labels (PC-98 FONT.CHR has no usable lower-case ASCII)
@@ -272,4 +273,96 @@ uint16_t event_check_battle_pcode(int atk_faction, int atk_officer_id,
     }
 
     return 0;
+}
+
+// ---------------------------------------------------------------------------
+// V37C: Multi-Faction Historical Endings & Campaign Chronicle
+// ---------------------------------------------------------------------------
+
+void event_eval_ending_variant(const Scenario *sc, int winner_faction,
+                               int start_year, int start_month,
+                               int end_year, int end_month,
+                               EndingEvaluation *out) {
+    if (!out) return;
+    memset(out, 0, sizeof(*out));
+
+    switch (winner_faction) {
+        case 0:  out->variant = ENDING_KAMAKURA_SHOGUNATE; break;
+        case 1:  out->variant = ENDING_HEIKE_DYNASTY;      break;
+        case 2:  out->variant = ENDING_ASAHI_SHOGUN;       break;
+        case 3:  out->variant = ENDING_OSHU_GOLDEN;        break;
+        default: out->variant = ENDING_UNIFIED_REALM;      break;
+    }
+
+    int months = (end_year - start_year) * 12 + (end_month - start_month);
+    if (months < 1) months = 1;
+    out->months_elapsed = months;
+
+    int castles = 0;
+    int alive_offs = 0;
+    if (sc) {
+        for (int i = 0; i < sc->num_castles; i++) {
+            if (sc->castles[i].faction_id == winner_faction) castles++;
+        }
+        for (int i = 0; i < sc->num_officers; i++) {
+            if (sc->officers[i].is_active &&
+                sc->officers[i].status != OFFICER_STATUS_DEAD &&
+                sc->officers[i].faction_id == winner_faction) {
+                alive_offs++;
+            }
+        }
+    }
+    out->castles_held = castles;
+
+    int speed_bonus = (months <= 24) ? 300
+                    : (months <= 48) ? 200
+                    : (months <= 72) ? 100 : 30;
+    int off_bonus = alive_offs * 5;
+    if (off_bonus > 150) off_bonus = 150;
+
+    int score = 400 + castles * 8 + speed_bonus + off_bonus;
+    if (score > 1000) score = 1000;
+    if (score < 0) score = 0;
+    out->score = score;
+
+    if (score >= 850)      out->grade = 'S';
+    else if (score >= 700) out->grade = 'A';
+    else if (score >= 550) out->grade = 'B';
+    else                   out->grade = 'C';
+}
+
+const char *event_ending_name(EndingVariant v) {
+    switch (v) {
+        case ENDING_KAMAKURA_SHOGUNATE: return "Kamakura";
+        case ENDING_HEIKE_DYNASTY:      return "Heike";
+        case ENDING_ASAHI_SHOGUN:       return "Asahi";
+        case ENDING_OSHU_GOLDEN:        return "Oshu";
+        default:                        return "Unified";
+    }
+}
+
+const char *event_ending_sjis(EndingVariant v) {
+    switch (v) {
+        case ENDING_KAMAKURA_SHOGUNATE: return "\x8a\x99\x91\x71\x96\x8b\x95\x7b\x8a\x4a\x91\x6e"; // 鎌倉幕府開創
+        case ENDING_HEIKE_DYNASTY:      return "\x95\xbd\x89\xc6\x89\x68\x89\xd8\x8d\xc4\x8b\xbb"; // 平家栄華再興
+        case ENDING_ASAHI_SHOGUN:       return "\x92\xa9\x93\xfa\x8f\xab\x8c\x52\x93\xfc\x97\x8d"; // 朝日将軍入洛
+        case ENDING_OSHU_GOLDEN:        return "\x89\x9c\x8f\x42\x89\xa9\x8b\xe0\x89\xa4\x8d\x91"; // 奥州黄金王国
+        default:                        return "\x93\x56\x89\xba\x91\xd7\x95\xbd";                 // 天下泰平
+    }
+}
+
+void event_chronicle_init(CampaignChronicle *c) {
+    if (!c) return;
+    memset(c, 0, sizeof(*c));
+}
+
+bool event_chronicle_add(CampaignChronicle *c, int year, int month,
+                         uint8_t kind, const char *text) {
+    if (!c || !text || c->count >= CHRONICLE_MAX_ENTRIES) return false;
+    ChronicleEntry *e = &c->entries[c->count++];
+    e->year  = year;
+    e->month = month;
+    e->kind  = kind;
+    snprintf(e->text, sizeof(e->text), "%s", text);
+    return true;
 }

@@ -12,6 +12,7 @@
 #include "kassen.h"
 #include "ai.h"
 #include "event.h"
+#include "opl2.h"
 #include "save.h"
 #include "opening.h"
 #include "npk.h"
@@ -3231,6 +3232,100 @@ static void v30_selftest_run(void) {
 // ---------------------------------------------------------------------------
 // V33: Exact Main.exe 38CD P-Code formula verification selftest
 // ---------------------------------------------------------------------------
+
+static void v37_selftest_run(void) {
+    Scenario sc;
+    memset(&sc, 0, sizeof(sc));
+    if (!scenario_load("games/yphz/Sndata.gp", 0, &sc)) {
+        printf("[V37-SELFTEST] FAIL (scenario_load)\n");
+        return;
+    }
+
+    // 1. V37A: 8-skill badge formatter + March GUI hit-testing & monthly upkeep
+    char yoichi_sk[32];
+    hud_format_officer_skills_ascii(sc.officers[40].skill_bits, yoichi_sk, sizeof(yoichi_sk));
+    int hit0 = hud_march_hit_btn(120, 220); // button 0 (出陣)
+    int hit6 = hud_march_hit_btn(330, 255); // button 6 (帰還)
+    MarchCorps mc;
+    int offs[2] = {0, 1};
+    sc.castles[30].gold = 2000; sc.castles[30].rice = 3000; sc.castles[30].troops = 1500;
+    turn_march_deploy(&sc, 30, offs, 2, 400, 800, 1000, &mc);
+    int upkeep = (mc.troops + 9) / 10;
+    printf("[V37] skills_march yoichi=%s hit0=%d hit6=%d upkeep=%d\n",
+           yoichi_sk, hit0, hit6, upkeep);
+
+    // 2. V37B: GameSettings & difficulty income scaling
+    GameSettings cfg;
+    turn_settings_default(&cfg);
+    int ep = turn_difficulty_income_scale(&cfg, true);
+    int ea = turn_difficulty_income_scale(&cfg, false);
+    cfg.difficulty = 1;
+    int hp = turn_difficulty_income_scale(&cfg, true);
+    int ha = turn_difficulty_income_scale(&cfg, false);
+    printf("[V37] settings easy=%d/%d hard=%d/%d speed=%s\n",
+           ep, ea, hp, ha, turn_msg_speed_name(cfg.msg_speed));
+
+    // 3. V37B: Hardware OPL2 SE synthesizer (all 5 SEs produce non-zero PCM)
+    int16_t pcm[16384];
+    size_t fcnt[OPL2_SE_COUNT];
+    int nz = 0;
+    for (int s = 0; s < OPL2_SE_COUNT; s++) {
+        fcnt[s] = opl2_render_se_pcm((Opl2SeId)s, 44100u, pcm, 16384);
+        int32_t peak = 0;
+        for (size_t k = 0; k < fcnt[s]; k++) {
+            int32_t v = (pcm[k] < 0) ? -(int32_t)pcm[k] : (int32_t)pcm[k];
+            if (v > peak) peak = v;
+        }
+        if (fcnt[s] > 0 && peak > 0) nz++;
+    }
+    printf("[V37] opl2_se count=%d frames=%zu/%zu/%zu/%zu/%zu nz=%d\n",
+           OPL2_SE_COUNT, fcnt[0], fcnt[1], fcnt[2], fcnt[3], fcnt[4], nz);
+
+    // 4. V37C: 5 Multi-faction ending variants + grade + CampaignChronicle
+    for (int i = 0; i < sc.num_castles; i++) sc.castles[i].faction_id = 0;
+    EndingEvaluation ev0, ev1, ev2, ev3;
+    event_eval_ending_variant(&sc, 0, 1180, 9, 1182, 3, &ev0);
+    event_eval_ending_variant(&sc, 1, 1180, 9, 1184, 9, &ev1);
+    event_eval_ending_variant(&sc, 2, 1180, 9, 1184, 9, &ev2);
+    event_eval_ending_variant(&sc, 3, 1180, 9, 1184, 9, &ev3);
+    CampaignChronicle ch;
+    event_chronicle_init(&ch);
+    event_chronicle_add(&ch, 1180, 9, 0, "Minamoto Yoritomo raises banner at Izu");
+    event_chronicle_add(&ch, 1182, 3, 1, "Kamakura Shogunate unified Japan");
+    printf("[V37] endings v0=%s v1=%s v2=%s v3=%s grade=%c chron=%d\n",
+           event_ending_name(ev0.variant), event_ending_name(ev1.variant),
+           event_ending_name(ev2.variant), event_ending_name(ev3.variant),
+           ev0.grade, ch.count);
+
+    // 5. V37C: Hidden Debug menu actions + Scenario ABI invariant (72076 bytes)
+    TurnState ts;
+    turn_init(&ts, &sc, 0);
+    turn_settings_default(&cfg);
+    uint32_t rng = 0x11850324u;
+    char dmsg[64];
+    hud_debug_exec(0, &sc, &ts, &cfg, 30, &rng, dmsg, sizeof(dmsg)); // max res
+    hud_debug_exec(4, &sc, &ts, &cfg, 30, &rng, dmsg, sizeof(dmsg)); // toggle diff -> Hard
+    hud_debug_exec(3, &sc, &ts, &cfg, 30, &rng, dmsg, sizeof(dmsg)); // toggle spectate -> 1
+    int y_before = ts.year;
+    hud_debug_exec(2, &sc, &ts, &cfg, 30, &rng, dmsg, sizeof(dmsg)); // year+1 + aging
+    int aged_ok = (ts.year == y_before + 1) ? 1 : 0;
+    printf("[V37] debug_menu max_g=%d diff=%s spec=%d year_inc=%d sc_size=%zu\n",
+           sc.castles[30].gold, turn_difficulty_name(cfg.difficulty),
+           cfg.spectate_mode ? 1 : 0, aged_ok, sizeof(Scenario));
+
+    bool ok = (strcmp(yoichi_sk, "Ky") == 0 && hit0 == 0 && hit6 == 6 && upkeep == 100 &&
+               ep == 115 && ea == 85 && hp == 90 && ha == 120 &&
+               nz == OPL2_SE_COUNT &&
+               ev0.variant == ENDING_KAMAKURA_SHOGUNATE &&
+               ev1.variant == ENDING_HEIKE_DYNASTY &&
+               ev2.variant == ENDING_ASAHI_SHOGUN &&
+               ev3.variant == ENDING_OSHU_GOLDEN &&
+               ev0.grade == 'S' && ch.count == 2 &&
+               sc.castles[30].gold == 9999 && cfg.difficulty == 1 &&
+               cfg.spectate_mode && aged_ok == 1 && sizeof(Scenario) == 71274u);
+    printf("[V37-SELFTEST] %s\n", ok ? "ALL PASS" : "FAIL");
+}
+
 static void v36_selftest_run(void) {
     Scenario sc;
     memset(&sc, 0, sizeof(sc));
@@ -3608,6 +3703,7 @@ int main(int argc, char *argv[]) {
     bool        v33_selftest = false;          // --v33-selftest
     bool        v35_selftest = false;          // --v35-selftest
     bool        v36_selftest = false;          // --v36-selftest
+    bool        v37_selftest = false;          // --v37-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -3915,6 +4011,8 @@ int main(int argc, char *argv[]) {
             v35_selftest = true;
         } else if (strcmp(argv[i], "--v36-selftest") == 0) {
             v36_selftest = true;
+        } else if (strcmp(argv[i], "--v37-selftest") == 0) {
+            v37_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -4012,6 +4110,10 @@ int main(int argc, char *argv[]) {
     }
     if (v36_selftest) {
         v36_selftest_run();
+        return 0;
+    }
+    if (v37_selftest) {
+        v37_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {
@@ -4245,6 +4347,18 @@ int main(int argc, char *argv[]) {
     bool kisetsu_expanded = false;
     bool show_montage = false;
     int  montage_idx = 0;
+    // V37: March Phase GUI, Faction Overview Map & Hidden Debug Menu state
+    GameSettings      g_settings;
+    turn_settings_default(&g_settings);
+    MarchCorps        g_march_corps;
+    memset(&g_march_corps, 0, sizeof(g_march_corps));
+    CampaignChronicle g_chronicle;
+    event_chronicle_init(&g_chronicle);
+    bool show_march_panel = false;
+    bool show_faction_map = false;
+    bool show_debug_menu  = false;
+    int  debug_sel        = 0;
+    uint32_t v37_rng      = 0x11800901u;
     {
         char k_path[512], m_path[512], mo_path[512];
         snprintf(k_path, sizeof(k_path), "%s/Kisetsu.gp", s_asset_dir);
@@ -5463,6 +5577,32 @@ int main(int argc, char *argv[]) {
             // V20: K toggles expanded 160x128 Kisetsu.gp seasonal panel; V toggles Montage.gp viewer
             if (key == 'k' || key == 'K') {
                 kisetsu_expanded = !kisetsu_expanded;
+            } else if (key == YPHZ_KEY_R) {
+                show_march_panel = !show_march_panel;
+                show_faction_map = false;
+                show_debug_menu  = false;
+            } else if (key == YPHZ_KEY_W) {
+                show_faction_map = !show_faction_map;
+                show_march_panel = false;
+                show_debug_menu  = false;
+            } else if (key == YPHZ_KEY_F12) {
+                show_debug_menu  = !show_debug_menu;
+                show_march_panel = false;
+                show_faction_map = false;
+            } else if (show_debug_menu && key == YPHZ_KEY_UP) {
+                debug_sel = (debug_sel + HUD_DEBUG_ITEM_COUNT - 1) % HUD_DEBUG_ITEM_COUNT;
+            } else if (show_debug_menu && key == YPHZ_KEY_DOWN) {
+                debug_sel = (debug_sel + 1) % HUD_DEBUG_ITEM_COUNT;
+            } else if (show_debug_menu && key == YPHZ_KEY_ENTER) {
+                char dmsg[64];
+                if (hud_debug_exec(debug_sel, &g_scenario, &g_turn, &g_settings,
+                                   cur_castle, &v37_rng, dmsg, sizeof(dmsg))) {
+                    printf("[DEBUG] %s\n", dmsg);
+                }
+            } else if ((show_march_panel || show_faction_map || show_debug_menu) && key == YPHZ_KEY_ESCAPE) {
+                show_march_panel = false;
+                show_faction_map = false;
+                show_debug_menu  = false;
             } else if (key == 'v' || key == 'V') {
                 if (g_montage_bank.count > 0) show_montage = !show_montage;
             } else if (key == 'a' || key == 'A') {
@@ -6544,6 +6684,18 @@ int main(int argc, char *argv[]) {
             }
             hud_guide_render(&g_guide, &cur_kao, &g_scenario, &g_turn,
                              cur_castle);
+        }
+
+
+        // V37: Render March Phase GUI, Faction Overview Map, or Hidden Debug Menu
+        if (show_march_panel && !g_movie.active) {
+            hud_march_render(&g_scenario, &g_march_corps, cur_castle);
+        }
+        if (show_faction_map && !g_movie.active) {
+            hud_faction_map_render(&g_scenario, &g_turn);
+        }
+        if (show_debug_menu && !g_movie.active) {
+            hud_debug_menu_render(&g_scenario, &g_turn, &g_settings, cur_castle, debug_sel);
         }
 
         hal_video_present();

@@ -346,5 +346,20 @@ bool turn_officer_recruit_free(Scenario *sc, int faction_id, int castle_id,
                                int lord_id, int target_officer_id, uint32_t *rng);
 int  turn_officer_eval_promotion(ScenarioOfficer *o);
 
+
+// V37B: Environment Settings & Difficulty Scaling (難易度 / 表示時間 / アニメ / 効果音 / 静観する)
+typedef struct {
+    int  difficulty;    // 0 = 初級 (Easy: player 115%, AI 85%), 1 = 上級 (Hard: player 90%, AI 120%)
+    int  msg_speed;     // 0 = 速い (Fast), 1 = 標準 (Normal), 2 = 遅い (Slow)
+    bool anim_enabled;  // アニメ (見る/見ない)
+    bool se_enabled;    // 効果音 (ON/OFF)
+    bool spectate_mode; // 静観する (full AI spectator mode)
+} GameSettings;
+
+void        turn_settings_default(GameSettings *s);
+int         turn_difficulty_income_scale(const GameSettings *s, bool is_player);
+const char *turn_difficulty_name(int difficulty);
+const char *turn_msg_speed_name(int msg_speed);
+
 #endif // YPHZ_TURN_H
 

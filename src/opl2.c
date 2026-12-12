@@ -363,3 +363,132 @@ void opl2_render_i16(Opl2Chip *chip, int16_t *out_mono, size_t frames) {
         out_mono[f] = (int16_t)s;
     }
 }
+
+// ---------------------------------------------------------------------------
+// V37B: YM3812 OPL2 Sound Effect Synthesizer (CLICK / HORN / SWORD / ARROW / FANFARE)
+// ---------------------------------------------------------------------------
+
+const char *opl2_se_name(Opl2SeId se) {
+    switch (se) {
+        case OPL2_SE_CLICK:   return "CLICK";
+        case OPL2_SE_HORN:    return "HORN";
+        case OPL2_SE_SWORD:   return "SWORD";
+        case OPL2_SE_ARROW:   return "ARROW";
+        case OPL2_SE_FANFARE: return "FANFARE";
+        default:              return "UNKNOWN";
+    }
+}
+
+static void opl2_se_trigger_ch0(Opl2Chip *chip, uint8_t m20, uint8_t c23,
+                                uint8_t m40, uint8_t c43,
+                                uint8_t m60, uint8_t c63,
+                                uint8_t m80, uint8_t c83,
+                                uint8_t c0, uint16_t fnum, uint8_t block) {
+    opl2_write(chip, 0x20, m20);
+    opl2_write(chip, 0x23, c23);
+    opl2_write(chip, 0x40, m40);
+    opl2_write(chip, 0x43, c43);
+    opl2_write(chip, 0x60, m60);
+    opl2_write(chip, 0x63, c63);
+    opl2_write(chip, 0x80, m80);
+    opl2_write(chip, 0x83, c83);
+    opl2_write(chip, 0xC0, c0);
+    opl2_write(chip, 0xA0, (uint8_t)(fnum & 0xFFu));
+    opl2_write(chip, 0xB0, (uint8_t)(0x20u | ((block & 7u) << 2) | ((fnum >> 8) & 3u)));
+}
+
+size_t opl2_render_se_pcm(Opl2SeId se, uint32_t sample_rate,
+                          int16_t *out_mono, size_t max_frames) {
+    if (!out_mono || max_frames == 0) return 0;
+    uint32_t sr = (sample_rate > 0) ? sample_rate : 44100u;
+
+    // Target duration in ms per SE
+    uint32_t dur_ms = 100;
+    switch (se) {
+        case OPL2_SE_CLICK:   dur_ms = 100; break;
+        case OPL2_SE_HORN:    dur_ms = 200; break;
+        case OPL2_SE_SWORD:   dur_ms = 150; break;
+        case OPL2_SE_ARROW:   dur_ms = 125; break;
+        case OPL2_SE_FANFARE: dur_ms = 300; break;
+        default:              return 0;
+    }
+
+    size_t total = (size_t)(((uint64_t)sr * dur_ms) / 1000u);
+    if (total > max_frames) total = max_frames;
+    if (total == 0) return 0;
+
+    Opl2Chip chip;
+    opl2_init(&chip, sr);
+    opl2_write(&chip, 0x01, 0x20); // enable waveform select
+
+    switch (se) {
+        case OPL2_SE_CLICK: {
+            // Crisp high-pitched PC-98 UI blip
+            opl2_se_trigger_ch0(&chip, 0x02, 0x01, 0x10, 0x04,
+                                0xF8, 0xFA, 0x48, 0x58, 0x04, 0x244, 5);
+            size_t half = total / 2;
+            opl2_render_i16(&chip, out_mono, half);
+            opl2_write(&chip, 0xB0, 0x16); // key off
+            opl2_render_i16(&chip, out_mono + half, total - half);
+            break;
+        }
+        case OPL2_SE_HORN: {
+            // Deep brassy battle conch horn (法螺貝) with slow swell & pitch bend
+            opl2_se_trigger_ch0(&chip, 0x21, 0x21, 0x0C, 0x02,
+                                0xB4, 0xA4, 0x24, 0x25, 0x0A, 0x16B, 3);
+            size_t p1 = total / 3;
+            size_t p2 = (total * 2) / 3;
+            opl2_render_i16(&chip, out_mono, p1);
+            opl2_write(&chip, 0xA0, 0x88); // pitch rise
+            opl2_render_i16(&chip, out_mono + p1, p2 - p1);
+            opl2_write(&chip, 0xB0, 0x0D); // key off
+            opl2_render_i16(&chip, out_mono + p2, total - p2);
+            break;
+        }
+        case OPL2_SE_SWORD: {
+            // Harsh inharmonic FM metallic clang (high feedback + mult ratio 7:3)
+            opl2_se_trigger_ch0(&chip, 0x07, 0x03, 0x04, 0x02,
+                                0xF7, 0xF6, 0x26, 0x36, 0x0E, 0x2B0, 5);
+            size_t p1 = total / 2;
+            opl2_render_i16(&chip, out_mono, p1);
+            opl2_write(&chip, 0xB0, 0x16);
+            opl2_render_i16(&chip, out_mono + p1, total - p1);
+            break;
+        }
+        case OPL2_SE_ARROW: {
+            // Bowstring twang with downward pitch sweep
+            opl2_se_trigger_ch0(&chip, 0x03, 0x01, 0x12, 0x04,
+                                0xF9, 0xF8, 0x37, 0x47, 0x06, 0x2E0, 4);
+            size_t step = total / 4;
+            if (step == 0) step = 1;
+            size_t pos = 0;
+            uint16_t f = 0x2E0;
+            for (int k = 0; k < 4 && pos < total; k++) {
+                size_t chunk = (k == 3) ? (total - pos) : step;
+                opl2_write(&chip, 0xA0, (uint8_t)(f & 0xFFu));
+                opl2_render_i16(&chip, out_mono + pos, chunk);
+                pos += chunk;
+                f = (f > 0x60) ? (uint16_t)(f - 0x55) : 0x120;
+            }
+            break;
+        }
+        case OPL2_SE_FANFARE: {
+            // 3-note ascending C5 -> E5 -> G5 brass victory fanfare
+            static const uint16_t k_notes[3] = { 0x16B, 0x1CA, 0x204 };
+            size_t seg = total / 3;
+            size_t pos = 0;
+            for (int n = 0; n < 3 && pos < total; n++) {
+                size_t chunk = (n == 2) ? (total - pos) : seg;
+                opl2_write(&chip, 0xB0, 0x00); // key off previous
+                opl2_se_trigger_ch0(&chip, 0x21, 0x21, 0x0E, 0x02,
+                                    0xE5, 0xE4, 0x25, 0x26, 0x08, k_notes[n], 5);
+                opl2_render_i16(&chip, out_mono + pos, chunk);
+                pos += chunk;
+            }
+            break;
+        }
+        default:
+            return 0;
+    }
+    return total;
+}
