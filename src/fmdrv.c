@@ -421,20 +421,29 @@ void fmdrv_render_samples(FmdrvPlayer *pl, int16_t *out_mono, size_t frames) {
 
     if (!pl->playing || pl->muted) {
         memset(out_mono, 0, frames * sizeof(int16_t));
-        return;
+    } else {
+        size_t pos = 0;
+        while (pos < frames) {
+            if (pl->tick_accum == 0) {
+                fmdrv_tick(pl);
+                pl->tick_accum = pl->samples_per_tick;
+            }
+            size_t chunk = frames - pos;
+            if (chunk > pl->tick_accum) chunk = pl->tick_accum;
+            opl2_render_i16(&pl->opl, out_mono + pos, chunk);
+            pl->tick_accum -= (uint32_t)chunk;
+            pos += chunk;
+        }
     }
 
-    size_t pos = 0;
-    while (pos < frames) {
-        if (pl->tick_accum == 0) {
-            fmdrv_tick(pl);
-            pl->tick_accum = pl->samples_per_tick;
+    // V38B: Mix active one-shot OPL2 sound effect over BGM
+    if (pl->se_pos < pl->se_len) {
+        for (size_t i = 0; i < frames && pl->se_pos < pl->se_len; i++) {
+            int32_t mixed = (int32_t)out_mono[i] + (int32_t)pl->se_pcm[pl->se_pos++];
+            if (mixed > 32767) mixed = 32767;
+            if (mixed < -32768) mixed = -32768;
+            out_mono[i] = (int16_t)mixed;
         }
-        size_t chunk = frames - pos;
-        if (chunk > pl->tick_accum) chunk = pl->tick_accum;
-        opl2_render_i16(&pl->opl, out_mono + pos, chunk);
-        pl->tick_accum -= (uint32_t)chunk;
-        pos += chunk;
     }
 }
 
@@ -660,4 +669,18 @@ bool fmdrv_player_sync_scene(FmdrvPlayer *pl, const FmdrvBank *bank, FmdrvScene 
     if (target < 0 || target >= bank->num_tracks) target = 0;
     if (pl->playing && pl->current_track == target) return false;
     return fmdrv_play_track(pl, bank, target, true);
+}
+
+bool fmdrv_play_se(FmdrvPlayer *pl, Opl2SeId se, bool enabled) {
+    if (!pl || !enabled) return false;
+    int16_t tmp[FMDRV_SE_MAX_FRAMES];
+    size_t n = opl2_render_se_pcm(se, pl->sample_rate, tmp, FMDRV_SE_MAX_FRAMES);
+    if (n == 0) return false;
+
+    if (pl->audio_open) SDL_LockAudioDevice((SDL_AudioDeviceID)pl->audio_dev_id);
+    memcpy(pl->se_pcm, tmp, n * sizeof(int16_t));
+    pl->se_len = n;
+    pl->se_pos = 0;
+    if (pl->audio_open) SDL_UnlockAudioDevice((SDL_AudioDeviceID)pl->audio_dev_id);
+    return true;
 }

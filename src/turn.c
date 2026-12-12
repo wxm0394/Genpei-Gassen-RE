@@ -2289,3 +2289,227 @@ const char *turn_msg_speed_name(int msg_speed) {
         default: return "Normal";
     }
 }
+
+// ---------------------------------------------------------------------------
+// V38A/B/C: Difficulty-Scaled Turn End, Interactive March Dispatch & Settings INI
+// ---------------------------------------------------------------------------
+
+bool turn_end_with_settings(TurnState *ts, Scenario *sc, const GameSettings *cfg,
+                            MarchCorps *corps, int *out_march_eaten, TurnResult *res) {
+    if (out_march_eaten) *out_march_eaten = 0;
+    if (!ts || !sc || !res) return false;
+
+    ts->month++;
+    if (ts->month > 12) {
+        ts->month = 1;
+        ts->year++;
+    }
+    sc->year = ts->year;
+    sc->month = ts->month;
+
+    int player_gold = 0;
+    int player_rice = 0;
+    bool harvest = (ts->month % 3 == 0);
+
+    for (int i = 0; i < sc->num_castles; i++) {
+        ScenarioCastle *cs = &sc->castles[i];
+        bool is_player = (cs->faction_id == ts->player_faction);
+        int scale = cfg ? turn_difficulty_income_scale(cfg, is_player) : 100;
+
+        int gold_gain = cs->rice / 50;
+        if (gold_gain < 20) gold_gain = 20;
+        gold_gain = (gold_gain * scale) / 100;
+        if (gold_gain < 10) gold_gain = 10;
+        cs->gold += gold_gain;
+        castle_set_gold_bounded(cs, cs->gold);
+
+        int rice_gain = 0;
+        if (harvest) {
+            rice_gain = cs->rice / 60;
+            if (rice_gain < 10) rice_gain = 10;
+            rice_gain = (rice_gain * scale) / 100;
+            if (rice_gain < 5) rice_gain = 5;
+            cs->rice += rice_gain;
+        }
+
+        if (is_player) {
+            player_gold += gold_gain;
+            player_rice += rice_gain;
+        }
+    }
+
+    if (corps && corps->active) {
+        int deserted = 0;
+        int eaten = turn_march_monthly_upkeep(corps, &deserted);
+        if (out_march_eaten) *out_march_eaten = eaten;
+    }
+
+    turn_reset_actions(ts);
+
+    res->cmd = TURN_CMD_END;
+    res->ok = true;
+    res->officer_id = -1;
+    res->castle_id = -1;
+    res->d_gold = player_gold;
+    res->d_rice = player_rice;
+    snprintf(res->text, sizeof(res->text),
+             SJIS_END_TITLE "  %d" SJIS_YEAR "%d" SJIS_MONTH "\n"
+             SJIS_INCOME "  " SJIS_GOLD " +%d   " SJIS_PROVISION " +%d\n"
+             SJIS_ALL_ACTED " RESET",
+             ts->year, ts->month, player_gold, player_rice);
+    return true;
+}
+
+bool turn_march_exec_action(int btn_idx, Scenario *sc, const TurnState *ts,
+                            MarchCorps *corps, int castle_id, uint32_t *rng,
+                            char *out_msg, size_t out_sz) {
+    if (!sc || !corps) return false;
+    int player_fac = ts ? ts->player_faction : 0;
+
+    switch (btn_idx) {
+        case 0: { // 出陣 (Deploy)
+            if (corps->active) return false;
+            if (castle_id < 0 || castle_id >= sc->num_castles) return false;
+            ScenarioCastle *c = &sc->castles[castle_id];
+            if (c->faction_id != player_fac || c->troops <= 0) return false;
+            int offs[8];
+            int cnt = 0;
+            for (int i = 0; i < sc->num_officers && cnt < 4; i++) {
+                if (sc->officers[i].is_active &&
+                    sc->officers[i].faction_id == player_fac &&
+                    sc->officers[i].castle_id == castle_id) {
+                    offs[cnt++] = i;
+                }
+            }
+            if (cnt == 0) {
+                for (int i = 0; i < sc->num_officers && cnt < 1; i++) {
+                    if (sc->officers[i].is_active && sc->officers[i].faction_id == player_fac) {
+                        offs[cnt++] = i;
+                    }
+                }
+            }
+            if (cnt == 0) return false;
+            int g = (c->gold >= 400) ? 400 : c->gold / 2;
+            int f = (c->rice >= 800) ? 800 : c->rice / 2;
+            int t = (c->troops >= 1000) ? 1000 : (c->troops + 1) / 2;
+            bool ok = turn_march_deploy(sc, castle_id, offs, cnt, g, f, t, corps);
+            if (ok && out_msg && out_sz > 0) {
+                snprintf(out_msg, out_sz, "DEPLOY C#%d T=%d F=%d", castle_id, corps->troops, corps->food);
+            }
+            return ok;
+        }
+        case 1: { // 物見 (Scout)
+            if (!corps->active) return false;
+            int tgt = -1;
+            if (castle_id >= 0 && castle_id < sc->num_castles) {
+                const ScenarioCastle *c = &sc->castles[castle_id];
+                for (int k = 0; k < c->num_conns; k++) {
+                    int nb = c->conns[k];
+                    if (nb >= 0 && nb < sc->num_castles && sc->castles[nb].faction_id != corps->faction_id) {
+                        tgt = nb;
+                        break;
+                    }
+                }
+            }
+            if (tgt < 0) {
+                for (int i = 0; i < sc->num_castles; i++) {
+                    if (sc->castles[i].faction_id != corps->faction_id) { tgt = i; break; }
+                }
+            }
+            if (tgt < 0) tgt = 0;
+            MarchScoutReport rep;
+            bool ok = turn_march_scout(sc, corps, tgt, &rep);
+            if (ok && out_msg && out_sz > 0) {
+                snprintf(out_msg, out_sz, "SCOUT C#%d T=%d EX=%d", tgt, rep.enemy_troops, rep.exact ? 1 : 0);
+            }
+            return ok;
+        }
+        case 2: { // 管弦 (Kangen)
+            if (!corps->active) return false;
+            int hits = 0;
+            int mg = turn_march_kangen(sc, corps, rng, &hits);
+            if (out_msg && out_sz > 0) {
+                snprintf(out_msg, out_sz, "KANGEN M+%d LOY=%d", mg, hits);
+            }
+            return mg > 0;
+        }
+        case 3: { // 兵施 (Heishi / Forage food)
+            if (!corps->active) return false;
+            int mg = 0;
+            int gain = turn_march_heishi(sc, corps, false, rng, &mg);
+            if (out_msg && out_sz > 0) {
+                snprintf(out_msg, out_sz, "HEISHI F+%d M+%d", gain, mg);
+            }
+            return gain > 0;
+        }
+        case 4: { // 調達 (Procure from home/selected friendly castle)
+            if (!corps->active) return false;
+            int fc = (castle_id >= 0 && castle_id < sc->num_castles &&
+                      sc->castles[castle_id].faction_id == corps->faction_id)
+                   ? castle_id : corps->home_castle;
+            bool ok = turn_march_procure(sc, corps, fc, 100, 200, 100);
+            if (ok && out_msg && out_sz > 0) {
+                snprintf(out_msg, out_sz, "PROCURE C#%d T=%d", fc, corps->troops);
+            }
+            return ok;
+        }
+        case 5: { // 休養 (Rest)
+            if (!corps->active) return false;
+            int mg = 0;
+            int healed = turn_march_rest(sc, corps, rng, &mg);
+            if (out_msg && out_sz > 0) {
+                snprintf(out_msg, out_sz, "REST HEAL=%d M+%d", healed, mg);
+            }
+            return true;
+        }
+        case 6: { // 帰還 (Return)
+            if (!corps->active) return false;
+            int fc = (castle_id >= 0 && castle_id < sc->num_castles &&
+                      sc->castles[castle_id].faction_id == corps->faction_id)
+                   ? castle_id : corps->home_castle;
+            bool ok = turn_march_return(sc, corps, fc);
+            if (ok && out_msg && out_sz > 0) {
+                snprintf(out_msg, out_sz, "RETURN C#%d", fc);
+            }
+            return ok;
+        }
+        default:
+            return false;
+    }
+}
+
+bool turn_settings_save(const GameSettings *s, const char *path) {
+    if (!s || !path) return false;
+    FILE *fp = fopen(path, "w");
+    if (!fp) return false;
+    fprintf(fp, "difficulty=%d\n", s->difficulty);
+    fprintf(fp, "msg_speed=%d\n", s->msg_speed);
+    fprintf(fp, "anim_enabled=%d\n", s->anim_enabled ? 1 : 0);
+    fprintf(fp, "se_enabled=%d\n", s->se_enabled ? 1 : 0);
+    fprintf(fp, "spectate_mode=%d\n", s->spectate_mode ? 1 : 0);
+    fclose(fp);
+    return true;
+}
+
+bool turn_settings_load(GameSettings *s, const char *path) {
+    if (!s || !path) return false;
+    FILE *fp = fopen(path, "r");
+    if (!fp) return false;
+    char line[128];
+    while (fgets(line, sizeof(line), fp)) {
+        int val = 0;
+        if (sscanf(line, "difficulty=%d", &val) == 1) {
+            s->difficulty = (val == 1) ? 1 : 0;
+        } else if (sscanf(line, "msg_speed=%d", &val) == 1) {
+            s->msg_speed = (val < 0) ? 0 : (val > 2 ? 2 : val);
+        } else if (sscanf(line, "anim_enabled=%d", &val) == 1) {
+            s->anim_enabled = (val != 0);
+        } else if (sscanf(line, "se_enabled=%d", &val) == 1) {
+            s->se_enabled = (val != 0);
+        } else if (sscanf(line, "spectate_mode=%d", &val) == 1) {
+            s->spectate_mode = (val != 0);
+        }
+    }
+    fclose(fp);
+    return true;
+}

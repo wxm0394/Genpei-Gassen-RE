@@ -384,6 +384,14 @@ check "V37B OPL2 hardware SE synth (5)"    "\[V37\] opl2_se count=5 frames=[0-9]
 check "V37C 5 Ending variants & chronicle" "\[V37\] endings v0=Kamakura v1=Heike v2=Asahi v3=Oshu grade=S chron=2" --v37-selftest
 check "V37C Debug menu & ABI + summary"    "\[V37-SELFTEST\] ALL PASS" --v37-selftest
 
+
+echo "== sub-task 37 (V38): End-to-End March/Settings/SE/Chronicle Integration =="
+check "V38A March 7-btn action dispatch"   "\[V38\] march_exec deploy=1 scout=1 kangen=1 heishi=1 proc=1 rest=1 ret=1" --v38-selftest
+check "V38B Difficulty income & upkeep"    "\[V38\] turn_diff easy_g=[1-9][0-9]* hard_g=[1-9][0-9]* march_eaten=100" --v38-selftest
+check "V38B Live Fmdrv OPL2 SE mixer"      "\[V38\] fmdrv_se played=1 mix_peak=[1-9][0-9]* muted_se=0" --v38-selftest
+check "V38C Settings toggle & INI round"   "\[V38\] settings_ini save=1 load=1 diff=Hard speed=Slow anim=0 se=0 spec=1 toggle_ok=1" --v38-selftest
+check "V38 selftest summary"               "\[V38-SELFTEST\] ALL PASS" --v38-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

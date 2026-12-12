@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stddef.h>
 
 #include "scenario.h"
 #include "treasure.h"
@@ -360,6 +361,16 @@ void        turn_settings_default(GameSettings *s);
 int         turn_difficulty_income_scale(const GameSettings *s, bool is_player);
 const char *turn_difficulty_name(int difficulty);
 const char *turn_msg_speed_name(int msg_speed);
+
+
+// V38A/B/C: Difficulty-scaled month end + March upkeep, interactive March action dispatcher, INI persistence
+bool turn_end_with_settings(TurnState *ts, Scenario *sc, const GameSettings *cfg,
+                            MarchCorps *corps, int *out_march_eaten, TurnResult *res);
+bool turn_march_exec_action(int btn_idx, Scenario *sc, const TurnState *ts,
+                            MarchCorps *corps, int castle_id, uint32_t *rng,
+                            char *out_msg, size_t out_sz);
+bool turn_settings_save(const GameSettings *s, const char *path);
+bool turn_settings_load(GameSettings *s, const char *path);
 
 #endif // YPHZ_TURN_H
 

@@ -56,6 +56,8 @@ static YphzKey translate_key(SDL_Keycode sym) {
         case SDLK_F12:          return YPHZ_KEY_F12;
         case SDLK_r:            return YPHZ_KEY_R;
         case SDLK_w:            return YPHZ_KEY_W;
+        case SDLK_s:            return YPHZ_KEY_S;
+        case SDLK_h:            return YPHZ_KEY_H;
         case SDLK_LEFTBRACKET:  return YPHZ_KEY_LEFTBRACKET;
         case SDLK_RIGHTBRACKET: return YPHZ_KEY_RIGHTBRACKET;
         case SDLK_1:            return YPHZ_KEY_1;

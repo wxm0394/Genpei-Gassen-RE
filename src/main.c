@@ -738,7 +738,7 @@ static void ending_enter(void) {
     }
 }
 
-static void render_ending(void) {
+static void render_ending(const Scenario *sc, const TurnState *ts) {
     hal_video_clear(1);
     hal_video_fill_rect(0, 0, PC98_WIDTH, 20, 1);
     hal_video_draw_rect(0, 0, PC98_WIDTH, 20, 6);
@@ -755,12 +755,19 @@ static void render_ending(void) {
         hal_video_blit_indexed(x, y, w, h, s_ending_img.pixels, w);
     }
 
-    hal_video_draw_rect(160, 300, 320, 1, 6);
-    hal_video_draw_text_sjis(200, 316,
-        "\x8c\xb9\x95\xbd\x8d\x87\x90\xed\x20\x81\x45\x20\x93\x56\x89\xba\x93\x9d\x88\xea",
-        7); // 源平合戦 ・ 天下統一
-    hal_video_draw_text_sjis(280, 350, "THE END", 6);
-    hal_video_draw_text_sjis(250, 372, "CLICK / ANY KEY", 6);
+    EndingEvaluation ev;
+    event_eval_ending_variant(sc, ts ? ts->player_faction : 0,
+                              1180, 9, ts ? ts->year : 1185, ts ? ts->month : 3, &ev);
+    char end_title[96];
+    snprintf(end_title, sizeof(end_title), "%s  [%s]",
+             event_ending_sjis(ev.variant), event_ending_name(ev.variant));
+    char end_score[96];
+    snprintf(end_score, sizeof(end_score), "SCORE:%d  GRADE:%c  MONTHS:%d  CASTLES:%d",
+             ev.score, ev.grade, ev.months_elapsed, ev.castles_held);
+    hal_video_draw_rect(140, 296, 360, 1, 6);
+    hal_video_draw_text_sjis(190, 306, end_title, 6);
+    hal_video_draw_text_sjis(150, 332, end_score, 7);
+    hal_video_draw_text_sjis(250, 368, "THE END - CLICK / ANY KEY", 6);
 }
 
 // ---------------------------------------------------------------------------
@@ -3233,6 +3240,96 @@ static void v30_selftest_run(void) {
 // V33: Exact Main.exe 38CD P-Code formula verification selftest
 // ---------------------------------------------------------------------------
 
+
+static void v38_selftest_run(void) {
+    Scenario sc;
+    memset(&sc, 0, sizeof(sc));
+    if (!scenario_load("games/yphz/Sndata.gp", 0, &sc)) {
+        printf("[V38-SELFTEST] FAIL (scenario_load)\n");
+        return;
+    }
+
+    // 1. V38A: End-to-end interactive March action dispatcher (all 7 buttons)
+    TurnState ts;
+    turn_init(&ts, &sc, 0);
+    sc.castles[30].gold = 2000; sc.castles[30].rice = 3000; sc.castles[30].troops = 1500;
+    sc.officers[0].stamina = 70;
+    MarchCorps mc;
+    memset(&mc, 0, sizeof(mc));
+    uint32_t rng = 0x11800901u;
+    char msg[64];
+    bool b0 = turn_march_exec_action(0, &sc, &ts, &mc, 30, &rng, msg, sizeof(msg));
+    bool b1 = turn_march_exec_action(1, &sc, &ts, &mc, 30, &rng, msg, sizeof(msg));
+    bool b2 = turn_march_exec_action(2, &sc, &ts, &mc, 30, &rng, msg, sizeof(msg));
+    bool b3 = turn_march_exec_action(3, &sc, &ts, &mc, 30, &rng, msg, sizeof(msg));
+    bool b4 = turn_march_exec_action(4, &sc, &ts, &mc, 30, &rng, msg, sizeof(msg));
+    bool b5 = turn_march_exec_action(5, &sc, &ts, &mc, 30, &rng, msg, sizeof(msg));
+    bool b6 = turn_march_exec_action(6, &sc, &ts, &mc, 30, &rng, msg, sizeof(msg));
+    printf("[V38] march_exec deploy=%d scout=%d kangen=%d heishi=%d proc=%d rest=%d ret=%d\n",
+           b0?1:0, b1?1:0, b2?1:0, b3?1:0, b4?1:0, b5?1:0, b6?1:0);
+
+    // 2. V38B: Difficulty-scaled turn_end_with_settings + automatic March monthly upkeep
+    Scenario sc_e = sc, sc_h = sc;
+    TurnState ts_e, ts_h;
+    turn_init(&ts_e, &sc_e, 0);
+    turn_init(&ts_h, &sc_h, 0);
+    GameSettings cfg_e, cfg_h;
+    turn_settings_default(&cfg_e);
+    turn_settings_default(&cfg_h);
+    cfg_h.difficulty = 1; // Hard
+    int offs[2] = {0, 1};
+    sc_e.castles[30].gold = 2000; sc_e.castles[30].rice = 3000; sc_e.castles[30].troops = 1500;
+    turn_march_deploy(&sc_e, 30, offs, 2, 400, 800, 1000, &mc);
+    TurnResult re, rh;
+    int eaten = 0;
+    turn_end_with_settings(&ts_e, &sc_e, &cfg_e, &mc, &eaten, &re);
+    turn_end_with_settings(&ts_h, &sc_h, &cfg_h, NULL, NULL, &rh);
+    printf("[V38] turn_diff easy_g=%d hard_g=%d march_eaten=%d\n",
+           re.d_gold, rh.d_gold, eaten);
+
+    // 3. V38B: Live FmdrvPlayer OPL2 SE mixer (playing & muted)
+    FmdrvPlayer pl;
+    fmdrv_player_init(&pl, FMDRV_SAMPLE_RATE, false);
+    bool se_ok = fmdrv_play_se(&pl, OPL2_SE_HORN, true);
+    int16_t mixbuf[2048];
+    fmdrv_render_samples(&pl, mixbuf, 2048);
+    int peak = 0;
+    for (int i = 0; i < 2048; i++) {
+        int av = (mixbuf[i] < 0) ? -mixbuf[i] : mixbuf[i];
+        if (av > peak) peak = av;
+    }
+    bool muted_se = fmdrv_play_se(&pl, OPL2_SE_CLICK, false);
+    fmdrv_player_shutdown(&pl);
+    printf("[V38] fmdrv_se played=%d mix_peak=%d muted_se=%d\n",
+           se_ok?1:0, peak, muted_se?1:0);
+
+    // 4. V38C: Settings GUI toggles + INI save/load round-trip
+    GameSettings s_out, s_in;
+    turn_settings_default(&s_out);
+    bool t0 = hud_settings_toggle(&s_out, 0); // Easy -> Hard
+    bool t1 = hud_settings_toggle(&s_out, 1); // Normal -> Slow
+    bool t2 = hud_settings_toggle(&s_out, 2); // anim -> false
+    bool t3 = hud_settings_toggle(&s_out, 3); // se -> false
+    bool t4 = hud_settings_toggle(&s_out, 4); // spectate -> true
+    const char *ini_path = "/tmp/yphz_v38_settings.ini";
+    bool sv = turn_settings_save(&s_out, ini_path);
+    turn_settings_default(&s_in);
+    bool ld = turn_settings_load(&s_in, ini_path);
+    printf("[V38] settings_ini save=%d load=%d diff=%s speed=%s anim=%d se=%d spec=%d toggle_ok=%d\n",
+           sv?1:0, ld?1:0, turn_difficulty_name(s_in.difficulty),
+           turn_msg_speed_name(s_in.msg_speed),
+           s_in.anim_enabled?1:0, s_in.se_enabled?1:0, s_in.spectate_mode?1:0,
+           (t0 && t1 && t2 && t3 && t4) ? 1 : 0);
+
+    bool ok = (b0 && b1 && b2 && b3 && b4 && b5 && b6 &&
+               re.d_gold > rh.d_gold && eaten == 100 &&
+               se_ok && peak > 100 && !muted_se &&
+               sv && ld && s_in.difficulty == 1 && s_in.msg_speed == 2 &&
+               !s_in.anim_enabled && !s_in.se_enabled && s_in.spectate_mode &&
+               sizeof(Scenario) == 71274u);
+    printf("[V38-SELFTEST] %s\n", ok ? "ALL PASS" : "FAIL");
+}
+
 static void v37_selftest_run(void) {
     Scenario sc;
     memset(&sc, 0, sizeof(sc));
@@ -3704,6 +3801,7 @@ int main(int argc, char *argv[]) {
     bool        v35_selftest = false;          // --v35-selftest
     bool        v36_selftest = false;          // --v36-selftest
     bool        v37_selftest = false;          // --v37-selftest
+    bool        v38_selftest = false;          // --v38-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -4013,6 +4111,8 @@ int main(int argc, char *argv[]) {
             v36_selftest = true;
         } else if (strcmp(argv[i], "--v37-selftest") == 0) {
             v37_selftest = true;
+        } else if (strcmp(argv[i], "--v38-selftest") == 0) {
+            v38_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -4114,6 +4214,10 @@ int main(int argc, char *argv[]) {
     }
     if (v37_selftest) {
         v37_selftest_run();
+        return 0;
+    }
+    if (v38_selftest) {
+        v38_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {
@@ -4359,6 +4463,13 @@ int main(int argc, char *argv[]) {
     bool show_debug_menu  = false;
     int  debug_sel        = 0;
     uint32_t v37_rng      = 0x11800901u;
+    // V38: Settings & Chronicle modal state + INI auto-load
+    turn_settings_load(&g_settings, "yphz_settings.ini");
+    event_chronicle_add(&g_chronicle, 1180, 9, 0, "Campaign Begun");
+    bool show_settings_panel = false;
+    int  settings_sel        = 0;
+    bool show_chronicle      = false;
+    int  chronicle_scroll    = 0;
     {
         char k_path[512], m_path[512], mo_path[512];
         snprintf(k_path, sizeof(k_path), "%s/Kisetsu.gp", s_asset_dir);
@@ -5589,6 +5700,41 @@ int main(int argc, char *argv[]) {
                 show_debug_menu  = !show_debug_menu;
                 show_march_panel = false;
                 show_faction_map = false;
+                show_settings_panel = false;
+                show_chronicle      = false;
+            } else if (key == YPHZ_KEY_S) {
+                show_settings_panel = !show_settings_panel;
+                show_march_panel = false;
+                show_faction_map = false;
+                show_debug_menu  = false;
+                show_chronicle   = false;
+            } else if (key == YPHZ_KEY_H) {
+                show_chronicle   = !show_chronicle;
+                show_march_panel = false;
+                show_faction_map = false;
+                show_debug_menu  = false;
+                show_settings_panel = false;
+            } else if (show_settings_panel && key == YPHZ_KEY_UP) {
+                settings_sel = (settings_sel + HUD_SETTINGS_ITEM_COUNT - 1) % HUD_SETTINGS_ITEM_COUNT;
+            } else if (show_settings_panel && key == YPHZ_KEY_DOWN) {
+                settings_sel = (settings_sel + 1) % HUD_SETTINGS_ITEM_COUNT;
+            } else if (show_settings_panel && key == YPHZ_KEY_ENTER) {
+                if (hud_settings_toggle(&g_settings, settings_sel)) {
+                    turn_settings_save(&g_settings, "yphz_settings.ini");
+                    fmdrv_play_se(&g_fmdrv, OPL2_SE_CLICK, g_settings.se_enabled);
+                }
+            } else if (show_chronicle && key == YPHZ_KEY_UP && chronicle_scroll > 0) {
+                chronicle_scroll--;
+            } else if (show_chronicle && key == YPHZ_KEY_DOWN && chronicle_scroll + 1 < g_chronicle.count) {
+                chronicle_scroll++;
+            } else if (show_march_panel && key >= YPHZ_KEY_1 && key <= YPHZ_KEY_7) {
+                int mbtn = (int)(key - YPHZ_KEY_1);
+                char mmsg[64];
+                if (turn_march_exec_action(mbtn, &g_scenario, &g_turn, &g_march_corps,
+                                           cur_castle, &v37_rng, mmsg, sizeof(mmsg))) {
+                    printf("[MARCH] %s\n", mmsg);
+                    fmdrv_play_se(&g_fmdrv, (mbtn == 0) ? OPL2_SE_HORN : OPL2_SE_CLICK, g_settings.se_enabled);
+                }
             } else if (show_debug_menu && key == YPHZ_KEY_UP) {
                 debug_sel = (debug_sel + HUD_DEBUG_ITEM_COUNT - 1) % HUD_DEBUG_ITEM_COUNT;
             } else if (show_debug_menu && key == YPHZ_KEY_DOWN) {
@@ -5599,10 +5745,13 @@ int main(int argc, char *argv[]) {
                                    cur_castle, &v37_rng, dmsg, sizeof(dmsg))) {
                     printf("[DEBUG] %s\n", dmsg);
                 }
-            } else if ((show_march_panel || show_faction_map || show_debug_menu) && key == YPHZ_KEY_ESCAPE) {
-                show_march_panel = false;
-                show_faction_map = false;
-                show_debug_menu  = false;
+            } else if ((show_march_panel || show_faction_map || show_debug_menu ||
+                        show_settings_panel || show_chronicle) && key == YPHZ_KEY_ESCAPE) {
+                show_march_panel    = false;
+                show_faction_map    = false;
+                show_debug_menu     = false;
+                show_settings_panel = false;
+                show_chronicle      = false;
             } else if (key == 'v' || key == 'V') {
                 if (g_montage_bank.count > 0) show_montage = !show_montage;
             } else if (key == 'a' || key == 'A') {
@@ -5623,6 +5772,39 @@ int main(int argc, char *argv[]) {
                 }
             }
 
+            // V38A: Mouse click dispatch for March, Debug & Settings modals
+            if (in.lbutton_pressed && in.mouse_inside && show_march_panel) {
+                int mbtn = hud_march_hit_btn(in.mouse_x, in.mouse_y);
+                if (mbtn >= 0) {
+                    char mmsg[64];
+                    if (turn_march_exec_action(mbtn, &g_scenario, &g_turn, &g_march_corps,
+                                               cur_castle, &v37_rng, mmsg, sizeof(mmsg))) {
+                        printf("[MARCH] %s\n", mmsg);
+                        fmdrv_play_se(&g_fmdrv, (mbtn == 0) ? OPL2_SE_HORN : OPL2_SE_CLICK, g_settings.se_enabled);
+                    }
+                }
+            } else if (in.lbutton_pressed && in.mouse_inside && show_debug_menu) {
+                int dbtn = hud_debug_hit_item(in.mouse_x, in.mouse_y);
+                if (dbtn >= 0) {
+                    debug_sel = dbtn;
+                    char dmsg[64];
+                    if (hud_debug_exec(dbtn, &g_scenario, &g_turn, &g_settings,
+                                       cur_castle, &v37_rng, dmsg, sizeof(dmsg))) {
+                        printf("[DEBUG] %s\n", dmsg);
+                        event_chronicle_add(&g_chronicle, g_turn.year, g_turn.month, 1, dmsg);
+                        fmdrv_play_se(&g_fmdrv, OPL2_SE_CLICK, g_settings.se_enabled);
+                    }
+                }
+            } else if (in.lbutton_pressed && in.mouse_inside && show_settings_panel) {
+                int sbtn = hud_settings_hit_item(in.mouse_x, in.mouse_y);
+                if (sbtn >= 0) {
+                    settings_sel = sbtn;
+                    if (hud_settings_toggle(&g_settings, sbtn)) {
+                        turn_settings_save(&g_settings, "yphz_settings.ini");
+                        fmdrv_play_se(&g_fmdrv, OPL2_SE_CLICK, g_settings.se_enabled);
+                    }
+                }
+            } else
             if (in.lbutton_pressed && in.mouse_inside && !show_dialog &&
                 !show_treasure && !show_officer_list && list_mode == 0 &&
                 !g_council.visible && !show_montage &&
@@ -6223,7 +6405,7 @@ int main(int argc, char *argv[]) {
             draw_gallery_overlay(gallery_pack, gallery_block, gallery_npk.count,
                                  gallery_img.width, gallery_img.height);
         } else if (g_ending_mode) {
-            render_ending();
+            render_ending(&g_scenario, &g_turn);
         } else if (g_event_mode) {
             // 歴史絵巻 (Mainevt.gp CG + Message.gp narration).
             render_event();
@@ -6573,9 +6755,13 @@ int main(int argc, char *argv[]) {
                 rank_name = "\x98\x51\x90\x6c\x81\x45\x8d\xdd\x96\xec"; // 浪人・在野
             }
             char stat_line3[128];
+            (void)rank_name;
+            char sk_buf[32];
+            hud_format_officer_skills_ascii(off->skill_bits, sk_buf, sizeof(sk_buf));
             snprintf(stat_line3, sizeof(stat_line3),
-                     "\x95\xba\x8e\xbf\x81\x46%2d        \x90\x67\x95\xaa\x81\x46%s",
-                     off->lead, rank_name);
+                     "\x95\xba\x8e\xbf\x81\x46%2d  ST:%d  EL:%d  SK:%s  [%s]",
+                     off->lead, off->stamina, off->elegance, sk_buf,
+                     scenario_status_name(off->status));
             hal_video_draw_text_sjis(info_x + 16, info_y + 130, stat_line3, 7);
 
             // Divider line
@@ -6696,6 +6882,13 @@ int main(int argc, char *argv[]) {
         }
         if (show_debug_menu && !g_movie.active) {
             hud_debug_menu_render(&g_scenario, &g_turn, &g_settings, cur_castle, debug_sel);
+        }
+
+        if (show_settings_panel && !g_movie.active) {
+            hud_settings_render(&g_settings, settings_sel);
+        }
+        if (show_chronicle && !g_movie.active) {
+            hud_chronicle_render(&g_chronicle, chronicle_scroll);
         }
 
         hal_video_present();

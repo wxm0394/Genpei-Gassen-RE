@@ -1279,3 +1279,95 @@ bool hud_debug_exec(int action_idx, Scenario *sc, TurnState *ts,
             return false;
     }
 }
+
+// ---------------------------------------------------------------------------
+// V38A: Environment Settings Modal (S) & Campaign Chronicle Viewer (H)
+// ---------------------------------------------------------------------------
+
+#define SET_PX 160
+#define SET_PY 80
+#define SET_PW 320
+#define SET_PH 224
+#define SET_IY (SET_PY + 42)
+#define SET_IH 26
+
+int hud_settings_hit_item(int mx, int my) {
+    if (mx < SET_PX + 12 || mx >= SET_PX + SET_PW - 12) return -1;
+    for (int i = 0; i < HUD_SETTINGS_ITEM_COUNT; i++) {
+        int y = SET_IY + i * (SET_IH + 4);
+        if (my >= y && my < y + SET_IH) return i;
+    }
+    return -1;
+}
+
+bool hud_settings_toggle(GameSettings *cfg, int item_idx) {
+    if (!cfg) return false;
+    switch (item_idx) {
+        case 0: cfg->difficulty = (cfg->difficulty == 0) ? 1 : 0; return true;
+        case 1: cfg->msg_speed = (cfg->msg_speed + 1) % 3; return true;
+        case 2: cfg->anim_enabled = !cfg->anim_enabled; return true;
+        case 3: cfg->se_enabled = !cfg->se_enabled; return true;
+        case 4: cfg->spectate_mode = !cfg->spectate_mode; return true;
+        default: return false;
+    }
+}
+
+void hud_settings_render(const GameSettings *cfg, int selected_idx) {
+    GameSettings def;
+    if (!cfg) { turn_settings_default(&def); cfg = &def; }
+
+    hal_video_fill_rect(SET_PX, SET_PY, SET_PW, SET_PH, 1);
+    hal_video_draw_rect(SET_PX, SET_PY, SET_PW, SET_PH, 6);
+    hal_video_draw_rect(SET_PX + 2, SET_PY + 2, SET_PW - 4, SET_PH - 4, 7);
+
+    text(SET_PX + 14, SET_PY + 12, sj("環境設定 (SETTINGS)"), 6);
+
+    char rows[HUD_SETTINGS_ITEM_COUNT][64];
+    snprintf(rows[0], sizeof(rows[0]), "%s : %s", sj("難易度"),
+             cfg->difficulty ? sj("上級 (90%/120%)") : sj("初級 (115%/85%)"));
+    snprintf(rows[1], sizeof(rows[1]), "%s : %s", sj("表示時間"),
+             turn_msg_speed_name(cfg->msg_speed));
+    snprintf(rows[2], sizeof(rows[2]), "%s : %s", sj("アニメ"),
+             cfg->anim_enabled ? sj("見る (ON)") : sj("見ない (OFF)"));
+    snprintf(rows[3], sizeof(rows[3]), "%s : %s", sj("効果音"),
+             cfg->se_enabled ? "ON (OPL2)" : "OFF");
+    snprintf(rows[4], sizeof(rows[4]), "%s : %s", sj("静観する"),
+             cfg->spectate_mode ? "ON (AI)" : "OFF");
+
+    for (int i = 0; i < HUD_SETTINGS_ITEM_COUNT; i++) {
+        int y = SET_IY + i * (SET_IH + 4);
+        bool sel = (i == selected_idx);
+        hal_video_fill_rect(SET_PX + 12, y, SET_PW - 24, SET_IH, sel ? 4 : 0);
+        hal_video_draw_rect(SET_PX + 12, y, SET_PW - 24, SET_IH, sel ? 6 : 7);
+        text(SET_PX + 20, y + 5, rows[i], sel ? 6 : 7);
+    }
+
+    text(SET_PX + 14, SET_PY + SET_PH - 22, sj("CLICK/ENTER:切替  S/ESC:閉じる"), 6);
+}
+
+void hud_chronicle_render(const CampaignChronicle *chron, int scroll) {
+    const int cx = 72, cy = 48, cw = 496, ch = 300;
+    hal_video_fill_rect(cx, cy, cw, ch, 1);
+    hal_video_draw_rect(cx, cy, cw, ch, 6);
+    hal_video_draw_rect(cx + 2, cy + 2, cw - 4, ch - 4, 7);
+
+    char hdr[64];
+    snprintf(hdr, sizeof(hdr), "%s (%d/%d)", sj("戦績年表"),
+             chron ? chron->count : 0, CHRONICLE_MAX_ENTRIES);
+    text(cx + 14, cy + 10, hdr, 6);
+
+    if (!chron || chron->count == 0) {
+        text(cx + 20, cy + 56, sj("まだ記録はありません。"), 7);
+    } else {
+        int max_vis = 10;
+        if (scroll < 0) scroll = 0;
+        if (scroll > chron->count - 1) scroll = chron->count - 1;
+        for (int i = 0; i < max_vis && (scroll + i) < chron->count; i++) {
+            const ChronicleEntry *e = &chron->entries[scroll + i];
+            char line[96];
+            snprintf(line, sizeof(line), "%04d/%02d  %s", e->year, e->month, e->text);
+            text(cx + 16, cy + 40 + i * 22, line, (e->kind == 1) ? 6 : 7);
+        }
+    }
+    text(cx + 14, cy + ch - 22, sj("UP/DOWN:スクロール  H/ESC:閉じる"), 6);
+}

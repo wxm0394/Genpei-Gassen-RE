@@ -7,6 +7,7 @@
 #include "raw_sprite.h"
 #include "scenario.h"
 #include "turn.h"
+#include "event.h"
 
 // ---------------------------------------------------------------------------
 // 子任务 14/15: in-game HUD, onboarding, testbench and council chamber.
@@ -208,5 +209,15 @@ int  hud_debug_hit_item(int mx, int my);
 bool hud_debug_exec(int action_idx, Scenario *sc, TurnState *ts,
                     GameSettings *cfg, int castle_id, uint32_t *rng,
                     char *out_msg, size_t out_sz);
+
+
+// V38A: Environment Settings GUI Modal & Campaign Chronicle Viewer
+#define HUD_SETTINGS_ITEM_COUNT 5
+
+void hud_settings_render(const GameSettings *cfg, int selected_idx);
+int  hud_settings_hit_item(int mx, int my);
+bool hud_settings_toggle(GameSettings *cfg, int item_idx);
+
+void hud_chronicle_render(const CampaignChronicle *chron, int scroll);
 
 #endif // YPHZ_HUD_H

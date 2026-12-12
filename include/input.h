@@ -45,6 +45,8 @@ typedef enum {
     YPHZ_KEY_F12,
     YPHZ_KEY_R,
     YPHZ_KEY_W,
+    YPHZ_KEY_S,
+    YPHZ_KEY_H,
     YPHZ_KEY_LEFTBRACKET,
     YPHZ_KEY_RIGHTBRACKET,
     /* The scenario hot-keys are kept contiguous so that

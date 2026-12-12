@@ -22,6 +22,7 @@
 #define FMDRV_MAX_TRACKS     32
 #define FMDRV_NUM_CHANNELS   7
 #define FMDRV_SAMPLE_RATE    44100
+#define FMDRV_SE_MAX_FRAMES  16384
 
 typedef struct {
     char     source_name[32];
@@ -78,6 +79,9 @@ typedef struct {
     bool          muted;
     bool          audio_open;
     uint32_t      audio_dev_id; // SDL_AudioDeviceID
+    int16_t       se_pcm[FMDRV_SE_MAX_FRAMES];
+    size_t        se_len;
+    size_t        se_pos;
 } FmdrvPlayer;
 
 // Load Music.gp, Opmusic.gp, and Edmusic.gp from asset_dir.
@@ -121,5 +125,9 @@ int         fmdrv_scene_track(FmdrvScene scene);
 const char *fmdrv_scene_name(FmdrvScene scene);
 FmdrvScene  fmdrv_map_scene_for_month(int month);
 bool        fmdrv_player_sync_scene(FmdrvPlayer *pl, const FmdrvBank *bank, FmdrvScene scene);
+
+
+// V38B: Trigger a hardware-synthesized YM3812 OPL2 sound effect into the live audio mixer
+bool fmdrv_play_se(FmdrvPlayer *pl, Opl2SeId se, bool enabled);
 
 #endif // YPHZ_FMDRV_H
