@@ -220,4 +220,26 @@ bool hud_settings_toggle(GameSettings *cfg, int item_idx);
 
 void hud_chronicle_render(const CampaignChronicle *chron, int scroll);
 
+
+// ---------------------------------------------------------------------------
+// V40C: Authentic PC-98 640x400 Double-Bevel UI Frame & Multi-Page Story Box
+// ---------------------------------------------------------------------------
+
+#define PC98_UI_TOPBAR_H    20
+#define PC98_UI_BOTBAR_Y    380
+#define PC98_UI_BOTBAR_H    20
+#define PC98_UI_STORY_X     24
+#define PC98_UI_STORY_Y     272
+#define PC98_UI_STORY_W     592
+#define PC98_UI_STORY_H     104
+#define PC98_UI_PORTRAIT_X  36
+#define PC98_UI_PORTRAIT_Y  284
+#define PC98_UI_CG_X        232
+#define PC98_UI_CG_Y        48
+
+void hud_pc98_draw_frame(int x, int y, int w, int h, uint8_t bg_col,
+                         uint8_t outer_col, uint8_t inner_col);
+void hud_story_render(const StoryPlayer *sp, const ImageDecoded *cg,
+                      const ImageDecoded *portrait, int frame_cnt);
+
 #endif // YPHZ_HUD_H

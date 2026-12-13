@@ -405,3 +405,156 @@ bool event_chronicle_load(CampaignChronicle *c, const char *path) {
     fclose(fp);
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// V40B: Complete Message.gp Entry 4 Story Scene Table & Multi-Page Player
+// ---------------------------------------------------------------------------
+
+static const StorySceneDef k_story_scenes[STORY_SCENE_COUNT] = {
+    { STORY_OPENING_S1_MINAMOTO,   0, 0,  0,   0,   4, -1,  0,  0,  0,  0, "S1 Opening: Minamoto Yoritomo" },
+    { STORY_OPENING_S1_TAIRA,      0, 0, 45,   5,   9, -1,  0,  0,  0,  0, "S1 Opening: Taira Kiyomori" },
+    { STORY_OPENING_S1_KISO,       0, 0, 20,  10,  14, -1,  0,  0,  0,  0, "S1 Opening: Kiso Yoshinaka" },
+    { STORY_OPENING_S1_OSHU,       0, 0, 78,  15,  19, -1,  0,  0,  0,  0, "S1 Opening: Fujiwara Hidehira" },
+    { STORY_OPENING_S2_MINAMOTO,   0, 1,  0,  20,  24, -1,  0,  0,  0,  0, "S2 Opening: Minamoto Yoritomo" },
+    { STORY_OPENING_S2_TAIRA,      0, 1, 46,  25,  29, -1,  0,  0,  0,  0, "S2 Opening: Taira Munemori" },
+    { STORY_OPENING_S2_KISO,       0, 1, 20,  30,  34, -1,  0,  0,  0,  0, "S2 Opening: Kiso Yoshinaka" },
+    { STORY_OPENING_S2_OSHU,       0, 1, 78,  35,  39, -1,  0,  0,  0,  0, "S2 Opening: Fujiwara Hidehira" },
+    { STORY_OPENING_S3_MINAMOTO,   0, 2,  0,  40,  44, -1,  0,  0,  0,  0, "S3 Opening: Minamoto Yoritomo" },
+    { STORY_OPENING_S3_TAIRA,      0, 2, 46,  45,  49, -1,  0,  0,  0,  0, "S3 Opening: Taira Munemori" },
+    { STORY_OPENING_S3_OSHU,       0, 2, 78,  50,  54, -1,  0,  0,  0,  0, "S3 Opening: Fujiwara Hidehira" },
+    { STORY_OPENING_S4_MINAMOTO,   0, 3,  0,  55,  59, -1,  0,  0,  0,  0, "S4 Opening: Minamoto Yoritomo" },
+    { STORY_OPENING_S4_YOSHITSUNE, 0, 3,  1,  60,  64, -1,  0,  0,  0,  0, "S4 Opening: Minamoto Yoshitsune" },
+    { STORY_OPENING_S4_OSHU,       0, 3, 78,  65,  69, -1,  0,  0,  0,  0, "S4 Opening: Fujiwara Hidehira" },
+
+    { STORY_EVT_KISEGAWA,        EVT_BIT_KISEGAWA,        1,  1,  70,  82,  -1,   0,   0,   0,   0, "Kisegawa Reunion" },
+    { STORY_EVT_RETURN_KYOTO,    EVT_BIT_RETURN_KYOTO,    2, 45,  83,  87,  84,  85,  86,  87,  87, "Return Capital to Kyoto" },
+    { STORY_EVT_KIYOMORI_DEATH,  EVT_BIT_KIYOMORI_DEATH,  4, 45,  88,  93,  -1,   0,   0,   0,   0, "Death of Taira Kiyomori" },
+    { STORY_EVT_FUJIKAWA,        EVT_BIT_FUJIKAWA,        5,  0,  94,  98,  -1,   0,   0,   0,   0, "Battle of Fujikawa" },
+    { STORY_EVT_KURIKARA,        EVT_BIT_KURIKARA,        6, 20,  99, 102,  -1,   0,   0,   0,   0, "Kurikara Fire Oxen" },
+    { STORY_EVT_ICHINOTANI,      EVT_BIT_ICHINOTANI,      7,  1, 103, 105,  -1,   0,   0,   0,   0, "Ichinotani Hiyodorigoe" },
+    { STORY_EVT_YASHIMA_FAN,     EVT_BIT_YASHIMA_FAN,     3, 40, 106, 114,  -1,   0,   0,   0,   0, "Yashima Fan (Nasu Yoichi)" },
+    { STORY_EVT_ASARI_ARROW,     EVT_BIT_ASARI_ARROW,     3, 10, 115, 121,  -1,   0,   0,   0,   0, "Asari Yoichi Arrow" },
+    { STORY_EVT_YOSHINAKA_KYOTO, EVT_BIT_YOSHINAKA_KYOTO, 2, 20, 122, 137, 130, 131, 134, 135, 137, "Yoshinaka Enters Kyoto" }
+};
+
+const StorySceneDef *story_scene_def(StorySceneId id) {
+    if ((int)id < 0 || (int)id >= STORY_SCENE_COUNT) return NULL;
+    return &k_story_scenes[id];
+}
+
+static void story_load_line(StoryPlayer *sp, const MessageFile *msgs) {
+    if (!sp) return;
+    char raw[512];
+    size_t n = message_get_clean_text(msgs, 4, sp->cur_idx, raw, sizeof(raw));
+    if (n == 0) {
+        const StorySceneDef *def = story_scene_def(sp->scene_id);
+        snprintf(sp->cur_text, sizeof(sp->cur_text), "%s", def ? def->title_ascii : "...");
+    } else {
+        message_format_tokens(raw, "", "", 4u, sp->cur_text, sizeof(sp->cur_text));
+    }
+    sp->total_chars  = (int)strlen(sp->cur_text);
+    sp->reveal_chars = 0;
+    const StorySceneDef *def = story_scene_def(sp->scene_id);
+    sp->waiting_choice = (def && def->choice_idx >= 0 && sp->cur_idx == def->choice_idx);
+}
+
+bool story_player_start(StoryPlayer *sp, StorySceneId id, const MessageFile *msgs) {
+    const StorySceneDef *def = story_scene_def(id);
+    if (!sp || !def) return false;
+    memset(sp, 0, sizeof(*sp));
+    sp->active          = true;
+    sp->scene_id        = id;
+    sp->cur_idx         = def->start_idx;
+    sp->end_idx         = def->end_idx;
+    sp->page_num        = 1;
+    sp->cg_block        = def->cg_block;
+    sp->speaker_officer = def->speaker_officer;
+    story_load_line(sp, msgs);
+    return true;
+}
+
+bool story_player_start_for_event_bit(StoryPlayer *sp, uint16_t evt_bit, const MessageFile *msgs) {
+    if (!sp || evt_bit == 0) return false;
+    for (int i = 0; i < STORY_SCENE_COUNT; i++) {
+        if (k_story_scenes[i].evt_bit == evt_bit) {
+            return story_player_start(sp, (StorySceneId)i, msgs);
+        }
+    }
+    return false;
+}
+
+bool story_player_start_opening(StoryPlayer *sp, int scenario_idx, int faction_id, const MessageFile *msgs) {
+    StorySceneId id = STORY_OPENING_S1_MINAMOTO;
+    if (scenario_idx == 0) {
+        if (faction_id == 1) id = STORY_OPENING_S1_TAIRA;
+        else if (faction_id == 2) id = STORY_OPENING_S1_KISO;
+        else if (faction_id == 3) id = STORY_OPENING_S1_OSHU;
+        else id = STORY_OPENING_S1_MINAMOTO;
+    } else if (scenario_idx == 1) {
+        if (faction_id == 1) id = STORY_OPENING_S2_TAIRA;
+        else if (faction_id == 2) id = STORY_OPENING_S2_KISO;
+        else if (faction_id == 3) id = STORY_OPENING_S2_OSHU;
+        else id = STORY_OPENING_S2_MINAMOTO;
+    } else if (scenario_idx == 2) {
+        if (faction_id == 1) id = STORY_OPENING_S3_TAIRA;
+        else if (faction_id == 3) id = STORY_OPENING_S3_OSHU;
+        else id = STORY_OPENING_S3_MINAMOTO;
+    } else {
+        if (faction_id == 3) id = STORY_OPENING_S4_OSHU;
+        else if (faction_id == 4) id = STORY_OPENING_S4_YOSHITSUNE;
+        else id = STORY_OPENING_S4_MINAMOTO;
+    }
+    return story_player_start(sp, id, msgs);
+}
+
+void story_player_tick(StoryPlayer *sp, int msg_speed) {
+    if (!sp || !sp->active) return;
+    int step = (msg_speed == 0) ? 4 : (msg_speed == 2 ? 1 : 2);
+    if (sp->reveal_chars < sp->total_chars) {
+        sp->reveal_chars += step;
+        // Keep Shift-JIS 2-byte lead/trail pairs intact
+        if (sp->reveal_chars < sp->total_chars) {
+            uint8_t prev = (uint8_t)sp->cur_text[sp->reveal_chars - 1];
+            if ((prev >= 0x81 && prev <= 0x9F) || (prev >= 0xE0 && prev <= 0xFC)) {
+                sp->reveal_chars++;
+            }
+        }
+        if (sp->reveal_chars > sp->total_chars) sp->reveal_chars = sp->total_chars;
+    }
+}
+
+bool story_player_advance(StoryPlayer *sp, const MessageFile *msgs, bool choice_yes) {
+    if (!sp || !sp->active) return false;
+    // First click while typewriter is still printing completes the current line
+    if (sp->reveal_chars < sp->total_chars) {
+        sp->reveal_chars = sp->total_chars;
+        return true;
+    }
+    const StorySceneDef *def = story_scene_def(sp->scene_id);
+    if (sp->waiting_choice && def) {
+        sp->last_choice_yes = choice_yes;
+        sp->waiting_choice  = false;
+        if (choice_yes) {
+            sp->cur_idx = def->yes_start;
+            sp->end_idx = def->yes_end;
+        } else {
+            sp->cur_idx = def->no_start;
+            sp->end_idx = def->no_end;
+        }
+        sp->page_num++;
+        story_load_line(sp, msgs);
+        return true;
+    }
+    if (sp->cur_idx >= sp->end_idx) {
+        sp->active = false;
+        return false;
+    }
+    sp->cur_idx++;
+    sp->page_num++;
+    story_load_line(sp, msgs);
+    return true;
+}
+
+bool story_player_is_waiting_choice(const StoryPlayer *sp) {
+    return (sp && sp->active && sp->waiting_choice && sp->reveal_chars >= sp->total_chars);
+}

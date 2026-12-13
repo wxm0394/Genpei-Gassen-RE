@@ -400,6 +400,14 @@ check "V39B Chronicle save/load roundtrip" "\[V39\] chronicle_io save=1 load=1 c
 check "V39C Post-sim ending & ABI"         "\[V39\] ending var=Kamakura score=[0-9]+ grade=[SABC] months=12 sc_size=71274" --v39-selftest
 check "V39 selftest summary"               "\[V39-SELFTEST\] ALL PASS" --v39-selftest
 
+
+echo "== sub-task 39 (V40): PC-98 Pixel UI Frame & Complete Message.gp Story Player =="
+check "V40A Message.gp clean & token fmt"  "\[V40\] msg_clean entries=5 e4=138 no_wait=1 tok_ok=1" --v40-selftest
+check "V40B All 23 Entry-4 scenes & pace"  "\[V40\] story_scenes total=23 valid=23 pace=[1-9][0-9]*/[1-9][0-9]*/[1-9][0-9]*" --v40-selftest
+check "V40B Interactive Y/N branch split"  "\[V40\] story_branch choice=1 yes_idx=131 no_idx=135" --v40-selftest
+check "V40C PC-98 640x400 UI frame & ABI"  "\[V40\] pc98_ui ok=1 story=24,272,592x104 sc_size=71274" --v40-selftest
+check "V40 selftest summary"               "\[V40-SELFTEST\] ALL PASS" --v40-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

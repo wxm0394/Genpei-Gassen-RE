@@ -1371,3 +1371,95 @@ void hud_chronicle_render(const CampaignChronicle *chron, int scroll) {
     }
     text(cx + 14, cy + ch - 22, sj("UP/DOWN:スクロール  H/ESC:閉じる"), 6);
 }
+
+// ---------------------------------------------------------------------------
+// V40C: Authentic PC-98 640x400 Double-Bevel UI Frame & Story Scene Renderer
+// ---------------------------------------------------------------------------
+
+void hud_pc98_draw_frame(int x, int y, int w, int h, uint8_t bg_col,
+                         uint8_t outer_col, uint8_t inner_col) {
+    if (w < 8 || h < 8) return;
+    hal_video_fill_rect(x, y, w, h, bg_col);
+    hal_video_draw_rect(x, y, w, h, outer_col);
+    hal_video_draw_rect(x + 2, y + 2, w - 4, h - 4, inner_col);
+    // PC-98 KOEI corner ornament pixels
+    hal_video_draw_pixel(x + 1, y + 1, outer_col);
+    hal_video_draw_pixel(x + w - 2, y + 1, outer_col);
+    hal_video_draw_pixel(x + 1, y + h - 2, outer_col);
+    hal_video_draw_pixel(x + w - 2, y + h - 2, outer_col);
+}
+
+void hud_story_render(const StoryPlayer *sp, const ImageDecoded *cg,
+                      const ImageDecoded *portrait, int frame_cnt) {
+    if (!sp || !sp->active) return;
+
+    // Top event title bar (PC-98 640x20)
+    hal_video_fill_rect(0, 0, PC98_WIDTH, PC98_UI_TOPBAR_H, 1);
+    hal_video_draw_rect(0, 0, PC98_WIDTH, PC98_UI_TOPBAR_H, 6);
+    const StorySceneDef *def = story_scene_def(sp->scene_id);
+    char hdr[96];
+    snprintf(hdr, sizeof(hdr), "%s  [4:%04d]  %s",
+             sj("歴史絵巻"), sp->cur_idx, def ? def->title_ascii : "");
+    text(16, 2, hdr, 6);
+
+    // Centered Mainevt.gp CG illustration above dialogue box
+    if (cg && cg->pixels && cg->width > 0 && cg->height > 0) {
+        int gx = (PC98_WIDTH - cg->width) / 2;
+        int gy = PC98_UI_CG_Y;
+        hud_pc98_draw_frame(gx - 8, gy - 8, cg->width + 16, cg->height + 16, 0, 6, 7);
+        hal_video_blit_indexed(gx, gy, cg->width, cg->height, cg->pixels, cg->width);
+    }
+
+    // Bottom PC-98 double-bevel dialogue window (24, 272, 592, 104)
+    hud_pc98_draw_frame(PC98_UI_STORY_X, PC98_UI_STORY_Y,
+                        PC98_UI_STORY_W, PC98_UI_STORY_H, 1, 6, 7);
+
+    int tx = PC98_UI_STORY_X + 16;
+    if (portrait && portrait->pixels && portrait->width > 0 && portrait->height > 0) {
+        hal_video_draw_rect(PC98_UI_PORTRAIT_X - 1, PC98_UI_PORTRAIT_Y - 1,
+                            portrait->width + 2, portrait->height + 2, 6);
+        hal_video_blit_indexed(PC98_UI_PORTRAIT_X, PC98_UI_PORTRAIT_Y,
+                               portrait->width, portrait->height,
+                               portrait->pixels, portrait->width);
+        tx = PC98_UI_PORTRAIT_X + portrait->width + 16;
+    }
+
+    // Slice revealed prefix for typewriter effect and wrap cleanly at 42 bytes/line
+    char vis[512];
+    int rlen = sp->reveal_chars;
+    if (rlen > (int)sizeof(vis) - 1) rlen = (int)sizeof(vis) - 1;
+    if (rlen < 0) rlen = 0;
+    memcpy(vis, sp->cur_text, (size_t)rlen);
+    vis[rlen] = '\0';
+
+    int ty = PC98_UI_STORY_Y + 14;
+    const char *p = vis;
+    for (int row = 0; row < 4 && *p; row++) {
+        char line[80];
+        int li = 0;
+        while (*p && *p != '\n' && li < 48) {
+            uint8_t c = (uint8_t)*p;
+            if ((c >= 0x81 && c <= 0x9F) || (c >= 0xE0 && c <= 0xFC)) {
+                if (li + 2 > 48 || p[1] == '\0') break;
+                line[li++] = *p++;
+                line[li++] = *p++;
+            } else {
+                line[li++] = *p++;
+            }
+        }
+        if (*p == '\n') p++;
+        line[li] = '\0';
+        text(tx, ty + row * 19, line, 7);
+    }
+
+    // Interactive Y/N branch prompt or blinking PC-98 wait cursor
+    if (story_player_is_waiting_choice(sp)) {
+        hud_pc98_draw_frame(PC98_UI_STORY_X + PC98_UI_STORY_W - 196,
+                            PC98_UI_STORY_Y - 34, 196, 30, 1, 6, 7);
+        text(PC98_UI_STORY_X + PC98_UI_STORY_W - 184,
+             PC98_UI_STORY_Y - 27, sj("Y:はい   N:いいえ"), 6);
+    } else if (sp->reveal_chars >= sp->total_chars && ((frame_cnt / 15) & 1) == 0) {
+        text(PC98_UI_STORY_X + PC98_UI_STORY_W - 28,
+             PC98_UI_STORY_Y + PC98_UI_STORY_H - 22, sj("▼"), 6);
+    }
+}

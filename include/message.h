@@ -52,4 +52,11 @@ int message_string_count(const MessageFile *msg, int entry);
 size_t message_get_text(const MessageFile *msg, int entry, int index,
                         char *dst, size_t dst_size);
 
+
+// V40A: Clean PC-98 story text (strips 0x05 [WAIT] control bytes) & safe KOEI %s/%u/%B1/%B2 formatter
+size_t message_get_clean_text(const MessageFile *msg, int entry, int index,
+                              char *dst, size_t dst_size);
+size_t message_format_tokens(const char *tmpl, const char *s1, const char *s2,
+                             uint32_t u1, char *dst, size_t dst_size);
+
 #endif // YPHZ_MESSAGE_H

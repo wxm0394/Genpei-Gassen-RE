@@ -203,3 +203,75 @@ size_t message_get_text(const MessageFile *msg, int entry, int index,
 
     return trim_display(dst, out);
 }
+
+// ---------------------------------------------------------------------------
+// V40A: Clean Story Text (no literal [WAIT]) & Safe KOEI Token Substitution
+// ---------------------------------------------------------------------------
+
+size_t message_get_clean_text(const MessageFile *msg, int entry, int index,
+                              char *dst, size_t dst_size) {
+    if (!dst || dst_size == 0) return 0;
+    dst[0] = '\0';
+    if (!msg || !msg->loaded) return 0;
+    if (entry < 0 || entry >= msg->num_entries) return 0;
+    const MessageEntry *me = &msg->entries[entry];
+    if (index < 0 || index >= me->count) return 0;
+
+    uint16_t start = me->offsets[index];
+    uint16_t end   = me->offsets[index + 1];
+    if (end <= start || (size_t)end > me->raw_size) return 0;
+
+    size_t out = 0;
+    for (uint16_t i = start; i < end && out + 2 < dst_size; i++) {
+        uint8_t c = me->raw[i];
+        if (c == 0x00) break;
+        if (c == 0x05) continue; // PC-98 key-wait marker (handled by StoryPlayer)
+        if (c == 0x0A || c == 0x0D) {
+            if (out > 0 && dst[out - 1] != '\n') dst[out++] = '\n';
+            continue;
+        }
+        dst[out++] = (char)c;
+    }
+    dst[out] = '\0';
+    return trim_display(dst, out);
+}
+
+size_t message_format_tokens(const char *tmpl, const char *s1, const char *s2,
+                             uint32_t u1, char *dst, size_t dst_size) {
+    if (!dst || dst_size == 0) return 0;
+    dst[0] = '\0';
+    if (!tmpl) return 0;
+
+    size_t out = 0;
+    int s_used = 0;
+    for (size_t i = 0; tmpl[i] != '\0' && out + 1 < dst_size; ) {
+        if (tmpl[i] == '%' && tmpl[i + 1] != '\0') {
+            const char *rep = NULL;
+            char numbuf[24];
+            size_t adv = 2;
+            if (tmpl[i + 1] == 's') {
+                rep = (s_used == 0) ? (s1 ? s1 : "") : (s2 ? s2 : "");
+                s_used++;
+            } else if (tmpl[i + 1] == 'u' || tmpl[i + 1] == 'd') {
+                snprintf(numbuf, sizeof(numbuf), "%u", u1);
+                rep = numbuf;
+            } else if (tmpl[i + 1] == 'B' && tmpl[i + 2] == '1') {
+                rep = s1 ? s1 : "";
+                adv = 3;
+            } else if (tmpl[i + 1] == 'B' && tmpl[i + 2] == '2') {
+                rep = s2 ? s2 : "";
+                adv = 3;
+            }
+            if (rep) {
+                for (size_t k = 0; rep[k] != '\0' && out + 1 < dst_size; k++) {
+                    dst[out++] = rep[k];
+                }
+                i += adv;
+                continue;
+            }
+        }
+        dst[out++] = tmpl[i++];
+    }
+    dst[out] = '\0';
+    return out;
+}

@@ -3262,6 +3262,80 @@ static void v30_selftest_run(void) {
 
 
 
+
+static void v40_selftest_run(void) {
+    MessageFile msgs;
+    if (!message_load("games/yphz/Message.gp", &msgs)) {
+        printf("[V40-SELFTEST] FAIL (message_load)\n");
+        return;
+    }
+
+    // 1. V40A: Clean text (no literal [WAIT]) + safe KOEI token formatter
+    char clean0[256], fmt0[256], fmt3[256];
+    size_t n0 = message_get_clean_text(&msgs, 4, 76, clean0, sizeof(clean0));
+    bool no_wait = (n0 > 0 && strstr(clean0, "[WAIT]") == NULL);
+    message_format_tokens(clean0, "", "", 4u, fmt0, sizeof(fmt0));
+    char raw3[256];
+    message_get_clean_text(&msgs, 3, 0, raw3, sizeof(raw3));
+    message_format_tokens(raw3, "MINAMOTO", "TAIRA", 0u, fmt3, sizeof(fmt3));
+    bool tok_ok = (strstr(fmt0, "4") != NULL &&
+                   strstr(fmt3, "MINAMOTO") != NULL &&
+                   strstr(fmt3, "TAIRA") != NULL);
+    printf("[V40] msg_clean entries=%d e4=%d no_wait=%d tok_ok=%d\n",
+           msgs.num_entries, message_string_count(&msgs, 4),
+           no_wait ? 1 : 0, tok_ok ? 1 : 0);
+
+    // 2. V40B: All 23 Entry-4 scenes (14 openings + 9 historical events) load cleanly
+    int valid_scenes = 0;
+    for (int i = 0; i < STORY_SCENE_COUNT; i++) {
+        StoryPlayer sp;
+        if (story_player_start(&sp, (StorySceneId)i, &msgs) && sp.total_chars > 0) {
+            valid_scenes++;
+        }
+    }
+    // Verify typewriter speed pacing (Fast > Normal > Slow)
+    StoryPlayer sf, sn, ss;
+    story_player_start(&sf, STORY_EVT_KIYOMORI_DEATH, &msgs);
+    story_player_start(&sn, STORY_EVT_KIYOMORI_DEATH, &msgs);
+    story_player_start(&ss, STORY_EVT_KIYOMORI_DEATH, &msgs);
+    story_player_tick(&sf, 0); // Fast
+    story_player_tick(&sn, 1); // Normal
+    story_player_tick(&ss, 2); // Slow
+    bool pace_ok = (sf.reveal_chars >= sn.reveal_chars && sn.reveal_chars >= ss.reveal_chars && ss.reveal_chars > 0);
+    printf("[V40] story_scenes total=%d valid=%d pace=%d/%d/%d\n",
+           STORY_SCENE_COUNT, valid_scenes, sf.reveal_chars, sn.reveal_chars, ss.reveal_chars);
+
+    // 3. V40B: Interactive Yes/No branch divergence on Yoshinaka Enters Kyoto (4:0130)
+    StoryPlayer by, bn;
+    story_player_start_for_event_bit(&by, EVT_BIT_YOSHINAKA_KYOTO, &msgs);
+    story_player_start_for_event_bit(&bn, EVT_BIT_YOSHINAKA_KYOTO, &msgs);
+    for (int step = 0; step < 30 && !story_player_is_waiting_choice(&by); step++) {
+        story_player_advance(&by, &msgs, true);
+        story_player_advance(&bn, &msgs, false);
+    }
+    bool at_choice = story_player_is_waiting_choice(&by) && (by.cur_idx == 130);
+    story_player_advance(&by, &msgs, true);  // Yes -> 4:0131..0134
+    story_player_advance(&bn, &msgs, false); // No  -> 4:0135..0137
+    printf("[V40] story_branch choice=%d yes_idx=%d no_idx=%d\n",
+           at_choice ? 1 : 0, by.cur_idx, bn.cur_idx);
+
+    // 4. V40C: PC-98 640x400 UI layout invariants + Scenario ABI
+    bool ui_ok = (PC98_UI_TOPBAR_H == 20 &&
+                  PC98_UI_BOTBAR_Y == 380 &&
+                  PC98_UI_STORY_X + PC98_UI_STORY_W <= PC98_WIDTH &&
+                  PC98_UI_STORY_Y + PC98_UI_STORY_H <= PC98_UI_BOTBAR_Y);
+    printf("[V40] pc98_ui ok=%d story=%d,%d,%dx%d sc_size=%zu\n",
+           ui_ok ? 1 : 0, PC98_UI_STORY_X, PC98_UI_STORY_Y,
+           PC98_UI_STORY_W, PC98_UI_STORY_H, sizeof(Scenario));
+
+    bool ok = (msgs.num_entries == 5 && no_wait && tok_ok &&
+               valid_scenes == STORY_SCENE_COUNT && pace_ok &&
+               at_choice && by.cur_idx == 131 && bn.cur_idx == 135 &&
+               ui_ok && sizeof(Scenario) == 71274u);
+    message_free(&msgs);
+    printf("[V40-SELFTEST] %s\n", ok ? "ALL PASS" : "FAIL");
+}
+
 static void v39_selftest_run(void) {
     Scenario sc;
     memset(&sc, 0, sizeof(sc));
@@ -3905,6 +3979,7 @@ int main(int argc, char *argv[]) {
     bool        v37_selftest = false;          // --v37-selftest
     bool        v38_selftest = false;          // --v38-selftest
     bool        v39_selftest = false;          // --v39-selftest
+    bool        v40_selftest = false;          // --v40-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -4218,6 +4293,8 @@ int main(int argc, char *argv[]) {
             v38_selftest = true;
         } else if (strcmp(argv[i], "--v39-selftest") == 0) {
             v39_selftest = true;
+        } else if (strcmp(argv[i], "--v40-selftest") == 0) {
+            v40_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -4327,6 +4404,10 @@ int main(int argc, char *argv[]) {
     }
     if (v39_selftest) {
         v39_selftest_run();
+        return 0;
+    }
+    if (v40_selftest) {
+        v40_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {
@@ -4582,6 +4663,8 @@ int main(int argc, char *argv[]) {
     s_live_fmdrv     = &g_fmdrv;
     s_live_settings  = &g_settings;
     s_live_chronicle = &g_chronicle;
+    StoryPlayer g_story;
+    memset(&g_story, 0, sizeof(g_story));
     {
         char k_path[512], m_path[512], mo_path[512];
         snprintf(k_path, sizeof(k_path), "%s/Kisetsu.gp", s_asset_dir);
@@ -5798,6 +5881,20 @@ int main(int argc, char *argv[]) {
                 (g_scenario.castles[cur_castle].faction_id == g_turn.player_faction);
 
             // V20: K toggles expanded 160x128 Kisetsu.gp seasonal panel; V toggles Montage.gp viewer
+            if (g_story.active) {
+                if (key == YPHZ_KEY_ESCAPE) {
+                    g_story.active = false;
+                } else if (key == YPHZ_KEY_ENTER || key == YPHZ_KEY_SPACE || in.lbutton_pressed) {
+                    story_player_advance(&g_story, &g_messages, true);
+                    fmdrv_play_se(&g_fmdrv, OPL2_SE_CLICK, g_settings.se_enabled);
+                } else if (key == 'n' || key == 'N') {
+                    story_player_advance(&g_story, &g_messages, false);
+                    fmdrv_play_se(&g_fmdrv, OPL2_SE_CLICK, g_settings.se_enabled);
+                } else if (key == 'y' || key == 'Y') {
+                    story_player_advance(&g_story, &g_messages, true);
+                    fmdrv_play_se(&g_fmdrv, OPL2_SE_CLICK, g_settings.se_enabled);
+                }
+            } else
             if (key == 'k' || key == 'K') {
                 kisetsu_expanded = !kisetsu_expanded;
             } else if (key == YPHZ_KEY_R) {
@@ -7001,6 +7098,12 @@ int main(int argc, char *argv[]) {
         }
         if (show_chronicle && !g_movie.active) {
             hud_chronicle_render(&g_chronicle, chronicle_scroll);
+        }
+
+        if (g_story.active && !g_movie.active) {
+            story_player_tick(&g_story, g_settings.msg_speed);
+            hud_story_render(&g_story, s_event_img.pixels ? &s_event_img : NULL,
+                             cur_kao.pixels ? &cur_kao : NULL, frame_count);
         }
 
         hal_video_present();

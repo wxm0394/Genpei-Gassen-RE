@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include "scenario.h"
+#include "message.h"
 
 // ---------------------------------------------------------------------------
 // Historical event triggers (子任务 7).
@@ -125,6 +126,76 @@ bool event_chronicle_add(CampaignChronicle *c, int year, int month,
 // V39B: Campaign Chronicle text persistence (yphz_chronicle.txt)
 bool event_chronicle_save(const CampaignChronicle *c, const char *path);
 bool event_chronicle_load(CampaignChronicle *c, const char *path);
+
+
+// ---------------------------------------------------------------------------
+// V40B: Complete Message.gp Entry 4 Multi-Page Story & Historical Event Player
+// ---------------------------------------------------------------------------
+
+typedef enum {
+    STORY_OPENING_S1_MINAMOTO = 0, // 4:0000..0004
+    STORY_OPENING_S1_TAIRA,        // 4:0005..0009
+    STORY_OPENING_S1_KISO,         // 4:0010..0014
+    STORY_OPENING_S1_OSHU,         // 4:0015..0019
+    STORY_OPENING_S2_MINAMOTO,     // 4:0020..0024
+    STORY_OPENING_S2_TAIRA,        // 4:0025..0029
+    STORY_OPENING_S2_KISO,         // 4:0030..0034
+    STORY_OPENING_S2_OSHU,         // 4:0035..0039
+    STORY_OPENING_S3_MINAMOTO,     // 4:0040..0044
+    STORY_OPENING_S3_TAIRA,        // 4:0045..0049
+    STORY_OPENING_S3_OSHU,         // 4:0050..0054
+    STORY_OPENING_S4_MINAMOTO,     // 4:0055..0059
+    STORY_OPENING_S4_YOSHITSUNE,   // 4:0060..0064
+    STORY_OPENING_S4_OSHU,         // 4:0065..0069
+    STORY_EVT_KISEGAWA,            // 0x0001: 4:0070..0082
+    STORY_EVT_RETURN_KYOTO,        // 0x0002: 4:0083..0087 (choice @ 4:0084)
+    STORY_EVT_KIYOMORI_DEATH,      // 0x0004: 4:0088..0093
+    STORY_EVT_FUJIKAWA,            // 0x0020: 4:0094..0098
+    STORY_EVT_KURIKARA,            // 0x0040: 4:0099..0102
+    STORY_EVT_ICHINOTANI,          // 0x0080: 4:0103..0105
+    STORY_EVT_YASHIMA_FAN,         // 0x0100: 4:0106..0114
+    STORY_EVT_ASARI_ARROW,         // 0x0200: 4:0115..0121
+    STORY_EVT_YOSHINAKA_KYOTO,     // 0x0008: 4:0122..0137 (choice @ 4:0130)
+    STORY_SCENE_COUNT
+} StorySceneId;
+
+typedef struct {
+    StorySceneId id;
+    uint16_t     evt_bit;          // EVT_BIT_* or 0 for scenario opening
+    int          cg_block;         // Mainevt.gp block (0..12) or -1
+    int          speaker_officer;  // Primary speaker officer_id (Kaodata.gp portrait)
+    int          start_idx;        // Entry 4 start string index
+    int          end_idx;          // Entry 4 end string index (inclusive)
+    int          choice_idx;       // Interactive Y/N prompt line in Entry 4, or -1
+    int          yes_start;        // Branch if Yes
+    int          yes_end;
+    int          no_start;         // Branch if No
+    int          no_end;
+    const char  *title_ascii;
+} StorySceneDef;
+
+typedef struct {
+    bool         active;
+    StorySceneId scene_id;
+    int          cur_idx;          // Current Entry 4 string index
+    int          end_idx;          // Active branch end index
+    int          page_num;         // 1-based page counter
+    int          reveal_chars;     // Typewriter revealed byte count
+    int          total_chars;      // Full byte length of cur_text
+    bool         waiting_choice;   // True when at choice_idx awaiting Y/N
+    bool         last_choice_yes;  // Recorded player decision
+    int          cg_block;
+    int          speaker_officer;
+    char         cur_text[512];
+} StoryPlayer;
+
+const StorySceneDef *story_scene_def(StorySceneId id);
+bool story_player_start(StoryPlayer *sp, StorySceneId id, const MessageFile *msgs);
+bool story_player_start_for_event_bit(StoryPlayer *sp, uint16_t evt_bit, const MessageFile *msgs);
+bool story_player_start_opening(StoryPlayer *sp, int scenario_idx, int faction_id, const MessageFile *msgs);
+void story_player_tick(StoryPlayer *sp, int msg_speed);
+bool story_player_advance(StoryPlayer *sp, const MessageFile *msgs, bool choice_yes);
+bool story_player_is_waiting_choice(const StoryPlayer *sp);
 
 #endif // YPHZ_EVENT_H
 
