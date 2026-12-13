@@ -58,6 +58,7 @@
 #define VM38CD_OSTK_SIZE        256
 #define VM38CD_DEFAULT_STEPS    200000u
 #define VM38CD_KEY_QUEUE_CAP    16
+#define VM38CD_MAX_UNHANDLED    128
 
 typedef enum {
     VM38CD_OK = 0,
@@ -129,6 +130,13 @@ typedef struct {
     bool              is_local_call;
 } Vm38cdFrame;
 
+typedef struct {
+    uint16_t cs;
+    uint16_t ip;
+    uint32_t count;
+    uint8_t  est_nargs;
+} Vm38cdUnhandled;
+
 /* PC-98 Host HAL bindings attached to the 38CD VM */
 typedef struct {
     Scenario    *scenario;      /* Optional live C Scenario for bidirectional sync */
@@ -197,6 +205,11 @@ struct Vm38cd {
     uint16_t       last_unhandled_cs;
     uint16_t       last_unhandled_ip;
     uint32_t       last_ip_lin;
+    /* Unhandled native CS:IP probe log (for incremental thunk discovery) */
+    bool             probe_mode;
+    Vm38cdUnhandled  unhandled[VM38CD_MAX_UNHANDLED];
+    int              unhandled_count;
+
     bool           trace;
 };
 
@@ -272,6 +285,9 @@ Vm38cdStatus vm38cd_call_native(Vm38cd *vm,
                                 const uint16_t *args,
                                 uint8_t nargs,
                                 uint32_t *out_ret);
+
+void vm38cd_clear_unhandled(Vm38cd *vm);
+void vm38cd_print_unhandled(const Vm38cd *vm);
 
 const char *vm38cd_status_str(Vm38cdStatus st);
 

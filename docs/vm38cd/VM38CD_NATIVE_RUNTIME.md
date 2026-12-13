@@ -110,3 +110,12 @@ Registers 42 verified native 8086 thunks operating directly on `Main.exe` real-m
 ./bin/yphz_engine --vm38cd-hal-selftest
 ```
 Verifies live `Sndata.gp` mapping (`1180/9`, Nasu no Yoichi #40 `skill_bits=0x10`, `lead=52`), `43B3` castle adjacency & clamped write-back synced to `Scenario`, live `0x26FEE` battle P-Code executing directly off mapped `Sndata.gp` RAM with zero mock callbacks, and `hal_video`/`input`/`fmdrv` OPL2 SE PCM output (`213/213` regression PASS).
+
+---
+
+## 8. Live Turn/Event & Battle Probe Runners (`--run-vm38cd-turn`, `--run-vm38cd-battle`)
+
+`Vm38cd.probe_mode` records every unregistered native `CS:IP` call (`Vm38cdUnhandled` table with hit count and estimated `nargs`), balances the stack, returns `0`, and continues executing so an entire subsystem can be profiled in a single pass via `vm38cd_print_unhandled()`.
+
+- **`./bin/yphz_engine --run-vm38cd-turn`**: Runs all **9 historical event checks** (`0x1CED8..0x1D832`) and **3 domestic commands** (`0x330FA` Yabusame, `0x33BF2` Shrine Pilgrimage, `0x35230` Waka Banquet) straight out of `Main.exe` (`12/12 OK`, `282` steps, `34` native thunk calls, printing the `13` remaining unhandled `CS:IP` targets sorted by frequency).
+- **`./bin/yphz_engine --run-vm38cd-battle`**: Populates `Unit[0..1]` in `0x5F81:0000` and runs `kassen_agitate_prob` (`0x26FEE`), `kassen_field_recruit` (`0x27766`), and `kassen_supply_desertion` (`0x27A0A`) straight out of `Main.exe` (`3/3 OK`, `141` steps, `21` native thunk calls, printing the `14` remaining unhandled `CS:IP` targets).

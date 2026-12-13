@@ -3524,6 +3524,123 @@ static void vm38cd_hal_selftest_run(void) {
     }
 }
 
+
+static void run_vm38cd_turn(void) {
+    Vm38cd vm;
+    Scenario sc;
+    if (!vm38cd_init(&vm) ||
+        vm38cd_load_main_exe(&vm, "games/yphz/Main.exe") != VM38CD_OK ||
+        !scenario_load("games/yphz/Sndata.gp", 0, &sc) ||
+        !vm38cd_map_sndata_file(&vm, "games/yphz/Sndata.gp", 0)) {
+        printf("[VM38CD-TURN] FAIL (init/load)\n");
+        vm38cd_destroy(&vm);
+        return;
+    }
+
+    FmdrvPlayer fmdrv;
+    memset(&fmdrv, 0, sizeof(fmdrv));
+    fmdrv_player_init(&fmdrv, 44100u, false);
+    Vm38cdHal hal = { &sc, NULL, &fmdrv, false, true };
+    vm38cd_attach_hal(&vm, &hal);
+    vm38cd_register_data_thunks(&vm);
+    vm38cd_register_hal_thunks(&vm);
+    vm.probe_mode = true;
+    vm.max_steps = 5000u;
+
+    static const struct { const char *name; uint32_t lin; uint8_t nargs; uint16_t a0; } turn_fns[] = {
+        { "evt_kisegawa_check",      0x1CED8u, 0, 0 },
+        { "evt_return_kyoto_check",  0x1D04Cu, 0, 0 },
+        { "evt_kiyomori_death_check",0x1D150u, 0, 0 },
+        { "evt_yoshinaka_kyoto_chk", 0x1D366u, 0, 0 },
+        { "evt_fujikawa_check",      0x1D4EEu, 0, 0 },
+        { "evt_fire_oxen_check",     0x1D58Cu, 0, 0 },
+        { "evt_ichinotani_check",    0x1D61Cu, 0, 0 },
+        { "evt_yashima_fan_check",   0x1D752u, 0, 0 },
+        { "evt_asari_arrow_check",   0x1D832u, 0, 0 },
+        { "cmd_yabusame_train",      0x330FAu, 1, 0 },
+        { "cmd_shrine_pilgrimage",   0x33BF2u, 1, 0 },
+        { "cmd_waka_banquet",        0x35230u, 1, 0 },
+    };
+
+    int ran = 0, ok_cnt = 0;
+    printf("[VM38CD-TURN] Running %zu Main.exe P-Code functions (Scenario 1: %d/%d, probe_mode=1)\n",
+           sizeof(turn_fns) / sizeof(turn_fns[0]), sc.year, sc.month);
+    for (size_t i = 0; i < sizeof(turn_fns) / sizeof(turn_fns[0]); i++) {
+        uint32_t prev_steps = vm.steps;
+        uint32_t ret = 0u;
+        uint16_t args[1] = { turn_fns[i].a0 };
+        vm38cd_hal_push_key(&vm, 0x000Du);
+        Vm38cdStatus st = vm38cd_call(&vm, turn_fns[i].lin, args, turn_fns[i].nargs, &ret);
+        uint32_t used = vm.steps - prev_steps;
+        ran++;
+        if (st == VM38CD_OK) ok_cnt++;
+        printf("  %-26s @ 0x%05X -> %-14s ret=0x%04X steps=%u\n",
+               turn_fns[i].name, (unsigned)turn_fns[i].lin,
+               vm38cd_status_str(st), (unsigned)(ret & 0xFFFFu), (unsigned)used);
+    }
+
+    vm38cd_sync_scenario_from_ram(&vm, &sc);
+    vm38cd_print_unhandled(&vm);
+    printf("[VM38CD-TURN] summary ran=%d ok=%d total_steps=%u native_calls=%u unhandled=%d\n",
+           ran, ok_cnt, (unsigned)vm.steps, (unsigned)vm.native_calls, vm.unhandled_count);
+    vm38cd_destroy(&vm);
+}
+
+static void run_vm38cd_battle(void) {
+    Vm38cd vm;
+    Scenario sc;
+    if (!vm38cd_init(&vm) ||
+        vm38cd_load_main_exe(&vm, "games/yphz/Main.exe") != VM38CD_OK ||
+        !scenario_load("games/yphz/Sndata.gp", 0, &sc) ||
+        !vm38cd_map_sndata_file(&vm, "games/yphz/Sndata.gp", 0)) {
+        printf("[VM38CD-BATTLE] FAIL (init/load)\n");
+        vm38cd_destroy(&vm);
+        return;
+    }
+
+    FmdrvPlayer fmdrv;
+    memset(&fmdrv, 0, sizeof(fmdrv));
+    fmdrv_player_init(&fmdrv, 44100u, false);
+    Vm38cdHal hal = { &sc, NULL, &fmdrv, false, true };
+    vm38cd_attach_hal(&vm, &hal);
+    vm38cd_register_data_thunks(&vm);
+    vm38cd_register_hal_thunks(&vm);
+    vm.probe_mode = true;
+    vm.max_steps = 5000u;
+
+    /* Populate live battle regiments in 0x5F81:0000 */
+    vm38cd_set_unit(&vm, 0, 40u, 0u, 450u, 90u, 1u); /* Minamoto: Nasu no Yoichi #40 */
+    vm38cd_set_unit(&vm, 1,  1u, 1u, 500u, 75u, 1u); /* Taira: Officer #1 */
+
+    static const struct { const char *name; uint32_t lin; uint8_t nargs; uint16_t a0; uint16_t a1; } bat_fns[] = {
+        { "kassen_agitate_prob",     0x26FEEu, 2, 0, 1 },
+        { "kassen_field_recruit",    0x27766u, 2, 0, 1 },
+        { "kassen_supply_desertion", 0x27A0Au, 2, 0, 1 },
+    };
+
+    int ran = 0, ok_cnt = 0;
+    printf("[VM38CD-BATTLE] Running %zu Main.exe battle P-Code functions (Unit0=#40 450trp vs Unit1=#1 500trp)\n",
+           sizeof(bat_fns) / sizeof(bat_fns[0]));
+    for (size_t i = 0; i < sizeof(bat_fns) / sizeof(bat_fns[0]); i++) {
+        uint32_t prev_steps = vm.steps;
+        uint32_t ret = 0u;
+        uint16_t args[2] = { bat_fns[i].a0, bat_fns[i].a1 };
+        vm38cd_hal_push_key(&vm, 0x000Du);
+        Vm38cdStatus st = vm38cd_call(&vm, bat_fns[i].lin, args, bat_fns[i].nargs, &ret);
+        uint32_t used = vm.steps - prev_steps;
+        ran++;
+        if (st == VM38CD_OK) ok_cnt++;
+        printf("  %-26s @ 0x%05X -> %-14s ret=0x%04X steps=%u\n",
+               bat_fns[i].name, (unsigned)bat_fns[i].lin,
+               vm38cd_status_str(st), (unsigned)(ret & 0xFFFFu), (unsigned)used);
+    }
+
+    vm38cd_print_unhandled(&vm);
+    printf("[VM38CD-BATTLE] summary ran=%d ok=%d total_steps=%u native_calls=%u unhandled=%d\n",
+           ran, ok_cnt, (unsigned)vm.steps, (unsigned)vm.native_calls, vm.unhandled_count);
+    vm38cd_destroy(&vm);
+}
+
 static void v40_selftest_run(void) {
     MessageFile msgs;
     if (!message_load("games/yphz/Message.gp", &msgs)) {
@@ -4243,6 +4360,8 @@ int main(int argc, char *argv[]) {
     bool        v40_selftest = false;          // --v40-selftest
     bool        vm38cd_selftest = false;       // --vm38cd-selftest
     bool        vm38cd_hal_selftest = false;   // --vm38cd-hal-selftest
+    bool        do_run_vm38cd_turn = false;    // --run-vm38cd-turn
+    bool        do_run_vm38cd_battle = false;  // --run-vm38cd-battle
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -4562,6 +4681,10 @@ int main(int argc, char *argv[]) {
             vm38cd_selftest = true;
         } else if (strcmp(argv[i], "--vm38cd-hal-selftest") == 0) {
             vm38cd_hal_selftest = true;
+        } else if (strcmp(argv[i], "--run-vm38cd-turn") == 0) {
+            do_run_vm38cd_turn = true;
+        } else if (strcmp(argv[i], "--run-vm38cd-battle") == 0) {
+            do_run_vm38cd_battle = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -4683,6 +4806,14 @@ int main(int argc, char *argv[]) {
     }
     if (vm38cd_hal_selftest) {
         vm38cd_hal_selftest_run();
+        return 0;
+    }
+    if (do_run_vm38cd_turn) {
+        run_vm38cd_turn();
+        return 0;
+    }
+    if (do_run_vm38cd_battle) {
+        run_vm38cd_battle();
         return 0;
     }
     if (dump_kisetsu) {

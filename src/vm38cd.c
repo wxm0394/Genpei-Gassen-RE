@@ -601,6 +601,58 @@ static Vm38cdStatus push_pcode_frame(Vm38cd *vm,
     return VM38CD_OK;
 }
 
+static void vm38cd_record_unhandled(Vm38cd *vm, uint16_t cs, uint16_t ip, uint8_t est_nargs) {
+    vm->last_unhandled_cs = cs;
+    vm->last_unhandled_ip = ip;
+    for (int i = 0; i < vm->unhandled_count; i++) {
+        if (vm->unhandled[i].cs == cs && vm->unhandled[i].ip == ip) {
+            vm->unhandled[i].count++;
+            return;
+        }
+    }
+    if (vm->unhandled_count < VM38CD_MAX_UNHANDLED) {
+        Vm38cdUnhandled *u = &vm->unhandled[vm->unhandled_count++];
+        u->cs = cs;
+        u->ip = ip;
+        u->count = 1u;
+        u->est_nargs = est_nargs;
+    }
+}
+
+void vm38cd_clear_unhandled(Vm38cd *vm) {
+    if (!vm) return;
+    vm->unhandled_count = 0;
+}
+
+static int cmp_unhandled_desc(const void *a, const void *b) {
+    const Vm38cdUnhandled *ua = (const Vm38cdUnhandled *)a;
+    const Vm38cdUnhandled *ub = (const Vm38cdUnhandled *)b;
+    if (ub->count > ua->count) return 1;
+    if (ub->count < ua->count) return -1;
+    if (ua->cs != ub->cs) return (ua->cs < ub->cs) ? -1 : 1;
+    return (ua->ip < ub->ip) ? -1 : (ua->ip > ub->ip ? 1 : 0);
+}
+
+void vm38cd_print_unhandled(const Vm38cd *vm) {
+    if (!vm) return;
+    if (vm->unhandled_count == 0) {
+        printf("[VM38CD] Unhandled native CS:IP: 0 (all calls resolved)\n");
+        return;
+    }
+    Vm38cdUnhandled sorted[VM38CD_MAX_UNHANDLED];
+    int n = vm->unhandled_count;
+    if (n > VM38CD_MAX_UNHANDLED) n = VM38CD_MAX_UNHANDLED;
+    memcpy(sorted, vm->unhandled, (size_t)n * sizeof(Vm38cdUnhandled));
+    qsort(sorted, (size_t)n, sizeof(Vm38cdUnhandled), cmp_unhandled_desc);
+    printf("[VM38CD] Unhandled native CS:IP (%d distinct targets):\n", n);
+    for (int i = 0; i < n; i++) {
+        uint32_t lin = segoff_to_lin(sorted[i].cs, sorted[i].ip);
+        printf("  %3dx  %04X:%04X (0x%05X)  est_nargs=%u\n",
+               (int)sorted[i].count, sorted[i].cs, sorted[i].ip,
+               (unsigned)lin, (unsigned)sorted[i].est_nargs);
+    }
+}
+
 static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
                                          uint16_t tgt_seg,
                                          uint16_t tgt_off,
@@ -632,9 +684,26 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     uint32_t tlin = segoff_to_lin(tgt_seg, tgt_off);
     const Vm38cdFunc *callee = vm38cd_find_func(vm, tlin);
     if (!callee) {
-        vm->last_unhandled_cs = tgt_seg;
-        vm->last_unhandled_ip = tgt_off;
-        return VM38CD_ERR_UNHANDLED_NATIVE;
+        int flag_nargs = -1;
+        Vm38cdRetKind flag_ret = VM38CD_RET_W16;
+        decode_export_flags(export_flags, &flag_nargs, &flag_ret);
+        int est = (explicit_nargs >= 0) ? explicit_nargs : ((flag_nargs >= 0) ? flag_nargs : 0);
+        if (est > 16) est = 16;
+        vm38cd_record_unhandled(vm, tgt_seg, tgt_off, (uint8_t)est);
+        if (!vm->probe_mode) {
+            return VM38CD_ERR_UNHANDLED_NATIVE;
+        }
+        int pop_cnt = (est > vm->osp) ? vm->osp : est;
+        for (int i = 0; i < pop_cnt; i++) {
+            uint16_t dummy = 0u;
+            (void)pop_w(vm, &dummy);
+        }
+        if (flag_ret == VM38CD_RET_L32) {
+            return push_l(vm, 0u);
+        } else if (flag_ret != VM38CD_RET_VOID) {
+            return push_w(vm, 0u);
+        }
+        return VM38CD_OK;
     }
 
     int flag_nargs = -1;
