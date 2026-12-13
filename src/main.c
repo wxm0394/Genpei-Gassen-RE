@@ -3547,19 +3547,27 @@ static void run_vm38cd_turn(void) {
     vm.probe_mode = true;
     vm.max_steps = 5000u;
 
-    static const struct { const char *name; uint32_t lin; uint8_t nargs; uint16_t a0; } turn_fns[] = {
-        { "evt_kisegawa_check",      0x1CED8u, 0, 0 },
-        { "evt_return_kyoto_check",  0x1D04Cu, 0, 0 },
-        { "evt_kiyomori_death_check",0x1D150u, 0, 0 },
-        { "evt_yoshinaka_kyoto_chk", 0x1D366u, 0, 0 },
-        { "evt_fujikawa_check",      0x1D4EEu, 0, 0 },
-        { "evt_fire_oxen_check",     0x1D58Cu, 0, 0 },
-        { "evt_ichinotani_check",    0x1D61Cu, 0, 0 },
-        { "evt_yashima_fan_check",   0x1D752u, 0, 0 },
-        { "evt_asari_arrow_check",   0x1D832u, 0, 0 },
-        { "cmd_yabusame_train",      0x330FAu, 1, 0 },
-        { "cmd_shrine_pilgrimage",   0x33BF2u, 1, 0 },
-        { "cmd_waka_banquet",        0x35230u, 1, 0 },
+    static const struct { const char *name; uint32_t lin; uint8_t nargs; uint16_t a[5]; } turn_fns[] = {
+        { "evt_kisegawa_check",      0x1CED8u, 0, { 0 } },
+        { "evt_return_kyoto_check",  0x1D04Cu, 0, { 0 } },
+        { "evt_kiyomori_death_check",0x1D150u, 0, { 0 } },
+        { "evt_yoshinaka_kyoto_chk", 0x1D366u, 0, { 0 } },
+        { "evt_fujikawa_check",      0x1D4EEu, 0, { 0 } },
+        { "evt_fire_oxen_check",     0x1D58Cu, 0, { 0 } },
+        { "evt_ichinotani_check",    0x1D61Cu, 0, { 0 } },
+        { "evt_yashima_fan_check",   0x1D752u, 0, { 0 } },
+        { "evt_asari_arrow_check",   0x1D832u, 0, { 0 } },
+        { "cmd_yabusame_train",      0x330FAu, 1, { 0 } },
+        { "cmd_shrine_pilgrimage",   0x33BF2u, 1, { 0 } },
+        { "cmd_waka_banquet",        0x35230u, 1, { 0 } },
+        { "cmd_develop_kaikon",      0x31E62u, 2, { 0, 0 } },
+        { "strat_castle_tax_weight", 0x1C292u, 1, { 0 } },
+        { "strat_monthly_clan_evt",  0x1CC3Eu, 1, { 0 } },
+        { "strat_imperial_court",    0x21E34u, 0, { 0 } },
+        { "strat_map_castle_scan",   0x120E4u, 2, { 0x9000, 0 } },
+        { "strat_disaster_loop",     0x1C098u, 0, { 0 } },
+        { "ai_officer_loyalty_eval", 0x34DFEu, 2, { 0, 254 } },
+        { "ai_defection_eval",       0x35950u, 5, { 0, 0, 1, 2, 100 } },
     };
 
     int ran = 0, ok_cnt = 0;
@@ -3568,9 +3576,8 @@ static void run_vm38cd_turn(void) {
     for (size_t i = 0; i < sizeof(turn_fns) / sizeof(turn_fns[0]); i++) {
         uint32_t prev_steps = vm.steps;
         uint32_t ret = 0u;
-        uint16_t args[1] = { turn_fns[i].a0 };
         vm38cd_hal_push_key(&vm, 0x000Du);
-        Vm38cdStatus st = vm38cd_call(&vm, turn_fns[i].lin, args, turn_fns[i].nargs, &ret);
+        Vm38cdStatus st = vm38cd_call(&vm, turn_fns[i].lin, turn_fns[i].a, turn_fns[i].nargs, &ret);
         uint32_t used = vm.steps - prev_steps;
         ran++;
         if (st == VM38CD_OK) ok_cnt++;

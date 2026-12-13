@@ -426,7 +426,7 @@ check "VM38CD-HAL selftest summary"        "\[VM38CD-HAL-SELFTEST\] ALL PASS" --
 
 
 echo "== sub-task 42 (VM38CD-RUN): Live Main.exe Turn/Events & Battle Runners =="
-check "VM38CD-RUN 12/12 turn/evt OK (0 unhandled)" "\[VM38CD-TURN\] summary ran=12 ok=12 total_steps=[1-9][0-9]* native_calls=[1-9][0-9]* unhandled=0" --run-vm38cd-turn
+check "VM38CD-RUN 20/20 turn/strat/AI OK (0 unhand)" "\[VM38CD-TURN\] summary ran=20 ok=20 total_steps=[1-9][0-9]* native_calls=[1-9][0-9]* unhandled=0" --run-vm38cd-turn
 check "VM38CD-RUN turn 0 unhandled CS:IP"          "\[VM38CD\] Unhandled native CS:IP: 0 \(all calls resolved\)" --run-vm38cd-turn
 check "VM38CD-RUN 3/3 battle P-Code OK (0 unhand)" "\[VM38CD-BATTLE\] summary ran=3 ok=3 total_steps=[1-9][0-9]* native_calls=[1-9][0-9]* unhandled=0" --run-vm38cd-battle
 check "VM38CD-RUN battle 0 unhandled CS:IP"        "\[VM38CD\] Unhandled native CS:IP: 0 \(all calls resolved\)" --run-vm38cd-battle

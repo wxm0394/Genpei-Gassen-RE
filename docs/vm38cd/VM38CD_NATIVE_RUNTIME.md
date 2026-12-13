@@ -131,3 +131,22 @@ Verifies live `Sndata.gp` mapping (`1180/9`, Nasu no Yoichi #40 `skill_bits=0x10
 - **Verified Live Results**:
   - `--run-vm38cd-turn`: `ran=12 ok=12 total_steps=781 native_calls=76 unhandled=0`
   - `--run-vm38cd-battle`: `ran=3 ok=3 total_steps=1844 native_calls=147 unhandled=0`
+
+## 10. Strategic Main-Loop, Domestic, Disaster & AI Expansion (`--run-vm38cd-turn`, 20 Functions)
+
+Expanded `--run-vm38cd-turn` from 12 to **20 live `Main.exe` P-Code entry points**, adding 8 original strategic/AI/domestic/disaster-loop functions:
+
+1. `cmd_develop_kaikon` (`0x31E62`, `31CA:01C2`, `mod18_seg31CA.c`) — Domestic reclamation (`開墾`) command loop (`406` steps)
+2. `strat_castle_tax_weight` (`0x1C292`, `18A6:3832`, `mod02_seg18A6.c`) — Strategic castle tax weight calculation (`ret=0x0014`)
+3. `strat_monthly_clan_evt` (`0x1CC3E`, `18A6:41DE`, `mod03_seg18A6.c`) — Monthly clan event dispatcher (`36` steps)
+4. `strat_imperial_court` (`0x21E34`, `2078:16B4`, `mod09_seg2078.c`) — Imperial court diplomacy check
+5. `strat_map_castle_scan` (`0x120E4`, `1055:1B94`, `mod00_seg1055.c`) — Strategic map 39-castle ownership/status scan (`38` steps)
+6. `strat_disaster_loop` (`0x1C098`, `18A6:3638`, `mod02_seg18A6.c`) — Full 39-castle seasonal disaster & command-banner loop (`940` steps)
+7. `ai_officer_loyalty_eval` (`0x34DFE`, `31CA:315E`, `mod18_seg31CA.c`) — AI officer loyalty evaluation
+8. `ai_defection_eval` (`0x35950`, `31CA:3CB0`, `mod18_seg31CA.c`) — AI persuasion / defection probability & clan check (`56` steps)
+
+- **Wave 8 Disassembled Native Thunks (`src/vm38cd_hal.c`, +8 thunks)**:
+  - `43B3:2C14` (`cas_flg48_tst`), `43B3:1EB6` (`clan_active` scanning `DS:0x1A30..0x1A4E`), `43B3:26D4` (`cas_w36`), `43B3:1B60` (`clan_w0c`), `43B3:2278` (`cas_act_lord` checking `Officer+0x27` status `1|2`), `43B3:0FF2` (`off_flg43_b2`), `43B3:257C` (`cas_w30`), and `1055:379E` (`ui_clr_banner` PC-98 UI HAL noop).
+- **Verified Live Results**:
+  - `--run-vm38cd-turn`: `ran=20 ok=20 total_steps=2298 native_calls=191 unhandled=0`
+  - `--run-vm38cd-battle`: `ran=3 ok=3 total_steps=1844 native_calls=147 unhandled=0`
