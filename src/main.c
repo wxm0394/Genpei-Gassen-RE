@@ -24,6 +24,7 @@
 #include "hud.h"
 #include "movie.h"
 #include "fmdrv.h"
+#include "vm38cd.h"
 
 static char s_asset_dir[256] = "games/yphz";
 
@@ -3263,6 +3264,150 @@ static void v30_selftest_run(void) {
 
 
 
+
+typedef struct {
+    uint16_t enemy_troops;
+    uint16_t stat_a;
+    uint16_t stat_b;
+    uint16_t stat_c;
+    uint16_t has_bonus;
+    uint16_t captured_prob;
+} Vm38cdTestCtx;
+
+static Vm38cdStatus vm_test_43b3_1c2a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)ud;
+    *out_ret = (nargs > 0 && args[0] != 0) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus vm_test_troops(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs;
+    *out_ret = ((Vm38cdTestCtx *)ud)->enemy_troops;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus vm_test_officer_id(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)ud;
+    *out_ret = (nargs > 0) ? args[0] : 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus vm_test_stat_a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs;
+    *out_ret = ((Vm38cdTestCtx *)ud)->stat_a;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus vm_test_stat_b(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs;
+    *out_ret = ((Vm38cdTestCtx *)ud)->stat_b;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus vm_test_stat_c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs;
+    *out_ret = ((Vm38cdTestCtx *)ud)->stat_c;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus vm_test_has_bonus(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs;
+    *out_ret = ((Vm38cdTestCtx *)ud)->has_bonus;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus vm_test_roll_pct(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm;
+    Vm38cdTestCtx *ctx = (Vm38cdTestCtx *)ud;
+    uint16_t prob = (nargs > 0) ? args[0] : 0u;
+    ctx->captured_prob = prob;
+    *out_ret = (prob >= 20u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+static void vm38cd_selftest_run(void) {
+    Vm38cd vm;
+    if (!vm38cd_init(&vm)) {
+        printf("[VM38CD-SELFTEST] FAIL (init)\n");
+        return;
+    }
+
+    Vm38cdStatus st = vm38cd_load_main_exe(&vm, "games/yphz/Main.exe");
+    bool unpack_ok = (st == VM38CD_OK && vm.module_count == 27 && vm.func_count == 2118 &&
+                      vm38cd_find_func(&vm, 0x18A8Eu) != NULL &&
+                      vm38cd_find_func(&vm, 0x18E42u) != NULL &&
+                      vm38cd_find_func(&vm, 0x18AA8u) != NULL &&
+                      vm38cd_find_func(&vm, 0x26FEEu) != NULL);
+    printf("[VM38CD] unpack status=%s mods=%d funcs=%d\n",
+           vm38cd_status_str(st), vm.module_count, vm.func_count);
+
+    /* 2. Pure P-Code identity: fn_18A6_002E @ 0x18A8E */
+    uint16_t id_args[1] = { 0x1337u };
+    uint32_t id_ret = 0;
+    Vm38cdStatus st_id = vm38cd_call(&vm, 0x18A8Eu, id_args, 1, &id_ret);
+    bool id_ok = (st_id == VM38CD_OK && id_ret == 0x1337u);
+    printf("[VM38CD] pure_id status=%s ret=0x%04X\n", vm38cd_status_str(st_id), (unsigned)id_ret);
+
+    /* 3. Real P-Code loop + DGROUP indexed array: fn_18A6_03E2 @ 0x18E42 */
+    const uint16_t arr5_off = 0xE000u;
+    const int16_t arr5[6] = { 10, 20, 30, 40, 50, -1 };
+    for (int i = 0; i < 6; i++) {
+        vm38cd_wr16(&vm, vm.ds, (uint16_t)(arr5_off + (uint16_t)i * 2u), (uint16_t)arr5[i]);
+    }
+    const uint16_t arr10_off = 0xE040u;
+    for (int i = 0; i < 10; i++) {
+        vm38cd_wr16(&vm, vm.ds, (uint16_t)(arr10_off + (uint16_t)i * 2u), (uint16_t)(100 + i));
+    }
+    uint32_t len5 = 0, len8 = 0;
+    uint16_t a5[1] = { arr5_off }, a10[1] = { arr10_off };
+    Vm38cdStatus st_l5 = vm38cd_call(&vm, 0x18E42u, a5, 1, &len5);
+    Vm38cdStatus st_l8 = vm38cd_call(&vm, 0x18E42u, a10, 1, &len8);
+    bool loop_ok = (st_l5 == VM38CD_OK && len5 == 5u && st_l8 == VM38CD_OK && len8 == 8u);
+    printf("[VM38CD] loop_idx len5=%u len8=%u\n", (unsigned)len5, (unsigned)len8);
+
+    /* 4. Native 8086 thunk bridge: fn_18A6_0048 @ 0x18AA8 -> CALLN_S 43B3:1C2A */
+    vm38cd_register_native(&vm, 0x43B3u, 0x1C2Au, vm_test_43b3_1c2a, 1, VM38CD_RET_W16, "chk_flag", NULL);
+    uint16_t t0[1] = { 0u }, t1[1] = { 7u };
+    uint32_t r0 = 99u, r1 = 99u;
+    Vm38cdStatus st_n0 = vm38cd_call(&vm, 0x18AA8u, t0, 1, &r0);
+    Vm38cdStatus st_n1 = vm38cd_call(&vm, 0x18AA8u, t1, 1, &r1);
+    bool thunk_ok = (st_n0 == VM38CD_OK && r0 == 0u && st_n1 == VM38CD_OK && r1 == 1u);
+    printf("[VM38CD] thunk_bridge r0=%u r1=%u native_calls=%u\n",
+           (unsigned)r0, (unsigned)r1, (unsigned)vm.native_calls);
+
+    /* 5. Live battle P-Code: kassen_agitate_prob @ 0x26FEE (2078:686E) */
+    vm38cd_register_default_natives(&vm);
+    Vm38cdTestCtx ctx = { 80u, 80u, 60u, 72u, 1u, 0u };
+    vm38cd_register_native(&vm, 0x43B3u, 0x3840u, vm_test_troops,     1, VM38CD_RET_W16, "unit_troops", &ctx);
+    vm38cd_register_native(&vm, 0x43B3u, 0x35FAu, vm_test_officer_id, 1, VM38CD_RET_W16, "unit_officer", &ctx);
+    vm38cd_register_native(&vm, 0x43B3u, 0x09D0u, vm_test_stat_a,     1, VM38CD_RET_W16, "stat_a", &ctx);
+    vm38cd_register_native(&vm, 0x43B3u, 0x07D8u, vm_test_stat_b,     1, VM38CD_RET_W16, "stat_b", &ctx);
+    vm38cd_register_native(&vm, 0x43B3u, 0x0D12u, vm_test_stat_c,     1, VM38CD_RET_W16, "stat_c", &ctx);
+    vm38cd_register_native(&vm, 0x2078u, 0x6530u, vm_test_has_bonus,  1, VM38CD_RET_W16, "has_bonus", &ctx);
+    vm38cd_register_native(&vm, 0x3B1Au, 0x5C02u, vm_test_roll_pct,   1, VM38CD_RET_W16, "roll_pct", &ctx);
+
+    uint16_t ag_args[2] = { 1u, 2u };
+    uint32_t ag_low = 99u, ag_hi = 99u;
+    Vm38cdStatus st_ag0 = vm38cd_call(&vm, 0x26FEEu, ag_args, 2, &ag_low);
+    ctx.enemy_troops = 500u;
+    Vm38cdStatus st_ag1 = vm38cd_call(&vm, 0x26FEEu, ag_args, 2, &ag_hi);
+    /* Expected prob: (max(80,60)>>2) + (72/6) = 20 + 12 = 32; + pct(32,15)=4 => 36 */
+    bool battle_ok = (st_ag0 == VM38CD_OK && ag_low == 0u &&
+                      st_ag1 == VM38CD_OK && ag_hi == 1u &&
+                      ctx.captured_prob == 36u);
+    printf("[VM38CD] kassen_agitate low=%u hi=%u prob=%u steps=%u\n",
+           (unsigned)ag_low, (unsigned)ag_hi, (unsigned)ctx.captured_prob, (unsigned)vm.steps);
+
+    vm38cd_destroy(&vm);
+
+    if (unpack_ok && id_ok && loop_ok && thunk_ok && battle_ok) {
+        printf("[VM38CD-SELFTEST] ALL PASS\n");
+    } else {
+        printf("[VM38CD-SELFTEST] FAIL (unpack=%d id=%d loop=%d thunk=%d battle=%d)\n",
+               unpack_ok ? 1 : 0, id_ok ? 1 : 0, loop_ok ? 1 : 0, thunk_ok ? 1 : 0, battle_ok ? 1 : 0);
+    }
+}
+
 static void v40_selftest_run(void) {
     MessageFile msgs;
     if (!message_load("games/yphz/Message.gp", &msgs)) {
@@ -3980,6 +4125,7 @@ int main(int argc, char *argv[]) {
     bool        v38_selftest = false;          // --v38-selftest
     bool        v39_selftest = false;          // --v39-selftest
     bool        v40_selftest = false;          // --v40-selftest
+    bool        vm38cd_selftest = false;       // --vm38cd-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -4295,6 +4441,8 @@ int main(int argc, char *argv[]) {
             v39_selftest = true;
         } else if (strcmp(argv[i], "--v40-selftest") == 0) {
             v40_selftest = true;
+        } else if (strcmp(argv[i], "--vm38cd-selftest") == 0) {
+            vm38cd_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -4408,6 +4556,10 @@ int main(int argc, char *argv[]) {
     }
     if (v40_selftest) {
         v40_selftest_run();
+        return 0;
+    }
+    if (vm38cd_selftest) {
+        vm38cd_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {

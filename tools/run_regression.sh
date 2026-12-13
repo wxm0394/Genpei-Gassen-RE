@@ -408,6 +408,14 @@ check "V40B Interactive Y/N branch split"  "\[V40\] story_branch choice=1 yes_id
 check "V40C PC-98 640x400 UI frame & ABI"  "\[V40\] pc98_ui ok=1 story=24,272,592x104 sc_size=71274" --v40-selftest
 check "V40 selftest summary"               "\[V40-SELFTEST\] ALL PASS" --v40-selftest
 
+
+echo "== sub-task 40 (VM38CD): Native 38CD P-Code Virtual Machine for Main.exe =="
+check "VM38CD Main.exe unpack & 27/2118"   "\[VM38CD\] unpack status=OK mods=27 funcs=2118" --vm38cd-selftest
+check "VM38CD pure P-Code identity 18A8E"  "\[VM38CD\] pure_id status=OK ret=0x1337" --vm38cd-selftest
+check "VM38CD P-Code loop/DGROUP 18E42"    "\[VM38CD\] loop_idx len5=5 len8=8" --vm38cd-selftest
+check "VM38CD native 8086 thunk bridge"    "\[VM38CD\] thunk_bridge r0=0 r1=1 native_calls=2" --vm38cd-selftest
+check "VM38CD battle 26FEE & ALL PASS"     "\[VM38CD-SELFTEST\] ALL PASS" --vm38cd-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
