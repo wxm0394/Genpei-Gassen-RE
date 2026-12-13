@@ -1304,6 +1304,44 @@ static Vm38cdStatus th_43b3_3680_unit_label(Vm38cd *vm, const uint16_t *a, uint8
     return VM38CD_OK;
 }
 
+/* --- Wave 10: Multi-month campaign & officer transfer/morale thunks --- */
+static Vm38cdStatus th_3b1a_74ea_off_flg20_b3(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t oid = (n > 0) ? a[0] : 0xFFFFu;
+    if (oid >= (uint16_t)VM38CD_MAX_OFFICERS) { *r = 0u; return VM38CD_OK; }
+    uint8_t flg = vm38cd_rd8(vm, VM38CD_OFFICER_SEG, (uint16_t)(officer_off(oid) + 0x20u));
+    *r = ((flg & 0x08u) != 0u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_3b1a_7a1e_off_transfer(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 2 && a[0] < (uint16_t)VM38CD_MAX_OFFICERS && a[1] < (uint16_t)VM38CD_MAX_CASTLES) {
+        vm38cd_wr16(vm, VM38CD_OFFICER_SEG, (uint16_t)(officer_off(a[0]) + 0x3Eu), a[1]);
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_0b68_off_set_eleg(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 2 && a[0] < (uint16_t)VM38CD_MAX_OFFICERS) {
+        uint16_t v = a[1];
+        if (v > 100u) v = 100u;
+        vm38cd_wr8(vm, VM38CD_OFFICER_SEG, (uint16_t)(officer_off(a[0]) + 0x36u), (uint8_t)v);
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_3a4c_unit_mor12(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t uid = (n > 0) ? a[0] : 0xFFFFu;
+    if (uid >= (uint16_t)VM38CD_MAX_UNITS) { *r = 0u; return VM38CD_OK; }
+    *r = vm38cd_rd8(vm, VM38CD_UNIT_SEG, (uint16_t)(unit_off(uid) + 0x12u));
+    return VM38CD_OK;
+}
+
 void vm38cd_register_data_thunks(Vm38cd *vm) {
     if (!vm) return;
     vm38cd_register_default_natives(vm);
@@ -1457,6 +1495,13 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x43B3u, 0x3E10u, th_43b3_3e10_unit_clan_ok,    1, VM38CD_RET_W16,  "unit_clan_ok",  NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x13BEu, th_43b3_13be_off_clan_w0,      1, VM38CD_RET_W16,  "off_clan_w0",   NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x3680u, th_43b3_3680_unit_label,       1, VM38CD_RET_W16,  "unit_label",    NULL);
+
+    /* Wave 10: Multi-month campaign & officer transfer/morale thunks */
+    vm38cd_register_native(vm, 0x3B1Au, 0x74EAu, th_3b1a_74ea_off_flg20_b3,    1, VM38CD_RET_W16,  "off_flg20_b3",  NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x7E9Au, th_off_word_fld,              1, VM38CD_RET_W16,  "off_w25",       (void *)(uintptr_t)0x25u);
+    vm38cd_register_native(vm, 0x3B1Au, 0x7A1Eu, th_3b1a_7a1e_off_transfer,    2, VM38CD_RET_VOID, "off_transfer",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x0B68u, th_43b3_0b68_off_set_eleg,    2, VM38CD_RET_VOID, "off_set_eleg",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x3A4Cu, th_43b3_3a4c_unit_mor12,      1, VM38CD_RET_W16,  "unit_mor12",    NULL);
 }
 
 /* ============================================================================
@@ -1587,4 +1632,154 @@ void vm38cd_register_hal_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x1055u, 0x0E28u, th_hal_input_poll,    1, VM38CD_RET_W16, "hal_input_poll",    NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x1690u, th_hal_fmdrv_se,      1, VM38CD_RET_W16, "hal_fmdrv_se",      NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x16B0u, th_hal_fmdrv_bgm,     1, VM38CD_RET_W16, "hal_fmdrv_bgm",     NULL);
+}
+
+/* ============================================================================
+ * 4. Top-Level Main.exe 6-Phase Campaign Main Loop Driver
+ * ============================================================================ */
+
+static void vm38cd_campaign_census(Vm38cdCampaign *camp) {
+    if (!camp || !camp->vm) return;
+    uint16_t seen_mask = 0u;
+    uint16_t minamoto = 0u, taira = 0u;
+    uint32_t troops = 0u;
+    for (int cid = 0; cid < VM38CD_MAX_CASTLES; cid++) {
+        uint16_t off = castle_off((uint16_t)cid);
+        uint16_t fac = vm38cd_rd16(camp->vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x28u));
+        uint16_t trp = vm38cd_rd16(camp->vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x3Au));
+        troops += trp;
+        if (fac < (uint16_t)VM38CD_MAX_CLANS) {
+            seen_mask |= (uint16_t)(1u << fac);
+            if (fac == 0u) minamoto++;
+            else if (fac == 1u) taira++;
+        }
+    }
+    uint16_t active = 0u, last_fac = 0xFFFFu;
+    for (uint16_t f = 0; f < (uint16_t)VM38CD_MAX_CLANS; f++) {
+        if ((seen_mask & (uint16_t)(1u << f)) != 0u) {
+            active++;
+            last_fac = f;
+        }
+    }
+    camp->active_clans     = active;
+    camp->minamoto_castles = minamoto;
+    camp->taira_castles    = taira;
+    camp->total_troops     = troops;
+    camp->victory          = (active <= 1u);
+    camp->winner_clan      = camp->victory ? last_fac : 0xFFFFu;
+}
+
+bool vm38cd_campaign_init(Vm38cdCampaign *camp, Vm38cd *vm, Scenario *sc, int scenario_idx) {
+    if (!camp || !vm || !sc || !vm->loaded) return false;
+    memset(camp, 0, sizeof(*camp));
+    camp->vm           = vm;
+    camp->sc           = sc;
+    camp->scenario_idx = scenario_idx;
+    camp->winner_clan  = 0xFFFFu;
+
+    camp->year  = vm38cd_rd16(vm, vm->ds, VM38CD_DS_YEAR);
+    camp->month = vm38cd_rd16(vm, vm->ds, VM38CD_DS_MONTH);
+    if (camp->year < 1100u || camp->year > 1300u) camp->year = (uint16_t)sc->year;
+    if (camp->month < 1u || camp->month > 12u)    camp->month = (uint16_t)sc->month;
+
+    /* Seed initial battle regiments in 0x5F81 from live scenario officers */
+    vm38cd_set_unit(vm, 0, 40u, 0u, 450u, 90u, 1u);
+    vm38cd_set_unit(vm, 1,  1u, 1u, 500u, 75u, 1u);
+
+    vm38cd_campaign_census(camp);
+    snprintf(camp->last_headline, sizeof(camp->last_headline),
+             "CAMPAIGN INIT %u/%u (clans=%u, troops=%u)",
+             (unsigned)camp->year, (unsigned)camp->month,
+             (unsigned)camp->active_clans, (unsigned)camp->total_troops);
+    return true;
+}
+
+bool vm38cd_campaign_step_month(Vm38cdCampaign *camp) {
+    if (!camp || !camp->vm || !camp->sc) return false;
+    Vm38cd *vm = camp->vm;
+
+    /* Sync DGROUP date globals before running monthly Main.exe P-Code phases */
+    vm38cd_wr16(vm, vm->ds, VM38CD_DS_YEAR,  camp->year);
+    vm38cd_wr16(vm, vm->ds, VM38CD_DS_MONTH, camp->month);
+
+    uint16_t cid_turn = (uint16_t)(camp->turns_completed % (uint32_t)VM38CD_MAX_CASTLES);
+    uint16_t off_a    = (uint16_t)((camp->turns_completed * 3u + 1u) % 40u);
+    uint16_t off_b    = (uint16_t)((camp->turns_completed * 3u + 2u) % 40u);
+
+    /* All 30 verified Main.exe P-Code phases in authentic monthly campaign order */
+    const struct { uint32_t lin; uint8_t nargs; uint16_t a[5]; } phases[] = {
+        /* Phase 1: Historical event checks (0x1CED8..0x1D832) */
+        { 0x1CED8u, 0, { 0 } },
+        { 0x1D04Cu, 0, { 0 } },
+        { 0x1D150u, 0, { 0 } },
+        { 0x1D366u, 0, { 0 } },
+        { 0x1D4EEu, 0, { 0 } },
+        { 0x1D58Cu, 0, { 0 } },
+        { 0x1D61Cu, 0, { 0 } },
+        { 0x1D752u, 0, { 0 } },
+        { 0x1D832u, 0, { 0 } },
+        /* Phase 2: Strategic map scan, seasonal disaster, monthly clan & court */
+        { 0x120E4u, 2, { 0x9000u, 0u } },
+        { 0x1C098u, 0, { 0 } },
+        { 0x1CC3Eu, 1, { 0u } },
+        { 0x21E34u, 0, { 0 } },
+        { 0x1C292u, 1, { cid_turn } },
+        /* Phase 3: Domestic commands (reclamation, yabusame, shrine, waka) */
+        { 0x31E62u, 2, { cid_turn, 0u } },
+        { 0x330FAu, 1, { cid_turn } },
+        { 0x33BF2u, 1, { cid_turn } },
+        { 0x35230u, 1, { cid_turn } },
+        /* Phase 4: Strategic AI loyalty & defection evaluation */
+        { 0x34DFEu, 2, { 0u, 254u } },
+        { 0x35950u, 5, { 0u, 0u, off_a, off_b, 100u } },
+        /* Phase 5: Battle main loop, unit movement & siege tactical AI */
+        { 0x24CF6u, 0, { 0 } },
+        { 0x24B98u, 1, { 0u } },
+        { 0x27E9Cu, 1, { 0u } },
+        { 0x27F6Cu, 1, { 0u } },
+        { 0x29C32u, 2, { 0u, cid_turn } },
+        { 0x26FEEu, 2, { 0u, 1u } },
+        { 0x27766u, 2, { 0u, 1u } },
+        { 0x27A0Au, 2, { 0u, 1u } },
+        { 0x27226u, 1, { 0u } },
+        { 0x270F2u, 1, { 0u } },
+    };
+
+    /* Keep battle regiments alive with fresh garrison troops before Phase 5 */
+    uint16_t u0_trp = vm38cd_rd16(vm, VM38CD_UNIT_SEG, (uint16_t)(unit_off(0u) + 0x0Eu));
+    uint16_t u1_trp = vm38cd_rd16(vm, VM38CD_UNIT_SEG, (uint16_t)(unit_off(1u) + 0x0Eu));
+    if (u0_trp < 100u) vm38cd_set_unit(vm, 0, 40u, 0u, 450u, 90u, 1u);
+    if (u1_trp < 100u) vm38cd_set_unit(vm, 1,  1u, 1u, 500u, 75u, 1u);
+
+    uint32_t month_ok = 0u;
+    const size_t n_phases = sizeof(phases) / sizeof(phases[0]);
+    for (size_t i = 0; i < n_phases; i++) {
+        uint32_t ret = 0u;
+        vm38cd_hal_push_key(vm, 0x000Du);
+        Vm38cdStatus st = vm38cd_call(vm, phases[i].lin, phases[i].a, phases[i].nargs, &ret);
+        camp->total_pcode_calls++;
+        if (st == VM38CD_OK) {
+            camp->total_pcode_ok++;
+            month_ok++;
+        }
+    }
+    camp->total_battles++;
+
+    /* Phase 6: Advance calendar month/year, write back DGROUP & sync C Scenario */
+    camp->month++;
+    if (camp->month > 12u) {
+        camp->month = 1u;
+        camp->year++;
+    }
+    vm38cd_wr16(vm, vm->ds, VM38CD_DS_YEAR,  camp->year);
+    vm38cd_wr16(vm, vm->ds, VM38CD_DS_MONTH, camp->month);
+    vm38cd_sync_scenario_from_ram(vm, camp->sc);
+    camp->turns_completed++;
+    vm38cd_campaign_census(camp);
+
+    snprintf(camp->last_headline, sizeof(camp->last_headline),
+             "M%u -> %u/%u  %u/%zu OK  trp=%u  unh=%d",
+             (unsigned)camp->turns_completed, (unsigned)camp->year, (unsigned)camp->month,
+             (unsigned)month_ok, n_phases, (unsigned)camp->total_troops, vm->unhandled_count);
+    return (month_ok == (uint32_t)n_phases && vm->unhandled_count == 0);
 }

@@ -293,6 +293,30 @@ Vm38cdStatus vm38cd_call_native(Vm38cd *vm,
 void vm38cd_clear_unhandled(Vm38cd *vm);
 void vm38cd_print_unhandled(const Vm38cd *vm);
 
+
+/* Top-level Main.exe 38CD Campaign Main Loop state */
+typedef struct {
+    Vm38cd   *vm;
+    Scenario *sc;
+    int       scenario_idx;
+    uint16_t  year;
+    uint16_t  month;
+    uint32_t  turns_completed;
+    uint32_t  total_pcode_calls;
+    uint32_t  total_pcode_ok;
+    uint32_t  total_battles;
+    uint16_t  active_clans;
+    uint16_t  minamoto_castles;
+    uint16_t  taira_castles;
+    uint32_t  total_troops;
+    bool      victory;
+    uint16_t  winner_clan;
+    char      last_headline[128];
+} Vm38cdCampaign;
+
+bool vm38cd_campaign_init(Vm38cdCampaign *camp, Vm38cd *vm, Scenario *sc, int scenario_idx);
+bool vm38cd_campaign_step_month(Vm38cdCampaign *camp);
+
 const char *vm38cd_status_str(Vm38cdStatus st);
 
 #endif /* YPHZ_VM38CD_H */

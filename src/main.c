@@ -3670,6 +3670,69 @@ static void run_vm38cd_battle(void) {
 }
 
 
+
+static void run_vm38cd_campaign(int months) {
+    if (months < 1) months = 6;
+    if (months > 60) months = 60;
+
+    Vm38cd vm;
+    Scenario sc;
+    if (!vm38cd_init(&vm) ||
+        vm38cd_load_main_exe(&vm, "games/yphz/Main.exe") != VM38CD_OK ||
+        !scenario_load("games/yphz/Sndata.gp", 0, &sc) ||
+        !vm38cd_map_sndata_file(&vm, "games/yphz/Sndata.gp", 0)) {
+        printf("[VM38CD-CAMPAIGN] FAIL (init/load)\n");
+        vm38cd_destroy(&vm);
+        return;
+    }
+
+    FmdrvPlayer fmdrv;
+    memset(&fmdrv, 0, sizeof(fmdrv));
+    fmdrv_player_init(&fmdrv, 44100u, false);
+    Vm38cdHal hal = { &sc, NULL, &fmdrv, false, true };
+    vm38cd_attach_hal(&vm, &hal);
+    vm38cd_register_data_thunks(&vm);
+    vm38cd_register_hal_thunks(&vm);
+    vm.probe_mode = true;
+    vm.max_steps = 5000u;
+
+    Vm38cdCampaign camp;
+    if (!vm38cd_campaign_init(&camp, &vm, &sc, 0)) {
+        printf("[VM38CD-CAMPAIGN] FAIL (campaign_init)\n");
+        vm38cd_destroy(&vm);
+        return;
+    }
+
+    printf("[VM38CD-CAMPAIGN] Starting %d-month Main.exe 38CD campaign (%u/%u, clans=%u, troops=%u)\n",
+           months, (unsigned)camp.year, (unsigned)camp.month,
+           (unsigned)camp.active_clans, (unsigned)camp.total_troops);
+
+    int months_ok = 0;
+    for (int m = 0; m < months; m++) {
+        uint32_t prev_steps = vm.steps;
+        uint32_t prev_nat   = vm.native_calls;
+        uint16_t start_y = camp.year, start_m = camp.month;
+        bool ok = vm38cd_campaign_step_month(&camp);
+        if (ok) months_ok++;
+        printf("  Month %02d (%u/%02u -> %u/%02u): %s  steps=%-5u nat=%-4u clans=%u trp=%u\n",
+               m + 1, (unsigned)start_y, (unsigned)start_m,
+               (unsigned)camp.year, (unsigned)camp.month,
+               ok ? "OK  " : "WARN",
+               (unsigned)(vm.steps - prev_steps),
+               (unsigned)(vm.native_calls - prev_nat),
+               (unsigned)camp.active_clans, (unsigned)camp.total_troops);
+    }
+
+    bool sc_sync = (sc.year == (int)camp.year && sc.month == (int)camp.month);
+    vm38cd_print_unhandled(&vm);
+    printf("[VM38CD-CAMPAIGN] summary months=%d/%d end_date=%u/%u pcode_ok=%u/%u total_steps=%u native_calls=%u sc_sync=%d unhandled=%d\n",
+           months_ok, months, (unsigned)camp.year, (unsigned)camp.month,
+           (unsigned)camp.total_pcode_ok, (unsigned)camp.total_pcode_calls,
+           (unsigned)vm.steps, (unsigned)vm.native_calls,
+           sc_sync ? 1 : 0, vm.unhandled_count);
+    vm38cd_destroy(&vm);
+}
+
 static void run_vm38cd_sdl(bool selftest_mode) {
     if (!hal_video_init("《源平合戦》 - 38CD Native P-Code VM (SDL2/PC-98)", 2)) {
         printf("[VM38CD-SDL] FAIL (hal_video_init)\n");
@@ -3826,6 +3889,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     }
 
     /* Interactive 60 FPS SDL2 PC-98 VM runtime window */
+    Vm38cdCampaign camp;
+    vm38cd_campaign_init(&camp, &vm, &sc, 0);
     int sel = 11; /* Default highlight: cmd_waka_banquet */
     int scroll = 0;
     const int vis_rows = 12;
@@ -3839,6 +3904,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         bool trigger_run = false;
         bool trigger_turn_all = false;
         bool trigger_bat_all = false;
+        bool trigger_camp_step = false;
 
         if (inp.key == YPHZ_KEY_ESCAPE) break;
         if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
@@ -3853,6 +3919,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             trigger_turn_all = true;
         } else if (inp.key == YPHZ_KEY_B) {
             trigger_bat_all = true;
+        } else if (inp.key == YPHZ_KEY_C) {
+            trigger_camp_step = true;
         }
 
         if (inp.lbutton_pressed && inp.mouse_x >= 16 && inp.mouse_x < 310 &&
@@ -3868,7 +3936,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         if (sel < scroll) scroll = sel;
         if (sel >= scroll + vis_rows) scroll = sel - vis_rows + 1;
 
-        if (need_redraw || trigger_run || trigger_turn_all || trigger_bat_all) {
+        if (need_redraw || trigger_run || trigger_turn_all || trigger_bat_all || trigger_camp_step) {
             hal_video_clear(0u);
 
             /* Header bar */
@@ -3912,7 +3980,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_draw_string_8x16(334, 132, st4, 7u);
             hal_video_draw_string_8x16(334, 156, st5, 5u);
             hal_video_draw_string_8x16(334, 184, "ENTER/CLK: Run Selected", 3u);
-            hal_video_draw_string_8x16(334, 204, "R: Run Turn20  B: Battle10", 3u);
+            hal_video_draw_string_8x16(334, 204, "R:Turn20 B:Bat10 C:NextMon", 3u);
             hal_video_draw_string_8x16(334, 224, "ESC: Quit VM Window", 3u);
 
             /* Bottom PC-98 3B1A:* live viewport frame */
@@ -3939,6 +4007,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 last_st = (ok_c == 20) ? VM38CD_OK : VM38CD_ERR_UNHANDLED_OP;
                 snprintf(last_log, sizeof(last_log), "TURN20: %d/20 OK  steps=%u  unhandled=%d",
                          ok_c, (unsigned)last_steps, vm.unhandled_count);
+                hal_video_draw_string_8x16(34, 278, last_log, 6u);
+            } else if (trigger_camp_step) {
+                uint32_t prev = vm.steps;
+                bool ok_m = vm38cd_campaign_step_month(&camp);
+                last_steps = vm.steps - prev;
+                last_st = ok_m ? VM38CD_OK : VM38CD_ERR_UNHANDLED_OP;
+                snprintf(last_log, sizeof(last_log), "%s", camp.last_headline);
                 hal_video_draw_string_8x16(34, 278, last_log, 6u);
             } else if (trigger_bat_all) {
                 int ok_c = 0;
@@ -4690,6 +4765,7 @@ int main(int argc, char *argv[]) {
     bool        do_run_vm38cd_battle = false;  // --run-vm38cd-battle
     bool        do_vm38cd_sdl = false;         // --vm38cd-sdl
     bool        do_vm38cd_sdl_selftest = false;// --vm38cd-sdl-selftest
+    int         vm38cd_campaign_months = 0;    // --run-vm38cd-campaign [N]
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -5017,6 +5093,11 @@ int main(int argc, char *argv[]) {
             do_vm38cd_sdl = true;
         } else if (strcmp(argv[i], "--vm38cd-sdl-selftest") == 0) {
             do_vm38cd_sdl_selftest = true;
+        } else if (strcmp(argv[i], "--run-vm38cd-campaign") == 0) {
+            vm38cd_campaign_months = 6;
+            if (i + 1 < argc && argv[i + 1][0] >= '1' && argv[i + 1][0] <= '9') {
+                vm38cd_campaign_months = atoi(argv[++i]);
+            }
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -5154,6 +5235,10 @@ int main(int argc, char *argv[]) {
     }
     if (do_vm38cd_sdl) {
         run_vm38cd_sdl(false);
+        return 0;
+    }
+    if (vm38cd_campaign_months > 0) {
+        run_vm38cd_campaign(vm38cd_campaign_months);
         return 0;
     }
     if (dump_kisetsu) {

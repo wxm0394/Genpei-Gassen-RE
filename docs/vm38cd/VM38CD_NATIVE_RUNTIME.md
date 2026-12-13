@@ -187,3 +187,20 @@ Expanded `--run-vm38cd-battle` (and the interactive `--vm38cd-sdl` launcher) fro
   - `--run-vm38cd-battle`: `ran=10 ok=10 total_steps=4753 native_calls=392 unhandled=0`
   - `--run-vm38cd-turn`: `ran=20 ok=20 total_steps=2298 native_calls=191 unhandled=0`
   - `--vm38cd-sdl-selftest`: `ALL PASS` (`221/221` regression PASS)
+
+## 13. Top-Level 6-Phase `Main.exe` Campaign Main Loop (`--run-vm38cd-campaign`)
+
+Implemented `Vm38cdCampaign` (`vm38cd_campaign_init()` + `vm38cd_campaign_step_month()` in `include/vm38cd.h` / `src/vm38cd_hal.c`), chaining all **30 verified `Main.exe` P-Code functions** into a persistent multi-month campaign driver:
+
+- **6-Phase Monthly Cycle**:
+  1. **Historical Event Checks** (`0x1CED8..0x1D832`) evaluated against live `DS:0x396A` (year) & `DS:0x3968` (month).
+  2. **Strategic Map, Disaster & Court** (`0x120E4`, `0x1C098`, `0x1CC3E`, `0x21E34`, `0x1C292`).
+  3. **Domestic Commands** (`0x31E62`, `0x330FA`, `0x33BF2`, `0x35230`).
+  4. **Strategic AI Evaluation** (`0x34DFE`, `0x35950`).
+  5. **Battle Main Loop, Movement & Siege Tactical AI** (`0x24CF6`, `0x24B98`, `0x27E9C`, `0x27F6C`, `0x29C32`, `0x26FEE`, `0x27766`, `0x27A0A`, `0x27226`, `0x270F2`).
+  6. **Calendar Advance, RAM -> `Scenario` Sync & Census** (`DS:0x3968/0x396A` updated, `vm38cd_sync_scenario_from_ram()` synced, live 39-castle / 15-clan / 196,500-troop census).
+- **Wave 10 Disassembled Native Thunks (`src/vm38cd_hal.c`, +5 thunks)**:
+  - `3B1A:74EA` (`off_flg20_b3`), `3B1A:7E9A` (`off_w25`), `3B1A:7A1E` (`off_transfer`), `43B3:0B68` (`off_set_eleg`), `43B3:3A4C` (`unit_mor12`).
+- **Interactive & CLI Entry Points**:
+  - `./bin/yphz_engine --run-vm38cd-campaign 6`: `months=6/6 end_date=1181/3 pcode_ok=180/180 total_steps=43997 native_calls=3690 sc_sync=1 unhandled=0` (`224/224` regression PASS).
+  - `./bin/yphz_engine --vm38cd-sdl`: Press `C` to step 1 full 6-phase campaign month live inside the 640×400 PC-98 SDL2 window.

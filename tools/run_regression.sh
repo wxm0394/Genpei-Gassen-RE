@@ -438,6 +438,12 @@ check "VM38CD-SDL 0EFC -> InputState keys/xy"    "\[VM38CD-SDL\] input_0efc ok=1
 check "VM38CD-SDL live P-Code 3/3 (0 unhandled)" "\[VM38CD-SDL\] live_pcode ok=3/3 vid=[1-9][0-9]* inp=[1-9][0-9]* boxes=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
+
+echo "== sub-task 44 (VM38CD-CAMPAIGN): Top-Level 6-Phase Main.exe Campaign Loop =="
+check "VM38CD-CAMPAIGN 6-month 180/180 OK (0 unh)" "\[VM38CD-CAMPAIGN\] summary months=6/6 end_date=1181/3 pcode_ok=180/180 total_steps=[1-9][0-9]* native_calls=[1-9][0-9]* sc_sync=1 unhandled=0" --run-vm38cd-campaign 6
+check "VM38CD-CAMPAIGN live Sndata army census"   "\[VM38CD-CAMPAIGN\] Starting 6-month Main\.exe 38CD campaign \(1180/9, clans=15, troops=196500\)" --run-vm38cd-campaign 6
+check "VM38CD-CAMPAIGN 0 unhandled CS:IP"        "\[VM38CD\] Unhandled native CS:IP: 0 \(all calls resolved\)" --run-vm38cd-campaign 6
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
