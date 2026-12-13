@@ -87,6 +87,7 @@ bool vm38cd_init(Vm38cd *vm) {
     vm->sp = 0xFE00u;
     vm->bp = 0xFE00u;
     vm->max_steps = VM38CD_DEFAULT_STEPS;
+    vm->rng_state = 0x11800901u;
     return true;
 }
 
@@ -1878,6 +1879,26 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
     }
     vm->osp = start_osp;
     return VM38CD_OK;
+}
+
+Vm38cdStatus vm38cd_call_native(Vm38cd *vm,
+                                uint16_t cs,
+                                uint16_t ip,
+                                const uint16_t *args,
+                                uint8_t nargs,
+                                uint32_t *out_ret) {
+    if (!vm) return VM38CD_ERR_BAD_IMAGE;
+    const Vm38cdNativeHook *hook = vm38cd_find_native(vm, cs, ip);
+    if (!hook) {
+        vm->last_unhandled_cs = cs;
+        vm->last_unhandled_ip = ip;
+        return VM38CD_ERR_UNHANDLED_NATIVE;
+    }
+    uint32_t rv = 0u;
+    vm->native_calls++;
+    Vm38cdStatus st = hook->fn(vm, args, nargs, &rv, hook->user_data);
+    if (out_ret) *out_ret = rv;
+    return st;
 }
 
 const char *vm38cd_status_str(Vm38cdStatus st) {

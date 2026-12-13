@@ -3408,6 +3408,122 @@ static void vm38cd_selftest_run(void) {
     }
 }
 
+
+static Vm38cdStatus vm_hal_test_bonus0(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 1u;
+    return VM38CD_OK;
+}
+
+static void vm38cd_hal_selftest_run(void) {
+    Vm38cd vm;
+    Scenario sc;
+    if (!vm38cd_init(&vm) ||
+        vm38cd_load_main_exe(&vm, "games/yphz/Main.exe") != VM38CD_OK ||
+        !scenario_load("games/yphz/Sndata.gp", 0, &sc) ||
+        !vm38cd_map_sndata_file(&vm, "games/yphz/Sndata.gp", 0)) {
+        printf("[VM38CD-HAL-SELFTEST] FAIL (init/load)\n");
+        vm38cd_destroy(&vm);
+        return;
+    }
+
+    vm38cd_register_data_thunks(&vm);
+    vm38cd_register_hal_thunks(&vm);
+
+    /* 1. Verify Sndata.gp -> 0x556F / 0x5C72 / DGROUP mapping via live 43B3:* thunks */
+    uint16_t yr = vm38cd_rd16(&vm, vm.ds, VM38CD_DS_YEAR);
+    uint8_t  mo = vm38cd_rd8(&vm, vm.ds, VM38CD_DS_MONTH);
+    uint16_t yoichi_arg[1] = { 40u };
+    uint32_t yoichi_skl = 0u, yoichi_lead = 0u;
+    vm38cd_call_native(&vm, 0x43B3u, 0x1092u, yoichi_arg, 1, &yoichi_skl);
+    vm38cd_call_native(&vm, 0x43B3u, 0x07D8u, yoichi_arg, 1, &yoichi_lead);
+    bool map_ok = (yr == 1180u && mo == 9u &&
+                   ((yoichi_skl & SKILL_BIT_KYUJUTSU) != 0u) &&
+                   (int)yoichi_lead == sc.officers[40].lead);
+    printf("[VM38CD-HAL] sndata_map date=%u/%u yoichi_skl=0x%02X lead=%u\n",
+           (unsigned)yr, (unsigned)mo, (unsigned)(yoichi_skl & 0xFFu), (unsigned)yoichi_lead);
+
+    /* 2. Verify 43B3 castle adjacency + clamped write-back + Scenario sync */
+    int c0 = 0;
+    int adj_c = (sc.castles[c0].num_conns > 0) ? sc.castles[c0].conns[0] : 1;
+    uint16_t adj_args[2] = { (uint16_t)c0, (uint16_t)adj_c };
+    uint16_t non_args[2] = { 0u, 38u };
+    uint32_t is_adj = 0u, is_non = 1u;
+    vm38cd_call_native(&vm, 0x43B3u, 0x20F0u, adj_args, 2, &is_adj);
+    vm38cd_call_native(&vm, 0x43B3u, 0x20F0u, non_args, 2, &is_non);
+
+    uint16_t g_args[2] = { 0u, (uint16_t)(sc.castles[0].rice + 100) };
+    uint16_t t_args[2] = { 0u, 150u };
+    uint16_t m_args[2] = { 0u, 1200u };
+    vm38cd_call_native(&vm, 0x43B3u, 0x5362u, g_args, 2, NULL);
+    vm38cd_call_native(&vm, 0x43B3u, 0x5410u, t_args, 2, NULL);
+    vm38cd_call_native(&vm, 0x43B3u, 0x5440u, m_args, 2, NULL);
+    vm38cd_sync_scenario_from_ram(&vm, &sc);
+    bool rw_ok = (is_adj == 1u && is_non == 0u &&
+                  sc.castles[0].gold == sc.castles[0].rice &&
+                  sc.castles[0].training == 100 &&
+                  sc.castles[0].morale == MAX_CASTLE_MORALE);
+    printf("[VM38CD-HAL] castle_rw adj=%u/%u gold=%d trn=%d mor=%d\n",
+           (unsigned)is_adj, (unsigned)is_non,
+           sc.castles[0].gold, sc.castles[0].training, sc.castles[0].morale);
+
+    /* 3. Live 0x26FEE battle P-Code reading real Sndata Officer #40 + Unit[0..1] RAM */
+    vm38cd_set_unit(&vm, 0, 40u, 0u, 400u, 90u, 1u);
+    vm38cd_set_unit(&vm, 1, 1u,  1u,  80u, 70u, 1u);
+    vm38cd_register_native(&vm, 0x2078u, 0x6530u, vm_hal_test_bonus0, 1, VM38CD_RET_W16, "has_bonus", NULL);
+    uint16_t ag_args[2] = { 0u, 1u };
+    uint32_t ag0 = 99u, ag1 = 99u;
+    Vm38cdStatus st0 = vm38cd_call(&vm, 0x26FEEu, ag_args, 2, &ag0);
+    vm38cd_set_unit(&vm, 1, 1u, 1u, 500u, 70u, 1u);
+    Vm38cdStatus st1 = vm38cd_call(&vm, 0x26FEEu, ag_args, 2, &ag1);
+    bool live_ok = (st0 == VM38CD_OK && ag0 == 0u && st1 == VM38CD_OK && (ag1 == 0u || ag1 == 1u));
+    printf("[VM38CD-HAL] live_26fee st=%s/%s low=%u hi=%u\n",
+           vm38cd_status_str(st0), vm38cd_status_str(st1), (unsigned)ag0, (unsigned)ag1);
+
+    /* 4. PC-98 HAL thunks: hal_video + input queue + live FmdrvPlayer OPL2 SE mixer */
+    FmdrvPlayer fmdrv;
+    memset(&fmdrv, 0, sizeof(fmdrv));
+    fmdrv_player_init(&fmdrv, 44100u, false);
+    Vm38cdHal hal = { &sc, NULL, &fmdrv, false, true };
+    vm38cd_attach_hal(&vm, &hal);
+    vm38cd_hal_push_key(&vm, 0x000Du);
+    vm38cd_hal_push_key(&vm, 0x001Bu);
+
+    uint16_t v_arg[1] = { 1u };
+    uint16_t se_arg[1] = { (uint16_t)OPL2_SE_FANFARE };
+    uint16_t bgm_arg[1] = { 5u };
+    uint32_t k1 = 0u, k2 = 0u;
+    vm38cd_call_native(&vm, 0x1055u, 0x0E06u, v_arg, 1, NULL);
+    vm38cd_call_native(&vm, 0x3B1Au, 0x71C2u, v_arg, 1, NULL);
+    vm38cd_call_native(&vm, 0x3B1Au, 0x7F9Au, v_arg, 1, NULL);
+    vm38cd_call_native(&vm, 0x1055u, 0x0E28u, v_arg, 1, &k1);
+    vm38cd_call_native(&vm, 0x1055u, 0x0E28u, v_arg, 1, &k2);
+    vm38cd_call_native(&vm, 0x3B1Au, 0x1690u, se_arg, 1, NULL);
+    vm38cd_call_native(&vm, 0x3B1Au, 0x16B0u, bgm_arg, 1, NULL);
+
+    int16_t pcm[256];
+    fmdrv_render_samples(&fmdrv, pcm, 256);
+    int peak = 0;
+    for (int i = 0; i < 256; i++) {
+        int a = pcm[i] < 0 ? -pcm[i] : pcm[i];
+        if (a > peak) peak = a;
+    }
+    bool hal_ok = (vm.hal_video_ops == 3u && vm.hal_input_ops == 2u && vm.hal_audio_ops == 2u &&
+                   k1 == 0x000Du && k2 == 0x001Bu && vm.last_bgm_track == 5u && peak > 0);
+    printf("[VM38CD-HAL] pc98_hal vid=%u inp=%u aud=%u keys=0x%02X/0x%02X bgm=%u peak=%d\n",
+           (unsigned)vm.hal_video_ops, (unsigned)vm.hal_input_ops, (unsigned)vm.hal_audio_ops,
+           (unsigned)k1, (unsigned)k2, (unsigned)vm.last_bgm_track, peak);
+
+    vm38cd_destroy(&vm);
+
+    if (map_ok && rw_ok && live_ok && hal_ok) {
+        printf("[VM38CD-HAL-SELFTEST] ALL PASS\n");
+    } else {
+        printf("[VM38CD-HAL-SELFTEST] FAIL (map=%d rw=%d live=%d hal=%d)\n",
+               map_ok ? 1 : 0, rw_ok ? 1 : 0, live_ok ? 1 : 0, hal_ok ? 1 : 0);
+    }
+}
+
 static void v40_selftest_run(void) {
     MessageFile msgs;
     if (!message_load("games/yphz/Message.gp", &msgs)) {
@@ -4126,6 +4242,7 @@ int main(int argc, char *argv[]) {
     bool        v39_selftest = false;          // --v39-selftest
     bool        v40_selftest = false;          // --v40-selftest
     bool        vm38cd_selftest = false;       // --vm38cd-selftest
+    bool        vm38cd_hal_selftest = false;   // --vm38cd-hal-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -4443,6 +4560,8 @@ int main(int argc, char *argv[]) {
             v40_selftest = true;
         } else if (strcmp(argv[i], "--vm38cd-selftest") == 0) {
             vm38cd_selftest = true;
+        } else if (strcmp(argv[i], "--vm38cd-hal-selftest") == 0) {
+            vm38cd_hal_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -4560,6 +4679,10 @@ int main(int argc, char *argv[]) {
     }
     if (vm38cd_selftest) {
         vm38cd_selftest_run();
+        return 0;
+    }
+    if (vm38cd_hal_selftest) {
+        vm38cd_hal_selftest_run();
         return 0;
     }
     if (dump_kisetsu) {

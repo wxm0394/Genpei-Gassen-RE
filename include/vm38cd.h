@@ -5,22 +5,51 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "scenario.h"
+#include "input.h"
+#include "fmdrv.h"
+
 /* ============================================================================
  * Native 38CD (Microsoft C 7.0 16-bit P-Code) Virtual Machine for Main.exe
  *
  * Unpacks games/yphz/Main.exe directly in C into a 1 MB real-mode address
- * space (BASE_SEG=0x1055, DGROUP_SEG=0x619F, VM_SEG=0x38CD), discovers all
- * 27 P-Code modules and 2,118 functions from the live image, and executes
- * original 38CD primary + 0xE6 extended P-Code bytecode with a C11 native
- * 8086 thunk bridge.
+ * space, maps Sndata.gp / Scenario tables to their exact real-mode segments,
+ * discovers all 27 P-Code modules and 2,118 functions, and executes original
+ * 38CD primary + 0xE6 extended P-Code with C11 43B3/3B1A data & PC-98 HAL
+ * (hal_video / input / fmdrv) thunk bridges.
  * ============================================================================ */
 
 #define VM38CD_RAM_SIZE         0x100000u /* 1 MB flat real-mode address space */
 #define VM38CD_BASE_SEG         0x1055u
-#define VM38CD_DGROUP_SEG       0x619Fu
-#define VM38CD_DGROUP_LIN       (VM38CD_DGROUP_SEG << 4)
 #define VM38CD_VM_SEG           0x38CDu
 #define VM38CD_VM_LIN           (VM38CD_VM_SEG << 4)
+#define VM38CD_DGROUP_SEG       0x619Fu
+#define VM38CD_DGROUP_LIN       (VM38CD_DGROUP_SEG << 4)
+
+/* Exact Main.exe real-mode segments for Sndata & live battle tables */
+#define VM38CD_OFFICER_SEG      0x556Fu   /* 400 x 71B (0x47) at 0x556F0 */
+#define VM38CD_CLAN_SEG         0x5C5Eu   /*  16 x 20B (0x14) at 0x5C5E0 */
+#define VM38CD_CASTLE_SEG       0x5C72u   /*  39 x 76B (0x4C) at 0x5C720 */
+#define VM38CD_UNIT_SEG         0x5F81u   /*  81 x 22B (0x16) at 0x5F810 */
+
+#define VM38CD_OFFICER_STRIDE   0x47u
+#define VM38CD_CLAN_STRIDE      0x14u
+#define VM38CD_CASTLE_STRIDE    0x4Cu
+#define VM38CD_UNIT_STRIDE      0x16u
+
+#define VM38CD_MAX_OFFICERS     400
+#define VM38CD_MAX_CLANS        16
+#define VM38CD_MAX_CASTLES      39
+#define VM38CD_MAX_UNITS        81
+
+/* Key verified DGROUP (DS = 0x619F) global offsets */
+#define VM38CD_DS_MONTH         0x3968u
+#define VM38CD_DS_YEAR          0x396Au
+#define VM38CD_DS_DATE_FLAGS    0x8EFEu
+#define VM38CD_DS_AI_CTX        0x9202u
+#define VM38CD_DS_AI_CASTLE     0x9212u
+#define VM38CD_DS_MAINEVT_FP    0x9348u
+#define VM38CD_DS_EVT_FLAGS     0x934Au
 
 #define VM38CD_MAX_MODULES      64
 #define VM38CD_MAX_FUNCS        4096
@@ -28,6 +57,7 @@
 #define VM38CD_MAX_CALL_DEPTH   64
 #define VM38CD_OSTK_SIZE        256
 #define VM38CD_DEFAULT_STEPS    200000u
+#define VM38CD_KEY_QUEUE_CAP    16
 
 typedef enum {
     VM38CD_OK = 0,
@@ -52,9 +82,6 @@ typedef enum {
 
 typedef struct Vm38cd Vm38cd;
 
-/* Native 8086 export thunk callback.
- * args[0] = top-of-stack argument ([bp+6]), args[1] = next ([bp+8]), ...
- * Returns VM38CD_OK on success; write 16-bit/32-bit result to *out_ret. */
 typedef Vm38cdStatus (*Vm38cdNativeFn)(Vm38cd *vm,
                                        const uint16_t *args,
                                        uint8_t nargs,
@@ -74,13 +101,13 @@ typedef struct {
 } Vm38cdModule;
 
 typedef struct {
-    uint32_t lin;       /* Entry stub linear address (0xE8 rel16) */
-    uint32_t code_lin;  /* First P-Code bytecode byte (lin + 6)   */
+    uint32_t lin;
+    uint32_t code_lin;
     uint16_t seg;
-    uint16_t off;       /* lin - seg_base                         */
-    uint8_t  frame_idx; /* Local frame size index byte            */
-    uint16_t bx_init;   /* Per-function BX literal/slot base      */
-    int      mod_index; /* Index into vm->modules[]               */
+    uint16_t off;
+    uint8_t  frame_idx;
+    uint16_t bx_init;
+    int      mod_index;
 } Vm38cdFunc;
 
 typedef struct {
@@ -102,9 +129,19 @@ typedef struct {
     bool              is_local_call;
 } Vm38cdFrame;
 
+/* PC-98 Host HAL bindings attached to the 38CD VM */
+typedef struct {
+    Scenario    *scenario;      /* Optional live C Scenario for bidirectional sync */
+    InputState  *input;         /* Optional SDL2 InputState for key/mouse thunks   */
+    FmdrvPlayer *fmdrv;         /* Optional OPL2 FMDRV player for BGM/SE thunks    */
+    bool         video_enabled; /* Forward video thunks to hal_video when true     */
+    bool         se_enabled;    /* Forward OPL2 SE triggers to fmdrv_play_se       */
+} Vm38cdHal;
+
 struct Vm38cd {
     uint8_t       *ram; /* 1 MB heap-allocated flat real-mode memory */
     bool           loaded;
+    bool           sndata_mapped;
 
     Vm38cdModule   modules[VM38CD_MAX_MODULES];
     int            module_count;
@@ -115,21 +152,34 @@ struct Vm38cd {
     Vm38cdNativeHook natives[VM38CD_MAX_NATIVES];
     int              native_count;
 
+    /* Host HAL bindings & headless telemetry */
+    Vm38cdHal      hal;
+    uint32_t       rng_state;
+    uint16_t       event_flags;
+    uint16_t       key_queue[VM38CD_KEY_QUEUE_CAP];
+    int            key_head;
+    int            key_tail;
+    uint32_t       hal_video_ops;
+    uint32_t       hal_input_ops;
+    uint32_t       hal_audio_ops;
+    uint16_t       last_bgm_track;
+    uint16_t       last_se_id;
+
     /* CPU / Stack Machine Registers */
     uint16_t       ds;
     uint16_t       ss;
     uint16_t       sp;
     uint16_t       bp;
-    uint32_t       tmp;       /* 16/32-bit temp register */
-    uint16_t       tmp_seg;   /* far temp segment */
+    uint32_t       tmp;
+    uint16_t       tmp_seg;
 
-    /* Comparison state (for CMP_U16 / CMP_S32 / CMP_U32 -> JL/JLE/JG/JGE/JE/JNE) */
+    /* Comparison state */
     bool           cmp_valid;
     bool           cmp_unsigned;
     int32_t        cmp_a;
     int32_t        cmp_b;
 
-    /* Expression operand stack (16-bit words; 32-bit values stored lo then hi) */
+    /* Expression operand stack */
     uint16_t       ostk[VM38CD_OSTK_SIZE];
     int            osp;
 
@@ -157,11 +207,37 @@ void vm38cd_destroy(Vm38cd *vm);
 /* Unpack games/yphz/Main.exe into 1 MB real-mode RAM and discover all modules/functions. */
 Vm38cdStatus vm38cd_load_main_exe(Vm38cd *vm, const char *exe_path);
 
-/* Lookup discovered P-Code function by linear entry address (e.g. 0x18E42, 0x26FEE). */
+/* Map Sndata.gp raw scenario block (0..3) directly into 0x556F/0x5C5E/0x5C72 + DGROUP. */
+bool vm38cd_map_sndata_file(Vm38cd *vm, const char *sndata_path, int scenario_idx);
+
+/* Bidirectional Scenario <-> Main.exe real-mode RAM synchronization. */
+bool vm38cd_map_scenario(Vm38cd *vm, const Scenario *sc);
+bool vm38cd_sync_scenario_from_ram(const Vm38cd *vm, Scenario *sc);
+
+/* Populate a battle unit/regiment slot (0..80) in 0x5F81:0000. */
+bool vm38cd_set_unit(Vm38cd *vm,
+                     int unit_id,
+                     uint16_t officer_id,
+                     uint16_t faction_id,
+                     uint16_t troops,
+                     uint16_t morale,
+                     uint16_t flags);
+
+/* Direct 0x5C72 Castle setters matching Main.exe 43B3 clamp rules. */
+void vm38cd_castle_set_gold(Vm38cd *vm, int castle_id, int value);
+void vm38cd_castle_set_troops(Vm38cd *vm, int castle_id, int value);
+void vm38cd_castle_set_training(Vm38cd *vm, int castle_id, int value);
+void vm38cd_castle_set_morale(Vm38cd *vm, int castle_id, int value);
+
+/* PC-98 Host HAL binding & synthetic headless input queue. */
+void vm38cd_attach_hal(Vm38cd *vm, const Vm38cdHal *hal);
+bool vm38cd_hal_push_key(Vm38cd *vm, uint16_t key_code);
+
+/* Function lookup */
 const Vm38cdFunc *vm38cd_find_func(const Vm38cd *vm, uint32_t lin);
 const Vm38cdFunc *vm38cd_find_func_segoff(const Vm38cd *vm, uint16_t seg, uint16_t off);
 
-/* Native 8086 thunk registration (intercepts CALLN/CALLF to cs:ip). */
+/* Native 8086 thunk registration */
 bool vm38cd_register_native(Vm38cd *vm,
                             uint16_t cs,
                             uint16_t ip,
@@ -171,10 +247,11 @@ bool vm38cd_register_native(Vm38cd *vm,
                             const char *name,
                             void *user_data);
 
-/* Register verified default 8086 math/utility thunks (3B1A:597E, 3B1A:5A38, etc.). */
 void vm38cd_register_default_natives(Vm38cd *vm);
+void vm38cd_register_data_thunks(Vm38cd *vm);
+void vm38cd_register_hal_thunks(Vm38cd *vm);
 
-/* Real-mode memory helpers (bounds-checked against 1 MB RAM). */
+/* Real-mode memory helpers */
 uint8_t  vm38cd_rd8(const Vm38cd *vm, uint16_t seg, uint16_t off);
 uint16_t vm38cd_rd16(const Vm38cd *vm, uint16_t seg, uint16_t off);
 uint32_t vm38cd_rd32(const Vm38cd *vm, uint16_t seg, uint16_t off);
@@ -182,14 +259,19 @@ void     vm38cd_wr8(Vm38cd *vm, uint16_t seg, uint16_t off, uint8_t v);
 void     vm38cd_wr16(Vm38cd *vm, uint16_t seg, uint16_t off, uint16_t v);
 void     vm38cd_wr32(Vm38cd *vm, uint16_t seg, uint16_t off, uint32_t v);
 
-/* Execute a discovered P-Code function at linear address `func_lin` with `nargs`
- * 16-bit arguments (args[0] -> [bp+6], args[1] -> [bp+8], ...).
- * Returns VM38CD_OK and writes 16/32-bit return value to *out_ret (if non-NULL). */
+/* Execute a discovered P-Code function */
 Vm38cdStatus vm38cd_call(Vm38cd *vm,
                          uint32_t func_lin,
                          const uint16_t *args,
                          uint8_t nargs,
                          uint32_t *out_ret);
+
+Vm38cdStatus vm38cd_call_native(Vm38cd *vm,
+                                uint16_t cs,
+                                uint16_t ip,
+                                const uint16_t *args,
+                                uint8_t nargs,
+                                uint32_t *out_ret);
 
 const char *vm38cd_status_str(Vm38cdStatus st);
 

@@ -69,3 +69,44 @@ Verified live executions straight from `games/yphz/Main.exe`:
 1. **DGROUP Scenario Mapping**: Map `Sndata*.gp` / `Scenario` state directly into `DS` (`0x619F`) globals (`0x9202`, `0x9212`, etc.).
 2. **8086 Data Accessor Thunks (`43B3:*`, `3B1A:*`)**: Implement the remaining unit/officer/castle getter/setter and RNG thunks in C11.
 3. **PC-98 HAL Thunks**: Bind `Main.exe` display, input, file I/O (`INT 21h` / `Mainevt` / `Message.gp`), and FM sound (`FMDRV`) native exports to the existing SDL2/OPL2 subsystems (`hal_video`, `input`, `fmdrv`).
+
+---
+
+## 7. Sndata Real-Mode RAM Mapping, `43B3:*` Data Thunks & PC-98 HAL (`src/vm38cd_hal.c`)
+
+### 7.1 Exact `Main.exe` Real-Mode Table Segments
+
+Disassembly of `3B1A:703A`, `43B3:16AA`, `43B3:1F4A`, and `43B3:31FC` verified the live real-mode memory map of `Sndata.gp` inside `Main.exe`:
+
+| Table | Pointer Helper | Count × Stride | Real-Mode `SEG:0000` | Linear Range |
+|---|---|---|---|---|
+| **Officers** | `3B1A:703A` | `400 × 71 B (0x47)` | `0x556F:0000` | `0x556F0..0x5C5DF` |
+| **Clans** | `43B3:16AA` | `16 × 20 B (0x14)` | `0x5C5E:0000` | `0x5C5E0..0x5C71F` |
+| **Castles** | `43B3:1F4A` | `39 × 76 B (0x4C)` | `0x5C72:0000` | `0x5C720..0x5D2B3` |
+| **Battle Units** | `43B3:31FC` | `81 × 22 B (0x16)` | `0x5F81:0000` | `0x5F810..0x5FF05` |
+| **DGROUP** | `DS` | Date / AI / Event globals | `0x619F:0000` | `DS:0x3968` (month), `DS:0x396A` (year), `DS:0x934A` (events) |
+
+- `vm38cd_map_sndata_file()` copies raw `games/yphz/Sndata.gp` scenario blocks (`0..3`) straight into `0x556F`/`0x5C5E`/`0x5C72` + `DGROUP`.
+- `vm38cd_map_scenario()` / `vm38cd_sync_scenario_from_ram()` provide bidirectional synchronization with the C `Scenario` struct.
+
+### 7.2 `43B3:*` & `3B1A:*` Data Read/Write Thunks (`vm38cd_register_data_thunks`)
+
+Registers 42 verified native 8086 thunks operating directly on `Main.exe` real-mode RAM:
+- **Officers (`0x556F`)**: `3B1A:703A/729A/72B0`, `43B3:07D8` (lead), `0886`, `09D0` (intel), `0B08` (elegance), `0BB6` (merit), `0D12` (tactics), `1092` (skill bits), `10D2` (faction).
+- **Clans (`0x5C5E`)**: `43B3:16AA/170E/19D6/1C2A`.
+- **Castles (`0x5C72`)**: `43B3:1F4A/20C6/20F0` (road adjacency), `2192/21A8/221E/2238/238A/23CC/2814/2B2C`, plus clamped setters `43B3:5362` (`gold` `0..rice`), `53E0` (`troops` `0..999`), `5410` (`training` `0..100`), `5440` (`morale` `0..999`).
+- **Battle Units (`0x5F81`)**: `43B3:31FC/34EC/3572/35E4/35FA/3840/397E`.
+- **Math / RNG / Events (`3B1A`)**: `596E` (`min_u16`), `597E` (`max_u16`), `5A0E` (`muldiv_u16`), `5A38` (`pct_u16`), `5A4A` (`wavg_u16`), `5AF8` (`sat_add`), `5B0C` (`sat_sub`), `5BC8` (`ai_ratio`), `5C02` (`roll_pct`), `5C1C` (`rand_tri`), `5CAC` (`check_event_flag`), `0072`, `007C`.
+
+### 7.3 PC-98 HAL Thunk Bridge (`vm38cd_register_hal_thunks`)
+
+- **Video (`hal_video`)**: `1055:0E06` (`hal_video_present`), `3B1A:71C2` (`hal_video_draw_text_sjis`), `3B1A:7F9A` (`hal_video_fill_rect`).
+- **Input (`input`)**: `1055:0E28` (polls `InputState` or drains the headless `vm38cd_hal_push_key()` queue).
+- **Audio (`fmdrv`)**: `3B1A:1690` (`fmdrv_play_se` live OPL2 SE mixer), `3B1A:16B0` (BGM track command).
+
+### 7.4 Verification (`--vm38cd-hal-selftest`)
+
+```bash
+./bin/yphz_engine --vm38cd-hal-selftest
+```
+Verifies live `Sndata.gp` mapping (`1180/9`, Nasu no Yoichi #40 `skill_bits=0x10`, `lead=52`), `43B3` castle adjacency & clamped write-back synced to `Scenario`, live `0x26FEE` battle P-Code executing directly off mapped `Sndata.gp` RAM with zero mock callbacks, and `hal_video`/`input`/`fmdrv` OPL2 SE PCM output (`213/213` regression PASS).

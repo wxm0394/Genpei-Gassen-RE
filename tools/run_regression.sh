@@ -416,6 +416,14 @@ check "VM38CD P-Code loop/DGROUP 18E42"    "\[VM38CD\] loop_idx len5=5 len8=8" -
 check "VM38CD native 8086 thunk bridge"    "\[VM38CD\] thunk_bridge r0=0 r1=1 native_calls=2" --vm38cd-selftest
 check "VM38CD battle 26FEE & ALL PASS"     "\[VM38CD-SELFTEST\] ALL PASS" --vm38cd-selftest
 
+
+echo "== sub-task 41 (VM38CD-HAL): Sndata DGROUP Map, 43B3 R/W & PC-98 HAL Thunks =="
+check "VM38CD-HAL Sndata -> 556F/DGROUP"    "\[VM38CD-HAL\] sndata_map date=1180/9 yoichi_skl=0x10 lead=[1-9][0-9]*" --vm38cd-hal-selftest
+check "VM38CD-HAL 43B3 castle R/W & sync"  "\[VM38CD-HAL\] castle_rw adj=1/0 gold=[1-9][0-9]* trn=100 mor=999" --vm38cd-hal-selftest
+check "VM38CD-HAL live 26FEE off Sndata"   "\[VM38CD-HAL\] live_26fee st=OK/OK low=0 hi=[01]" --vm38cd-hal-selftest
+check "VM38CD-HAL video/input/OPL2 SE"     "\[VM38CD-HAL\] pc98_hal vid=3 inp=2 aud=2 keys=0x0D/0x1B bgm=5 peak=[1-9][0-9]*" --vm38cd-hal-selftest
+check "VM38CD-HAL selftest summary"        "\[VM38CD-HAL-SELFTEST\] ALL PASS" --vm38cd-hal-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
