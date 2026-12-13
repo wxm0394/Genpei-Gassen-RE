@@ -167,3 +167,23 @@ Wired the original `Main.exe` `3B1A:*` C++ UI framework and `3B1A:0EFC` event qu
   - Opens a 640×400 (2×) SDL2 PC-98 window with real-time VM telemetry, a clickable/scrollable list of all 23 verified `Main.exe` P-Code entries (`UP/DOWN`, `ENTER`/Click, `R` Turn20, `B` Battle3, `ESC` Quit), and a live bottom PC-98 viewport rendering `3B1A:*` boxes and Shift-JIS text.
 - **Headless Verification (`./bin/yphz_engine --vm38cd-sdl-selftest`)**:
   - Verified in sub-task 43 (`221/221` regression PASS): `ui_3b1a ok=1 fb_px=49856`, `input_0efc ok=1 cr=0x0D esc=0x1B up=0x0B xy=320,200`, `live_pcode ok=3/3 vid=25 inp=5 boxes=6 unhandled=0`.
+
+## 12. Battle Main Loop, Unit Movement & Siege Tactical AI (`--run-vm38cd-battle`, 10 Functions)
+
+Expanded `--run-vm38cd-battle` (and the interactive `--vm38cd-sdl` launcher) from 3 to **10 live `Main.exe` battle P-Code entry points** (30 total verified functions across Turn + Battle):
+
+1. `kassen_unit_turn_loop` (`0x24CF6`, `2078:4576`, `mod07_seg2078.c`) — Full 81-unit battle turn maintenance & supply loop (`1,197` steps)
+2. `kassen_unit_march_check` (`0x24B98`, `2078:4418`, `mod10_seg2078.c`) — Unit marching / tile-castle / attrition check
+3. `kassen_ai_siege_supply` (`0x27E9C`, `2078:771C`, `mod07_seg2078.c`) — Battle tactical AI supply & forage decision (`418` steps)
+4. `kassen_ai_morale_loss` (`0x27F6C`, `2078:77EC`, `mod09_seg2078.c`) — Battle tactical AI morale & casualty calculation (`988` steps)
+5. `kassen_siege_assault_eval` (`0x29C32`, `28FD:0C62`, `mod15_seg28FD.c`) — Siege assault & castle garrison evaluation
+6. `kassen_cmd_entice` (`0x27226`, `2078:6AA6`, `mod09_seg2078.c`) — Battle tactical command 「誘兵」 (`50` steps)
+7. `kassen_cmd_scatter` (`0x270F2`, `2078:6972`, `mod10_seg2078.c`) — Battle tactical command 「散兵」 (`50` steps)
+
+- **Wave 9 Disassembled Native Thunks (`src/vm38cd_hal.c`, +16 thunks)**:
+  - **Unit / Battle State (`43B3:*`)**: `3D48` (`unit_active`), `370C` (`unit_gold`), `3746` (`unit_sub_gold`), `37A6` (`unit_food`), `37E0` (`unit_sub_food`), `388A` (`unit_sub_trp2`), `3ABA` (`unit_sub_b12`), `39B8` (`unit_comb_trp`), `3E10` (`unit_clan_ok`), `3680` (`unit_label`), `13BE` (`off_clan_w0`), `2C44` (`cas_flg48_b5`).
+  - **Battle Map / Target / UI (`18A6:*`, `1055:3882`)**: `18A6:1C62` (`tile_is_cas`), `18A6:1CB0` (`tile_castle`), `18A6:2480` (`bat_target`), `1055:3882` (`ui_map_refresh`).
+- **Verified Live Results**:
+  - `--run-vm38cd-battle`: `ran=10 ok=10 total_steps=4753 native_calls=392 unhandled=0`
+  - `--run-vm38cd-turn`: `ran=20 ok=20 total_steps=2298 native_calls=191 unhandled=0`
+  - `--vm38cd-sdl-selftest`: `ALL PASS` (`221/221` regression PASS)

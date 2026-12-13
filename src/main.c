@@ -3627,9 +3627,16 @@ static void run_vm38cd_battle(void) {
     vm38cd_set_unit(&vm, 1,  1u, 1u, 500u, 75u, 1u); /* Taira: Officer #1 */
 
     static const struct { const char *name; uint32_t lin; uint8_t nargs; uint16_t a0; uint16_t a1; } bat_fns[] = {
-        { "kassen_agitate_prob",     0x26FEEu, 2, 0, 1 },
-        { "kassen_field_recruit",    0x27766u, 2, 0, 1 },
-        { "kassen_supply_desertion", 0x27A0Au, 2, 0, 1 },
+        { "kassen_agitate_prob",      0x26FEEu, 2, 0, 1 },
+        { "kassen_field_recruit",     0x27766u, 2, 0, 1 },
+        { "kassen_supply_desertion",  0x27A0Au, 2, 0, 1 },
+        { "kassen_unit_turn_loop",    0x24CF6u, 0, 0, 0 },
+        { "kassen_unit_march_check",  0x24B98u, 1, 0, 0 },
+        { "kassen_ai_siege_supply",   0x27E9Cu, 1, 0, 0 },
+        { "kassen_ai_morale_loss",    0x27F6Cu, 1, 0, 0 },
+        { "kassen_siege_assault_eval",0x29C32u, 2, 0, 0 },
+        { "kassen_cmd_entice",        0x27226u, 1, 0, 0 },
+        { "kassen_cmd_scatter",       0x270F2u, 1, 0, 0 },
     };
 
     int ran = 0, ok_cnt = 0;
@@ -3728,9 +3735,16 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         { "strat_disaster_loop",     0x1C098u, 0, { 0 },             false },
         { "ai_officer_loyalty_eval", 0x34DFEu, 2, { 0, 254 },        false },
         { "ai_defection_eval",       0x35950u, 5, { 0, 0, 1, 2, 100 }, false },
-        { "kassen_agitate_prob",     0x26FEEu, 2, { 0, 1 },          true  },
-        { "kassen_field_recruit",    0x27766u, 2, { 0, 1 },          true  },
-        { "kassen_supply_desertion", 0x27A0Au, 2, { 0, 1 },          true  },
+        { "kassen_agitate_prob",      0x26FEEu, 2, { 0, 1 },          true  },
+        { "kassen_field_recruit",     0x27766u, 2, { 0, 1 },          true  },
+        { "kassen_supply_desertion",  0x27A0Au, 2, { 0, 1 },          true  },
+        { "kassen_unit_turn_loop",    0x24CF6u, 0, { 0 },             true  },
+        { "kassen_unit_march_check",  0x24B98u, 1, { 0 },             true  },
+        { "kassen_ai_siege_supply",   0x27E9Cu, 1, { 0 },             true  },
+        { "kassen_ai_morale_loss",    0x27F6Cu, 1, { 0 },             true  },
+        { "kassen_siege_assault_eval",0x29C32u, 2, { 0, 0 },          true  },
+        { "kassen_cmd_entice",        0x27226u, 1, { 0 },             true  },
+        { "kassen_cmd_scatter",       0x270F2u, 1, { 0 },             true  },
     };
     const int n_entries = (int)(sizeof(entries) / sizeof(entries[0]));
 
@@ -3898,7 +3912,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_draw_string_8x16(334, 132, st4, 7u);
             hal_video_draw_string_8x16(334, 156, st5, 5u);
             hal_video_draw_string_8x16(334, 184, "ENTER/CLK: Run Selected", 3u);
-            hal_video_draw_string_8x16(334, 204, "R: Run Turn20  B: Battle3", 3u);
+            hal_video_draw_string_8x16(334, 204, "R: Run Turn20  B: Battle10", 3u);
             hal_video_draw_string_8x16(334, 224, "ESC: Quit VM Window", 3u);
 
             /* Bottom PC-98 3B1A:* live viewport frame */
@@ -3933,8 +3947,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     if (vm38cd_call(&vm, entries[i].lin, entries[i].a, entries[i].nargs, &last_ret) == VM38CD_OK) ok_c++;
                 }
                 last_steps = vm.steps - prev;
-                last_st = (ok_c == 3) ? VM38CD_OK : VM38CD_ERR_UNHANDLED_OP;
-                snprintf(last_log, sizeof(last_log), "BATTLE3: %d/3 OK  steps=%u  unhandled=%d",
+                last_st = (ok_c == (n_entries - 20)) ? VM38CD_OK : VM38CD_ERR_UNHANDLED_OP;
+                snprintf(last_log, sizeof(last_log), "BATTLE10: %d/10 OK  steps=%u  unhandled=%d",
                          ok_c, (unsigned)last_steps, vm.unhandled_count);
                 hal_video_draw_string_8x16(34, 278, last_log, 6u);
             }
