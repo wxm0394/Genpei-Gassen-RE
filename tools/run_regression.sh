@@ -431,6 +431,13 @@ check "VM38CD-RUN turn 0 unhandled CS:IP"          "\[VM38CD\] Unhandled native 
 check "VM38CD-RUN 3/3 battle P-Code OK (0 unhand)" "\[VM38CD-BATTLE\] summary ran=3 ok=3 total_steps=[1-9][0-9]* native_calls=[1-9][0-9]* unhandled=0" --run-vm38cd-battle
 check "VM38CD-RUN battle 0 unhandled CS:IP"        "\[VM38CD\] Unhandled native CS:IP: 0 \(all calls resolved\)" --run-vm38cd-battle
 
+
+echo "== sub-task 43 (VM38CD-SDL): Interactive SDL2 Window Mode (3B1A:* UI & 0EFC Input) =="
+check "VM38CD-SDL 3B1A CRect/CBox -> hal_video"  "\[VM38CD-SDL\] ui_3b1a ok=1 boxes=[1-9][0-9]* texts=[1-9][0-9]* fb_px=[1-9][0-9]*" --vm38cd-sdl-selftest
+check "VM38CD-SDL 0EFC -> InputState keys/xy"    "\[VM38CD-SDL\] input_0efc ok=1 cr=0x0D esc=0x1B up=0x0B xy=320,200" --vm38cd-sdl-selftest
+check "VM38CD-SDL live P-Code 3/3 (0 unhandled)" "\[VM38CD-SDL\] live_pcode ok=3/3 vid=[1-9][0-9]* inp=[1-9][0-9]* boxes=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]

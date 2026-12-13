@@ -150,3 +150,20 @@ Expanded `--run-vm38cd-turn` from 12 to **20 live `Main.exe` P-Code entry points
 - **Verified Live Results**:
   - `--run-vm38cd-turn`: `ran=20 ok=20 total_steps=2298 native_calls=191 unhandled=0`
   - `--run-vm38cd-battle`: `ran=3 ok=3 total_steps=1844 native_calls=147 unhandled=0`
+
+## 11. Interactive SDL2 Window Mode (`--vm38cd-sdl`, `--vm38cd-sdl-selftest`)
+
+Wired the original `Main.exe` `3B1A:*` C++ UI framework and `3B1A:0EFC` event queue directly into the native PC-98 640×400 SDL2 video/input HAL:
+
+- **Live `3B1A:*` / `28FD:*` UI -> `hal_video` (`src/vm38cd_hal.c`)**:
+  - `3B1A:001A` (`crect_4arg`), `3B1A:133A`/`17A8`/`254A` (`crect_zero`), `3B1A:2568` (`crect2_copy`), `3B1A:2782` (`cbox_ctor`), and `3B1A:294E` (`cbox_attr`) persist real `CRect` bounds and color attributes in `DS`.
+  - `3B1A:2766` (`cbox_draw`), `3B1A:291E` (`cbox_paint`), and `3B1A:1C1E` (`cwin_show`) read `CRect` from `DS` and draw PC-98 double-bevel bordered windows directly onto `hal_video` (`ui_box_draws++`).
+  - `28FD:6122`, `28FD:6178`, and `3B1A:4DA8` (`koei_vsprintf`) capture Shift-JIS strings into `vm->last_ui_text` and render them live via `hal_video_draw_text_sjis()` (`ui_text_draws++`).
+  - `28FD:3752`/`37C4` and `2078:4792` flush frames via `hal_video_present()`, while `3B1A:1CCE` and `1055:379E` clear the dialog banner.
+  - `1055:1952` (`pc98_int86`) bridges Microsoft C `_int86` PC-98 BIOS calls (`INT 18h` / `INT 16h` / `INT 33h`), keeping `--run-vm38cd-battle` at `unhandled=0` (`2,024` steps).
+- **Live `3B1A:0EFC` -> `input` (`src/vm38cd_hal.c`)**:
+  - Polls `InputState` via `input_poll()`, translates SDL2 keyboard & mouse events into PC-98 key codes (`CR=0x0D`, `ESC=0x1B`, `UP=0x0B`, `DOWN=0x0A`, `LEFT=0x08`, `RIGHT=0x0C`, `'1'..'8'`), and populates `DS:0x08A8` (ready), `DS:0x08AA` (key), and `DS:0x08AC/0x08AE` (mouse `x, y`).
+- **Interactive Runner (`./bin/yphz_engine --vm38cd-sdl`)**:
+  - Opens a 640×400 (2×) SDL2 PC-98 window with real-time VM telemetry, a clickable/scrollable list of all 23 verified `Main.exe` P-Code entries (`UP/DOWN`, `ENTER`/Click, `R` Turn20, `B` Battle3, `ESC` Quit), and a live bottom PC-98 viewport rendering `3B1A:*` boxes and Shift-JIS text.
+- **Headless Verification (`./bin/yphz_engine --vm38cd-sdl-selftest`)**:
+  - Verified in sub-task 43 (`221/221` regression PASS): `ui_3b1a ok=1 fb_px=49856`, `input_0efc ok=1 cr=0x0D esc=0x1B up=0x0B xy=320,200`, `live_pcode ok=3/3 vid=25 inp=5 boxes=6 unhandled=0`.

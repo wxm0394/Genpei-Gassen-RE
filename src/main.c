@@ -3662,6 +3662,297 @@ static void run_vm38cd_battle(void) {
     vm38cd_destroy(&vm);
 }
 
+
+static void run_vm38cd_sdl(bool selftest_mode) {
+    if (!hal_video_init("《源平合戦》 - 38CD Native P-Code VM (SDL2/PC-98)", 2)) {
+        printf("[VM38CD-SDL] FAIL (hal_video_init)\n");
+        return;
+    }
+
+    size_t pld_size = 0, jis_size = 0, chr_size = 0;
+    uint8_t *pld_data = load_file("Mainpal.pld", &pld_size);
+    if (pld_data) hal_video_load_pld_bank(pld_data, 0);
+    uint8_t *jis_data = load_file("JIS.FNT", &jis_size);
+    uint8_t *chr_data = load_file("FONT.CHR", &chr_size);
+    if (jis_data && chr_data) hal_video_load_fonts(jis_data, jis_size, chr_data, chr_size);
+
+    input_init();
+    InputState inp;
+    memset(&inp, 0, sizeof(inp));
+
+    Vm38cd vm;
+    Scenario sc;
+    if (!vm38cd_init(&vm) ||
+        vm38cd_load_main_exe(&vm, "games/yphz/Main.exe") != VM38CD_OK ||
+        !scenario_load("games/yphz/Sndata.gp", 0, &sc) ||
+        !vm38cd_map_sndata_file(&vm, "games/yphz/Sndata.gp", 0)) {
+        printf("[VM38CD-SDL] FAIL (vm/sndata load)\n");
+        vm38cd_destroy(&vm);
+        free(pld_data); free(jis_data); free(chr_data);
+        hal_video_shutdown();
+        return;
+    }
+
+    FmdrvPlayer fmdrv;
+    memset(&fmdrv, 0, sizeof(fmdrv));
+    fmdrv_player_init(&fmdrv, 44100u, !selftest_mode);
+    Vm38cdHal hal = { &sc, &inp, &fmdrv, true, true };
+    vm38cd_attach_hal(&vm, &hal);
+    vm38cd_register_data_thunks(&vm);
+    vm38cd_register_hal_thunks(&vm);
+    vm.probe_mode = true;
+    vm.max_steps = 5000u;
+
+    /* Populate live battle regiments in 0x5F81:0000 for battle entries */
+    vm38cd_set_unit(&vm, 0, 40u, 0u, 450u, 90u, 1u);
+    vm38cd_set_unit(&vm, 1,  1u, 1u, 500u, 75u, 1u);
+
+    static const struct { const char *name; uint32_t lin; uint8_t nargs; uint16_t a[5]; bool is_battle; } entries[] = {
+        { "evt_kisegawa_check",      0x1CED8u, 0, { 0 },             false },
+        { "evt_return_kyoto_check",  0x1D04Cu, 0, { 0 },             false },
+        { "evt_kiyomori_death_check",0x1D150u, 0, { 0 },             false },
+        { "evt_yoshinaka_kyoto_chk", 0x1D366u, 0, { 0 },             false },
+        { "evt_fujikawa_check",      0x1D4EEu, 0, { 0 },             false },
+        { "evt_fire_oxen_check",     0x1D58Cu, 0, { 0 },             false },
+        { "evt_ichinotani_check",    0x1D61Cu, 0, { 0 },             false },
+        { "evt_yashima_fan_check",   0x1D752u, 0, { 0 },             false },
+        { "evt_asari_arrow_check",   0x1D832u, 0, { 0 },             false },
+        { "cmd_yabusame_train",      0x330FAu, 1, { 0 },             false },
+        { "cmd_shrine_pilgrimage",   0x33BF2u, 1, { 0 },             false },
+        { "cmd_waka_banquet",        0x35230u, 1, { 0 },             false },
+        { "cmd_develop_kaikon",      0x31E62u, 2, { 0, 0 },          false },
+        { "strat_castle_tax_weight", 0x1C292u, 1, { 0 },             false },
+        { "strat_monthly_clan_evt",  0x1CC3Eu, 1, { 0 },             false },
+        { "strat_imperial_court",    0x21E34u, 0, { 0 },             false },
+        { "strat_map_castle_scan",   0x120E4u, 2, { 0x9000, 0 },     false },
+        { "strat_disaster_loop",     0x1C098u, 0, { 0 },             false },
+        { "ai_officer_loyalty_eval", 0x34DFEu, 2, { 0, 254 },        false },
+        { "ai_defection_eval",       0x35950u, 5, { 0, 0, 1, 2, 100 }, false },
+        { "kassen_agitate_prob",     0x26FEEu, 2, { 0, 1 },          true  },
+        { "kassen_field_recruit",    0x27766u, 2, { 0, 1 },          true  },
+        { "kassen_supply_desertion", 0x27A0Au, 2, { 0, 1 },          true  },
+    };
+    const int n_entries = (int)(sizeof(entries) / sizeof(entries[0]));
+
+    if (selftest_mode) {
+        hal_video_clear(0u);
+        uint32_t ret = 0u;
+
+        /* 1. Direct 3B1A:* CRect / CBox / CWindow / 28FD:6178 live hal_video bridge test */
+        uint16_t r_args[5] = { 0x9100u, 40u, 280u, 600u, 368u };
+        vm38cd_call_native(&vm, 0x3B1Au, 0x001Au, r_args, 5, &ret);
+        uint16_t b_args[3] = { 0x9120u, 0x9100u, 0x0017u };
+        vm38cd_call_native(&vm, 0x3B1Au, 0x2782u, b_args, 3, &ret);
+        uint16_t p_args[1] = { 0x9120u };
+        vm38cd_call_native(&vm, 0x3B1Au, 0x291Eu, p_args, 1, &ret);
+
+        const char *msg = "38CD LIVE SDL2 UI";
+        for (size_t i = 0; msg[i] != '\0'; i++) {
+            vm38cd_wr8(&vm, vm.ds, (uint16_t)(0x9180u + i), (uint8_t)msg[i]);
+        }
+        vm38cd_wr8(&vm, vm.ds, (uint16_t)(0x9180u + strlen(msg)), 0u);
+        uint16_t m_args[2] = { 0u, 0x9180u };
+        vm38cd_call_native(&vm, 0x28FDu, 0x6178u, m_args, 2, &ret);
+
+        uint8_t *fb = hal_video_get_framebuffer();
+        uint32_t fb_px = 0u;
+        if (fb) {
+            for (int i = 0; i < PC98_WIDTH * PC98_HEIGHT; i++) {
+                if (fb[i] != 0u) fb_px++;
+            }
+        }
+        bool ui_ok = (vm.ui_box_draws >= 1u && vm.ui_text_draws >= 1u &&
+                      fb_px > 1000u && strcmp(vm.last_ui_text, msg) == 0);
+        printf("[VM38CD-SDL] ui_3b1a ok=%d boxes=%u texts=%u fb_px=%u\n",
+               ui_ok ? 1 : 0, (unsigned)vm.ui_box_draws, (unsigned)vm.ui_text_draws, (unsigned)fb_px);
+
+        /* 2. Live 3B1A:0EFC -> InputState mapping test (synthetic mouse/keys) */
+        inp.synthetic = true;
+        inp.mouse_x = 320; inp.mouse_y = 200;
+        inp.lbutton_pressed = true;
+        uint16_t e_args[2] = { 0u, 0u };
+        vm38cd_call_native(&vm, 0x3B1Au, 0x0EFCu, e_args, 2, &ret);
+        uint16_t k_cr = vm38cd_rd16(&vm, vm.ds, 0x08AAu);
+
+        inp.lbutton_pressed = false; inp.rbutton_pressed = true;
+        vm38cd_call_native(&vm, 0x3B1Au, 0x0EFCu, e_args, 2, &ret);
+        uint16_t k_esc = vm38cd_rd16(&vm, vm.ds, 0x08AAu);
+
+        inp.rbutton_pressed = false; inp.key = YPHZ_KEY_UP;
+        vm38cd_call_native(&vm, 0x3B1Au, 0x0EFCu, e_args, 2, &ret);
+        uint16_t k_up = vm38cd_rd16(&vm, vm.ds, 0x08AAu);
+        uint16_t mx_ds = vm38cd_rd16(&vm, vm.ds, 0x08ACu);
+        uint16_t my_ds = vm38cd_rd16(&vm, vm.ds, 0x08AEu);
+        inp.key = YPHZ_KEY_NONE;
+        bool inp_ok = (k_cr == 0x000Du && k_esc == 0x001Bu && k_up == 0x000Bu &&
+                       mx_ds == 320u && my_ds == 200u);
+        printf("[VM38CD-SDL] input_0efc ok=%d cr=0x%02X esc=0x%02X up=0x%02X xy=%u,%u\n",
+               inp_ok ? 1 : 0, (unsigned)k_cr, (unsigned)k_esc, (unsigned)k_up,
+               (unsigned)mx_ds, (unsigned)my_ds);
+
+        /* 3. Live Main.exe P-Code with video_enabled=true & InputState attached */
+        const int live_idx[3] = { 11, 17, 21 }; /* waka_banquet, disaster_loop, field_recruit */
+        int live_ok = 0;
+        for (int i = 0; i < 3; i++) {
+            int idx = live_idx[i];
+            Vm38cdStatus st = vm38cd_call(&vm, entries[idx].lin, entries[idx].a, entries[idx].nargs, &ret);
+            if (st == VM38CD_OK) live_ok++;
+        }
+        bool pcode_ok = (live_ok == 3 && vm.unhandled_count == 0 &&
+                         vm.hal_video_ops > 0u && vm.hal_input_ops >= 3u);
+        printf("[VM38CD-SDL] live_pcode ok=%d/3 vid=%u inp=%u boxes=%u unhandled=%d\n",
+               live_ok, (unsigned)vm.hal_video_ops, (unsigned)vm.hal_input_ops,
+               (unsigned)vm.ui_box_draws, vm.unhandled_count);
+        printf("[VM38CD-SDL-SELFTEST] %s\n", (ui_ok && inp_ok && pcode_ok) ? "ALL PASS" : "FAIL");
+
+        vm38cd_destroy(&vm);
+        free(pld_data); free(jis_data); free(chr_data);
+        hal_video_shutdown();
+        return;
+    }
+
+    /* Interactive 60 FPS SDL2 PC-98 VM runtime window */
+    int sel = 11; /* Default highlight: cmd_waka_banquet */
+    int scroll = 0;
+    const int vis_rows = 12;
+    char last_log[128] = "READY: UP/DOWN select, ENTER/Click run, R=Turn20, B=Battle3, ESC=Quit";
+    uint32_t last_ret = 0u, last_steps = 0u;
+    Vm38cdStatus last_st = VM38CD_OK;
+    bool need_redraw = true;
+
+    while (!inp.quit) {
+        input_poll(&inp);
+        bool trigger_run = false;
+        bool trigger_turn_all = false;
+        bool trigger_bat_all = false;
+
+        if (inp.key == YPHZ_KEY_ESCAPE) break;
+        if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
+            sel = (sel > 0) ? sel - 1 : n_entries - 1;
+            need_redraw = true;
+        } else if (inp.key == YPHZ_KEY_DOWN || inp.key == YPHZ_KEY_S) {
+            sel = (sel + 1) % n_entries;
+            need_redraw = true;
+        } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
+            trigger_run = true;
+        } else if (inp.key == YPHZ_KEY_R) {
+            trigger_turn_all = true;
+        } else if (inp.key == YPHZ_KEY_B) {
+            trigger_bat_all = true;
+        }
+
+        if (inp.lbutton_pressed && inp.mouse_x >= 16 && inp.mouse_x < 310 &&
+            inp.mouse_y >= 46 && inp.mouse_y < 46 + vis_rows * 17) {
+            int row = (inp.mouse_y - 46) / 17;
+            int idx = scroll + row;
+            if (idx >= 0 && idx < n_entries) {
+                sel = idx;
+                trigger_run = true;
+            }
+        }
+
+        if (sel < scroll) scroll = sel;
+        if (sel >= scroll + vis_rows) scroll = sel - vis_rows + 1;
+
+        if (need_redraw || trigger_run || trigger_turn_all || trigger_bat_all) {
+            hal_video_clear(0u);
+
+            /* Header bar */
+            hal_video_fill_rect(0, 0, PC98_WIDTH, 32, 1u);
+            hal_video_draw_rect(0, 0, PC98_WIDTH, 32, 7u);
+            char hdr[96];
+            snprintf(hdr, sizeof(hdr), "GENPEI 38CD NATIVE VM  %d/%d  MODS=27 FNS=2118  UNHANDLED=%d",
+                     sc.year, sc.month, vm.unhandled_count);
+            hal_video_draw_string_8x16(12, 8, hdr, 7u);
+
+            /* Left panel: P-Code entry list */
+            hal_video_fill_rect(12, 38, 304, 224, 0u);
+            hal_video_draw_rect(12, 38, 304, 224, 7u);
+            for (int r = 0; r < vis_rows && (scroll + r) < n_entries; r++) {
+                int idx = scroll + r;
+                int ry = 46 + r * 17;
+                if (idx == sel) {
+                    hal_video_fill_rect(15, ry - 1, 298, 17, 3u);
+                }
+                char row_txt[48];
+                snprintf(row_txt, sizeof(row_txt), "%c %02d %-22s %05X",
+                         entries[idx].is_battle ? 'B' : 'T', idx + 1,
+                         entries[idx].name, (unsigned)entries[idx].lin);
+                hal_video_draw_string_8x16(18, ry, row_txt, (idx == sel) ? 0u : 7u);
+            }
+
+            /* Right panel: live VM telemetry */
+            hal_video_fill_rect(324, 38, 304, 224, 0u);
+            hal_video_draw_rect(324, 38, 304, 224, 7u);
+            char st1[64], st2[64], st3[64], st4[64], st5[64];
+            snprintf(st1, sizeof(st1), "STEPS: %-8u NAT: %u", (unsigned)vm.steps, (unsigned)vm.native_calls);
+            snprintf(st2, sizeof(st2), "VIDEO: %-8u BOX: %u", (unsigned)vm.hal_video_ops, (unsigned)vm.ui_box_draws);
+            snprintf(st3, sizeof(st3), "INPUT: %-8u KEY: 0x%02X", (unsigned)vm.hal_input_ops, (unsigned)vm.last_key_code);
+            snprintf(st4, sizeof(st4), "AUDIO: %-8u SE : %u", (unsigned)vm.hal_audio_ops, (unsigned)vm.last_se_id);
+            snprintf(st5, sizeof(st5), "LAST : %-6s RET=0x%04X (%u)",
+                     vm38cd_status_str(last_st), (unsigned)(last_ret & 0xFFFFu), (unsigned)last_steps);
+            hal_video_draw_string_8x16(334, 48,  "LIVE 38CD TELEMETRY", 6u);
+            hal_video_draw_string_8x16(334, 72,  st1, 7u);
+            hal_video_draw_string_8x16(334, 92,  st2, 7u);
+            hal_video_draw_string_8x16(334, 112, st3, 7u);
+            hal_video_draw_string_8x16(334, 132, st4, 7u);
+            hal_video_draw_string_8x16(334, 156, st5, 5u);
+            hal_video_draw_string_8x16(334, 184, "ENTER/CLK: Run Selected", 3u);
+            hal_video_draw_string_8x16(334, 204, "R: Run Turn20  B: Battle3", 3u);
+            hal_video_draw_string_8x16(334, 224, "ESC: Quit VM Window", 3u);
+
+            /* Bottom PC-98 3B1A:* live viewport frame */
+            hal_video_fill_rect(24, 272, 592, 104, 1u);
+            hal_video_draw_rect(24, 272, 592, 104, 7u);
+            hal_video_draw_rect(26, 274, 588, 100, 3u);
+            hal_video_draw_string_8x16(34, 278, last_log, 6u);
+
+            if (trigger_run) {
+                uint32_t prev = vm.steps;
+                last_st = vm38cd_call(&vm, entries[sel].lin, entries[sel].a, entries[sel].nargs, &last_ret);
+                last_steps = vm.steps - prev;
+                snprintf(last_log, sizeof(last_log), "RUN %s @0x%05X -> %s ret=0x%04X (%u st)",
+                         entries[sel].name, (unsigned)entries[sel].lin,
+                         vm38cd_status_str(last_st), (unsigned)(last_ret & 0xFFFFu), (unsigned)last_steps);
+                hal_video_draw_string_8x16(34, 278, last_log, 6u);
+            } else if (trigger_turn_all) {
+                int ok_c = 0;
+                uint32_t prev = vm.steps;
+                for (int i = 0; i < 20; i++) {
+                    if (vm38cd_call(&vm, entries[i].lin, entries[i].a, entries[i].nargs, &last_ret) == VM38CD_OK) ok_c++;
+                }
+                last_steps = vm.steps - prev;
+                last_st = (ok_c == 20) ? VM38CD_OK : VM38CD_ERR_UNHANDLED_OP;
+                snprintf(last_log, sizeof(last_log), "TURN20: %d/20 OK  steps=%u  unhandled=%d",
+                         ok_c, (unsigned)last_steps, vm.unhandled_count);
+                hal_video_draw_string_8x16(34, 278, last_log, 6u);
+            } else if (trigger_bat_all) {
+                int ok_c = 0;
+                uint32_t prev = vm.steps;
+                for (int i = 20; i < n_entries; i++) {
+                    if (vm38cd_call(&vm, entries[i].lin, entries[i].a, entries[i].nargs, &last_ret) == VM38CD_OK) ok_c++;
+                }
+                last_steps = vm.steps - prev;
+                last_st = (ok_c == 3) ? VM38CD_OK : VM38CD_ERR_UNHANDLED_OP;
+                snprintf(last_log, sizeof(last_log), "BATTLE3: %d/3 OK  steps=%u  unhandled=%d",
+                         ok_c, (unsigned)last_steps, vm.unhandled_count);
+                hal_video_draw_string_8x16(34, 278, last_log, 6u);
+            }
+
+            if (vm.last_ui_text[0] != '\0') {
+                hal_video_draw_text_sjis(34, 304, vm.last_ui_text, 7u);
+            }
+            hal_video_present();
+            need_redraw = false;
+        }
+        SDL_Delay(16);
+    }
+
+    vm38cd_destroy(&vm);
+    free(pld_data); free(jis_data); free(chr_data);
+    hal_video_shutdown();
+}
+
 static void v40_selftest_run(void) {
     MessageFile msgs;
     if (!message_load("games/yphz/Message.gp", &msgs)) {
@@ -4383,6 +4674,8 @@ int main(int argc, char *argv[]) {
     bool        vm38cd_hal_selftest = false;   // --vm38cd-hal-selftest
     bool        do_run_vm38cd_turn = false;    // --run-vm38cd-turn
     bool        do_run_vm38cd_battle = false;  // --run-vm38cd-battle
+    bool        do_vm38cd_sdl = false;         // --vm38cd-sdl
+    bool        do_vm38cd_sdl_selftest = false;// --vm38cd-sdl-selftest
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
     int         play_music_track = -1;       // --play-music <0..25>
@@ -4706,6 +4999,10 @@ int main(int argc, char *argv[]) {
             do_run_vm38cd_turn = true;
         } else if (strcmp(argv[i], "--run-vm38cd-battle") == 0) {
             do_run_vm38cd_battle = true;
+        } else if (strcmp(argv[i], "--vm38cd-sdl") == 0) {
+            do_vm38cd_sdl = true;
+        } else if (strcmp(argv[i], "--vm38cd-sdl-selftest") == 0) {
+            do_vm38cd_sdl_selftest = true;
         } else if (strcmp(argv[i], "--dump-kisetsu") == 0) {
             dump_kisetsu = true;
         } else if (strcmp(argv[i], "--dump-music") == 0) {
@@ -4835,6 +5132,14 @@ int main(int argc, char *argv[]) {
     }
     if (do_run_vm38cd_battle) {
         run_vm38cd_battle();
+        return 0;
+    }
+    if (do_vm38cd_sdl_selftest) {
+        run_vm38cd_sdl(true);
+        return 0;
+    }
+    if (do_vm38cd_sdl) {
+        run_vm38cd_sdl(false);
         return 0;
     }
     if (dump_kisetsu) {

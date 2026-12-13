@@ -170,8 +170,12 @@ struct Vm38cd {
     uint32_t       hal_video_ops;
     uint32_t       hal_input_ops;
     uint32_t       hal_audio_ops;
+    uint32_t       ui_box_draws;
+    uint32_t       ui_text_draws;
     uint16_t       last_bgm_track;
     uint16_t       last_se_id;
+    uint16_t       last_key_code;
+    char           last_ui_text[128];
 
     /* CPU / Stack Machine Registers */
     uint16_t       ds;
