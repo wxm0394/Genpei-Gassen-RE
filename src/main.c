@@ -3574,9 +3574,16 @@ static void run_vm38cd_turn(void) {
         uint32_t used = vm.steps - prev_steps;
         ran++;
         if (st == VM38CD_OK) ok_cnt++;
-        printf("  %-26s @ 0x%05X -> %-14s ret=0x%04X steps=%u\n",
-               turn_fns[i].name, (unsigned)turn_fns[i].lin,
-               vm38cd_status_str(st), (unsigned)(ret & 0xFFFFu), (unsigned)used);
+        if (st == VM38CD_ERR_UNHANDLED_OP) {
+            printf("  %-26s @ 0x%05X -> %-14s op=0x%02X ext=0x%02X @0x%05X steps=%u\n",
+                   turn_fns[i].name, (unsigned)turn_fns[i].lin,
+                   vm38cd_status_str(st), (unsigned)vm.last_bad_op, (unsigned)vm.last_bad_ext,
+                   (unsigned)vm.last_ip_lin, (unsigned)used);
+        } else {
+            printf("  %-26s @ 0x%05X -> %-14s ret=0x%04X steps=%u\n",
+                   turn_fns[i].name, (unsigned)turn_fns[i].lin,
+                   vm38cd_status_str(st), (unsigned)(ret & 0xFFFFu), (unsigned)used);
+        }
     }
 
     vm38cd_sync_scenario_from_ram(&vm, &sc);
@@ -3630,9 +3637,16 @@ static void run_vm38cd_battle(void) {
         uint32_t used = vm.steps - prev_steps;
         ran++;
         if (st == VM38CD_OK) ok_cnt++;
-        printf("  %-26s @ 0x%05X -> %-14s ret=0x%04X steps=%u\n",
-               bat_fns[i].name, (unsigned)bat_fns[i].lin,
-               vm38cd_status_str(st), (unsigned)(ret & 0xFFFFu), (unsigned)used);
+        if (st == VM38CD_ERR_UNHANDLED_OP || st == VM38CD_ERR_STEP_LIMIT) {
+            printf("  %-26s @ 0x%05X -> %-14s op=0x%02X ext=0x%02X @0x%05X steps=%u\n",
+                   bat_fns[i].name, (unsigned)bat_fns[i].lin,
+                   vm38cd_status_str(st), (unsigned)vm.last_bad_op, (unsigned)vm.last_bad_ext,
+                   (unsigned)vm.last_ip_lin, (unsigned)used);
+        } else {
+            printf("  %-26s @ 0x%05X -> %-14s ret=0x%04X steps=%u\n",
+                   bat_fns[i].name, (unsigned)bat_fns[i].lin,
+                   vm38cd_status_str(st), (unsigned)(ret & 0xFFFFu), (unsigned)used);
+        }
     }
 
     vm38cd_print_unhandled(&vm);

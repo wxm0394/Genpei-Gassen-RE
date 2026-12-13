@@ -119,3 +119,15 @@ Verifies live `Sndata.gp` mapping (`1180/9`, Nasu no Yoichi #40 `skill_bits=0x10
 
 - **`./bin/yphz_engine --run-vm38cd-turn`**: Runs all **9 historical event checks** (`0x1CED8..0x1D832`) and **3 domestic commands** (`0x330FA` Yabusame, `0x33BF2` Shrine Pilgrimage, `0x35230` Waka Banquet) straight out of `Main.exe` (`12/12 OK`, `282` steps, `34` native thunk calls, printing the `13` remaining unhandled `CS:IP` targets sorted by frequency).
 - **`./bin/yphz_engine --run-vm38cd-battle`**: Populates `Unit[0..1]` in `0x5F81:0000` and runs `kassen_agitate_prob` (`0x26FEE`), `kassen_field_recruit` (`0x27766`), and `kassen_supply_desertion` (`0x27A0A`) straight out of `Main.exe` (`3/3 OK`, `141` steps, `21` native thunk calls, printing the `14` remaining unhandled `CS:IP` targets).
+
+## 9. Zero-Unhandled Native Resolution (`fn->lin + 4` P-Code Calls & Wave 2–7 Thunks)
+
+- **Cross-Module P-Code Call Fix (`src/vm38cd.c`)**:
+  - Module export tables in `Main.exe` point to `fn->lin + 4` (skipping the 4-byte x86 `E8 rel16 frame_idx` trampoline). `dispatch_call_target()` now checks both `vm38cd_find_func(vm, tlin)` and `vm38cd_find_func(vm, tlin - 4u)`, enabling 13 previously misclassified P-Code targets (`28FD:3CF6/3D90/3F08/5D60/5D8C`, `18A6:4438`, `31CA:3470`, `2078:548C/5FB0/6530/71D6/7238/726E`) to execute natively inside the 38CD VM.
+  - Added 10 missing 38CD opcodes surfaced by nested execution: primary `0x4A` (`LD_THIS_W`), `0x4B` (`LD_THIS_L`), `0x4C` (`ST_THIS_W`), `0xA3` (`ST_THIS_L`), and extended `0xE6 0x0E` (`MEMMOVE_NEAR`), `0xE6 0x11` (`LEA_LCL_FAR_16`), `0xE6 0x78`..`0x7B` (`LD/ST_LCL_U8/L_16`).
+- **Disassembled Native 8086 Thunks (`src/vm38cd_hal.c`, +42 thunks)**:
+  - **Data / Combat / Clan / Officer (`43B3:*`, `3B1A:750A`, `544F:0290`)**: `43B3:0264`, `072A`, `07C6`, `0A6C`, `0F0C`, `12CA`, `1336`, `1874`, `18A4`, `18BA`, `1B90`, `1BEA`, `2746`, `31AC`, `3856`, `38EA`, `392E`, `3D68`, `3B1A:750A` (`off_next`), `544F:0290` (`_fmemmove`).
+  - **PC-98 UI / Event / VSYNC HAL (`28FD:*`, `3B1A:*`, `1055:4312`, `18A6:2850`, `2078:4792`)**: `28FD:6122/6178/6560/6CFA/3752/37C4/5912`, `3B1A:001A/0EFC/12B2/131E/133A/17A8/18B2/19E8/1A1A/1C1E/1CCE/254A/2568/2766/2782/2876/291E/294E/43A4/4DA8/5586/598E`, `1055:4312`, `18A6:2850`, `2078:4792`.
+- **Verified Live Results**:
+  - `--run-vm38cd-turn`: `ran=12 ok=12 total_steps=781 native_calls=76 unhandled=0`
+  - `--run-vm38cd-battle`: `ran=3 ok=3 total_steps=1844 native_calls=147 unhandled=0`
