@@ -204,3 +204,18 @@ Implemented `Vm38cdCampaign` (`vm38cd_campaign_init()` + `vm38cd_campaign_step_m
 - **Interactive & CLI Entry Points**:
   - `./bin/yphz_engine --run-vm38cd-campaign 6`: `months=6/6 end_date=1181/3 pcode_ok=180/180 total_steps=43997 native_calls=3690 sc_sync=1 unhandled=0` (`224/224` regression PASS).
   - `./bin/yphz_engine --vm38cd-sdl`: Press `C` to step 1 full 6-phase campaign month live inside the 640×400 PC-98 SDL2 window.
+
+## 14. Live `Mainmap.gp` Strategic Japan Map & 39-Castle Overlay in `--vm38cd-sdl`
+
+Extended the interactive PC-98 640×400 SDL2 VM campaign window (`src/main.c`) so the original Japan strategic map and live `Main.exe` castle state render directly inside the VM viewport:
+
+- **Original `Mainmap.gp` Stitching (`vm38cd_load_japan_map()`)**:
+  - Decompresses and stitches all 20 `NPK016` blocks from `games/yphz/Mainmap.gp` (with `-16px` horizontal overlap at blocks `4, 8, 12, 16`) into a `1696×360` 4-bit indexed PC-98 framebuffer, clipped into the `640×236` map viewport (`y=32..268`).
+- **Live 39-Castle `0x5C72` RAM Overlay (`vm38cd_draw_japan_map_overlay()`)**:
+  - Reads each of the 39 castles directly from `Main.exe` real-mode RAM (`0x5C72`, stride `0x4C`, `faction_id` at `+0x28`, `troops` at `+0x3A`) combined with `ScenarioCastle` coordinates (`map_x`, `map_y`), `gold`, and `defense`, rendering faction-colored markers (`scenario_get_faction(fac)->flag_color`) and live highlight cursors.
+- **Interactive Controls (`./bin/yphz_engine --vm38cd-sdl`)**:
+  - Defaults to **Japan Map View** centered on Kinai/Kyoto (`scroll_x=520`); press `M` to toggle between Japan Map View and the 30-entry P-Code List View.
+  - `LEFT`/`RIGHT` (`A`/`D`) pans horizontally across the `1696px` Japan map; `TAB` cycles through castles `0..38` and auto-scrolls the viewport; clicking any castle marker inspects live `FAC`, `TRP`, `GOLD`, and `DEF` in the bottom status bar.
+  - `C` executes 1 full 6-phase `Main.exe` campaign month (`vm38cd_campaign_step_month()`) and refreshes the map overlay in place; `R` runs Turn20; `B` runs Battle10; `ESC` exits.
+- **Verified Selftest & Regression**:
+  - `./bin/yphz_engine --vm38cd-sdl-selftest`: `japan_map ok=1 size=1696x360 castles=39 drawn=14 map_px=145522`, `ALL PASS` (`225/225` regression PASS).

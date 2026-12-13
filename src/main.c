@@ -3733,6 +3733,87 @@ static void run_vm38cd_campaign(int months) {
     vm38cd_destroy(&vm);
 }
 
+static uint8_t *vm38cd_load_japan_map(int *out_w, int *out_h) {
+    const int map_w = 1696, map_h = 360;
+    if (out_w) *out_w = map_w;
+    if (out_h) *out_h = map_h;
+    size_t map_file_sz = 0;
+    uint8_t *map_file_data = load_file("Mainmap.gp", &map_file_sz);
+    if (!map_file_data) return NULL;
+    uint8_t *px = (uint8_t *)calloc(1u, (size_t)map_w * (size_t)map_h);
+    if (!px) { free(map_file_data); return NULL; }
+    size_t off = 0;
+    int cur_x = 0;
+    for (int b = 0; b < 20; b++) {
+        while (off + 6 <= map_file_sz && memcmp(map_file_data + off, "NPK016", 6) != 0) {
+            off++;
+        }
+        if (off + 6 > map_file_sz) break;
+        ImageDecoded blk = {0};
+        size_t consumed = 0;
+        if (nup4_decompress_block(map_file_data, map_file_sz, off, &blk, &consumed)) {
+            if (b == 4 || b == 8 || b == 12 || b == 16) cur_x -= 16;
+            for (int y = 0; y < blk.height && y < map_h; y++) {
+                if (cur_x >= 0 && cur_x + blk.width <= map_w) {
+                    memcpy(px + y * map_w + cur_x, blk.pixels + y * blk.width, (size_t)blk.width);
+                }
+            }
+            cur_x += blk.width;
+            free_decoded_image(&blk);
+        }
+        off += consumed;
+    }
+    free(map_file_data);
+    return px;
+}
+
+static int vm38cd_draw_japan_map_overlay(const uint8_t *map_px,
+                                         int map_w, int map_h,
+                                         const Scenario *sc,
+                                         const Vm38cd *vm,
+                                         int scroll_x,
+                                         int selected_castle,
+                                         int dst_y, int view_h) {
+    if (!map_px || !sc || !vm) return 0;
+    if (scroll_x < 0) scroll_x = 0;
+    if (scroll_x > map_w - PC98_WIDTH) scroll_x = map_w - PC98_WIDTH;
+
+    /* Blit original PC-98 Mainmap.gp scaled vertically into [dst_y .. dst_y+view_h) */
+    uint8_t *fb = hal_video_get_framebuffer();
+    if (fb) {
+        for (int vy = 0; vy < view_h; vy++) {
+            int sy = (vy * map_h) / view_h;
+            if (sy >= map_h) sy = map_h - 1;
+            memcpy(fb + (dst_y + vy) * PC98_WIDTH,
+                   map_px + sy * map_w + scroll_x,
+                   PC98_WIDTH);
+        }
+    }
+
+    /* Overlay all 39 castles read live from Main.exe 0x5C72 real-mode RAM */
+    int drawn = 0;
+    for (int cid = 0; cid < sc->num_castles && cid < VM38CD_MAX_CASTLES; cid++) {
+        int sx = sc->castles[cid].map_x - scroll_x;
+        int sy = dst_y + (sc->castles[cid].map_y * view_h) / map_h;
+        if (sx < 8 || sx > PC98_WIDTH - 10 || sy < dst_y + 6 || sy > dst_y + view_h - 8) continue;
+
+        uint16_t coff = (uint16_t)((uint32_t)cid * VM38CD_CASTLE_STRIDE);
+        uint16_t fac  = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + 0x28u));
+        uint8_t col = 7u;
+        if (fac < (uint16_t)MAX_FACTIONS) {
+            const FactionDef *fd = scenario_get_faction((int)fac);
+            if (fd) col = fd->flag_color;
+        }
+        hal_video_fill_rect(sx - 5, sy - 5, 10, 10, col);
+        hal_video_draw_rect(sx - 5, sy - 5, 10, 10, (cid == selected_castle) ? 6u : 7u);
+        if (cid == selected_castle) {
+            hal_video_draw_rect(sx - 7, sy - 7, 14, 14, 6u);
+        }
+        drawn++;
+    }
+    return drawn;
+}
+
 static void run_vm38cd_sdl(bool selftest_mode) {
     if (!hal_video_init("《源平合戦》 - 38CD Native P-Code VM (SDL2/PC-98)", 2)) {
         printf("[VM38CD-SDL] FAIL (hal_video_init)\n");
@@ -3745,6 +3826,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     uint8_t *jis_data = load_file("JIS.FNT", &jis_size);
     uint8_t *chr_data = load_file("FONT.CHR", &chr_size);
     if (jis_data && chr_data) hal_video_load_fonts(jis_data, jis_size, chr_data, chr_size);
+    int map_w = 0, map_h = 0;
+    uint8_t *japan_map = vm38cd_load_japan_map(&map_w, &map_h);
 
     input_init();
     InputState inp;
@@ -3758,7 +3841,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         !vm38cd_map_sndata_file(&vm, "games/yphz/Sndata.gp", 0)) {
         printf("[VM38CD-SDL] FAIL (vm/sndata load)\n");
         vm38cd_destroy(&vm);
-        free(pld_data); free(jis_data); free(chr_data);
+        free(japan_map); free(pld_data); free(jis_data); free(chr_data);
         hal_video_shutdown();
         return;
     }
@@ -3880,10 +3963,23 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         printf("[VM38CD-SDL] live_pcode ok=%d/3 vid=%u inp=%u boxes=%u unhandled=%d\n",
                live_ok, (unsigned)vm.hal_video_ops, (unsigned)vm.hal_input_ops,
                (unsigned)vm.ui_box_draws, vm.unhandled_count);
-        printf("[VM38CD-SDL-SELFTEST] %s\n", (ui_ok && inp_ok && pcode_ok) ? "ALL PASS" : "FAIL");
+        /* 4. Live Japan Strategic Map (Mainmap.gp 1696x360) + 39 Castles 0x5C72 Overlay */
+        hal_video_clear(0u);
+        int drawn_c = vm38cd_draw_japan_map_overlay(japan_map, map_w, map_h, &sc, &vm, 520, 0, 32, 236);
+        uint32_t map_px = 0u;
+        if (fb) {
+            for (int i = 32 * PC98_WIDTH; i < 268 * PC98_WIDTH; i++) {
+                if (fb[i] != 0u) map_px++;
+            }
+        }
+        bool map_ok = (japan_map != NULL && map_w == 1696 && map_h == 360 &&
+                       drawn_c >= 5 && map_px > 50000u);
+        printf("[VM38CD-SDL] japan_map ok=%d size=%dx%d castles=%d drawn=%d map_px=%u\n",
+               map_ok ? 1 : 0, map_w, map_h, sc.num_castles, drawn_c, (unsigned)map_px);
+        printf("[VM38CD-SDL-SELFTEST] %s\n", (ui_ok && inp_ok && pcode_ok && map_ok) ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
-        free(pld_data); free(jis_data); free(chr_data);
+        free(japan_map); free(pld_data); free(jis_data); free(chr_data);
         hal_video_shutdown();
         return;
     }
@@ -3894,6 +3990,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     int sel = 11; /* Default highlight: cmd_waka_banquet */
     int scroll = 0;
     const int vis_rows = 12;
+    bool map_view = (japan_map != NULL);
+    int map_scroll_x = 520; /* Centered on Kinai / Kyoto */
+    int sel_castle = 0;
     char last_log[128] = "READY: UP/DOWN select, ENTER/Click run, R=Turn20, B=Battle3, ESC=Quit";
     uint32_t last_ret = 0u, last_steps = 0u;
     Vm38cdStatus last_st = VM38CD_OK;
@@ -3921,15 +4020,48 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             trigger_bat_all = true;
         } else if (inp.key == YPHZ_KEY_C) {
             trigger_camp_step = true;
+        } else if (inp.key == YPHZ_KEY_M && japan_map) {
+            map_view = !map_view;
+            need_redraw = true;
+        } else if (map_view && (inp.key == YPHZ_KEY_LEFT || inp.key == YPHZ_KEY_A)) {
+            map_scroll_x -= 64;
+            if (map_scroll_x < 0) map_scroll_x = 0;
+            need_redraw = true;
+        } else if (map_view && (inp.key == YPHZ_KEY_RIGHT || inp.key == YPHZ_KEY_D)) {
+            map_scroll_x += 64;
+            if (map_scroll_x > map_w - PC98_WIDTH) map_scroll_x = map_w - PC98_WIDTH;
+            need_redraw = true;
+        } else if (map_view && inp.key == YPHZ_KEY_TAB) {
+            sel_castle = (sel_castle + 1) % sc.num_castles;
+            map_scroll_x = sc.castles[sel_castle].map_x - PC98_WIDTH / 2;
+            if (map_scroll_x < 0) map_scroll_x = 0;
+            if (map_scroll_x > map_w - PC98_WIDTH) map_scroll_x = map_w - PC98_WIDTH;
+            need_redraw = true;
         }
 
-        if (inp.lbutton_pressed && inp.mouse_x >= 16 && inp.mouse_x < 310 &&
-            inp.mouse_y >= 46 && inp.mouse_y < 46 + vis_rows * 17) {
-            int row = (inp.mouse_y - 46) / 17;
-            int idx = scroll + row;
-            if (idx >= 0 && idx < n_entries) {
-                sel = idx;
-                trigger_run = true;
+        if (inp.lbutton_pressed) {
+            if (map_view && inp.mouse_y >= 32 && inp.mouse_y < 268) {
+                for (int cid = 0; cid < sc.num_castles; cid++) {
+                    int sx = sc.castles[cid].map_x - map_scroll_x;
+                    int sy = 32 + (sc.castles[cid].map_y * 236) / map_h;
+                    int dx = inp.mouse_x - sx, dy = inp.mouse_y - sy;
+                    if (dx >= -10 && dx <= 10 && dy >= -10 && dy <= 10) {
+                        sel_castle = cid;
+                        snprintf(last_log, sizeof(last_log), "CASTLE #%02d  FAC=%d  TRP=%d  GOLD=%d  DEF=%d",
+                                 cid, sc.castles[cid].faction_id, sc.castles[cid].troops,
+                                 sc.castles[cid].gold, sc.castles[cid].defense);
+                        need_redraw = true;
+                        break;
+                    }
+                }
+            } else if (!map_view && inp.mouse_x >= 16 && inp.mouse_x < 310 &&
+                       inp.mouse_y >= 46 && inp.mouse_y < 46 + vis_rows * 17) {
+                int row = (inp.mouse_y - 46) / 17;
+                int idx = scroll + row;
+                if (idx >= 0 && idx < n_entries) {
+                    sel = idx;
+                    trigger_run = true;
+                }
             }
         }
 
@@ -3943,10 +4075,25 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_fill_rect(0, 0, PC98_WIDTH, 32, 1u);
             hal_video_draw_rect(0, 0, PC98_WIDTH, 32, 7u);
             char hdr[96];
-            snprintf(hdr, sizeof(hdr), "GENPEI 38CD NATIVE VM  %d/%d  MODS=27 FNS=2118  UNHANDLED=%d",
-                     sc.year, sc.month, vm.unhandled_count);
-            hal_video_draw_string_8x16(12, 8, hdr, 7u);
+            snprintf(hdr, sizeof(hdr), "GENPEI 38CD VM %u/%02u CLANS=%u TRP=%u UNH=%d [%s]",
+                     (unsigned)camp.year, (unsigned)camp.month,
+                     (unsigned)camp.active_clans, (unsigned)camp.total_troops,
+                     vm.unhandled_count, map_view ? "M:List" : "M:Map");
+            hal_video_draw_string_8x16(10, 8, hdr, 7u);
 
+            if (map_view && japan_map) {
+                int drawn_c = vm38cd_draw_japan_map_overlay(japan_map, map_w, map_h, &sc, &vm,
+                                                            map_scroll_x, sel_castle, 32, 236);
+                hal_video_fill_rect(424, 38, 208, 72, 1u);
+                hal_video_draw_rect(424, 38, 208, 72, 7u);
+                char m1[48], m2[48], m3[48];
+                snprintf(m1, sizeof(m1), "MAP:%d/39  C#%02d", drawn_c, sel_castle);
+                snprintf(m2, sizeof(m2), "STP:%-6u NAT:%u", (unsigned)vm.steps, (unsigned)vm.native_calls);
+                snprintf(m3, sizeof(m3), "L/R:Pan TAB:Cas C:Mon");
+                hal_video_draw_string_8x16(432, 44, m1, 6u);
+                hal_video_draw_string_8x16(432, 64, m2, 7u);
+                hal_video_draw_string_8x16(432, 84, m3, 3u);
+            } else {
             /* Left panel: P-Code entry list */
             hal_video_fill_rect(12, 38, 304, 224, 0u);
             hal_video_draw_rect(12, 38, 304, 224, 7u);
@@ -3981,7 +4128,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_draw_string_8x16(334, 156, st5, 5u);
             hal_video_draw_string_8x16(334, 184, "ENTER/CLK: Run Selected", 3u);
             hal_video_draw_string_8x16(334, 204, "R:Turn20 B:Bat10 C:NextMon", 3u);
-            hal_video_draw_string_8x16(334, 224, "ESC: Quit VM Window", 3u);
+            hal_video_draw_string_8x16(334, 224, "M:Map  ESC:Quit", 3u);
+            }
 
             /* Bottom PC-98 3B1A:* live viewport frame */
             hal_video_fill_rect(24, 272, 592, 104, 1u);
@@ -4038,7 +4186,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     }
 
     vm38cd_destroy(&vm);
-    free(pld_data); free(jis_data); free(chr_data);
+    free(japan_map); free(pld_data); free(jis_data); free(chr_data);
     hal_video_shutdown();
 }
 
