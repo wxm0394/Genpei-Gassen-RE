@@ -254,3 +254,19 @@ Completed the end-to-end strategic-to-tactical loop inside `--vm38cd-sdl` (`src/
   - Upon battle completion (`VICTORY: CASTLE CAPTURED!` / `DEFEAT` / `RETREATED`), calls `kassen_apply_result()` + `vm38cd_map_scenario()` to sync updated castle ownership, troops, and defense directly back into `Main.exe` `0x5C72` RAM and refreshes the campaign header census and Japan map overlay.
 - **Verified Selftest & Regression**:
   - `./bin/yphz_engine --vm38cd-sdl-selftest`: `battle_modal ok=1 tgts=1 turns=3 finished=1 res=WIN steps=6148 unhandled=0`, `ALL PASS` (`227/227` regression PASS).
+
+## 17. Live Officer Personnel Panel (`O`) & 72,076B Native Save/Load (`F5`/`F9`) in `--vm38cd-sdl`
+
+Extended `--vm38cd-sdl` (`src/main.c`) with live officer management and full 72,076-byte native save/load interoperability:
+
+- **Officer Personnel / Reward & Deployment Panel (`O` key — `vm38cd_draw_officer_modal()`, `vm38cd_exec_officer_action()`)**:
+  - Lists all active officers stationed at `sel_castle` directly from `Main.exe` `0x556F` real-mode RAM (`castle_id` at `+64`, `loyalty` at `+56`, personal `troops` at `+66`).
+  - Supports 3 live actions (`1`–`3`, `ENTER`, or mouse click):
+    1. `1:Reward (+LOY)` — executes `ai_officer_loyalty_eval` (`0x34DFE`) + `cmd_waka_banquet` (`0x35230`), raises loyalty (`+10`, capped 100) in `0x556F` RAM, deducts `50` gold from `0x5C72`, and syncs `Scenario`.
+    2. `2:Draft (+TRP)` — executes `cmd_yabusame_train` (`0x330FA`), drafts up to `100` troops from castle garrison (`0x5C72`) into the officer's personal regiment (`0x556F`), and syncs `Scenario`.
+    3. `3:Move->C#XX` — executes `strat_castle_tax_weight` (`0x1C292`) on destination `cur_tgt`, updates `0x556F` `+64` (`castle_id`), and syncs `Scenario`.
+- **72,076-Byte Native Save/Load Bridge (`F5` / `F9` — `vm38cd_quicksave()`, `vm38cd_quickload()`)**:
+  - `F5` syncs `Main.exe` `0x5C72`/`0x556F` RAM into `Scenario` + calendar (`DS:0x396A`/`DS:0x3968`) and writes a standard **72,076-byte** `YPHZSNAP` v3 file (`vm38cd_quicksave.sav`) via `save_game()`, directly interoperable with the main C11 engine's save/load pipeline.
+  - `F9` loads `vm38cd_quicksave.sav` via `load_game()`, pushes all 39 castles and 401 officers back into `Main.exe` real-mode RAM (`vm38cd_map_scenario()`), restores `DS:0x396A`/`DS:0x3968`, and refreshes the campaign census and Japan map overlay.
+- **Verified Selftest & Regression**:
+  - `./bin/yphz_engine --vm38cd-sdl-selftest`: `officer_panel ok=3/3 cid=0 noff=5 steps=553 unhandled=0`, `vm_saveload ok=1 bytes=72076 hash=0xB1C5F5FC match=1`, `ALL PASS` (`229/229` regression PASS).

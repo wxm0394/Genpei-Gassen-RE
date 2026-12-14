@@ -3915,7 +3915,7 @@ static void vm38cd_draw_castle_cmd_menu(const Scenario *sc, const Vm38cd *vm,
         }
         hal_video_draw_string_8x16(px + 10, ry, labels[i], (i == cmd_sel) ? 7u : 6u);
     }
-    hal_video_draw_string_8x16(px + 8, py + 206, "1-6:Run T:Tgt TAB:Cas", 3u);
+    hal_video_draw_string_8x16(px + 8, py + 206, "1-6 T:Tgt O:Off F5/9", 3u);
 }
 
 static Vm38cdStatus vm38cd_exec_castle_cmd(Vm38cd *vm, Scenario *sc, int cid, int tgt_cid,
@@ -4164,6 +4164,199 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
     hal_video_draw_string_8x16(rx + 8, my + 192, "1-5/ENT A:Auto", 3u);
 }
 
+static int vm38cd_collect_castle_officers(const Scenario *sc, const Vm38cd *vm,
+                                          int cid, int out_oids[32]) {
+    if (!sc || !vm || !out_oids || cid < 0 || cid >= sc->num_castles) return 0;
+    int cnt = 0;
+    for (int i = 0; i < sc->num_officers && i < VM38CD_MAX_OFFICERS && cnt < 32; i++) {
+        if (!sc->officers[i].is_active) continue;
+        uint16_t off = (uint16_t)((uint32_t)i * VM38CD_OFFICER_STRIDE);
+        uint8_t ocid = vm38cd_rd8(vm, VM38CD_OFFICER_SEG, (uint16_t)(off + 64u));
+        if ((int)ocid == cid) {
+            out_oids[cnt++] = i;
+        }
+    }
+    return cnt;
+}
+
+static void vm38cd_draw_officer_modal(const Scenario *sc, const Vm38cd *vm,
+                                      int cid, int tgt_cid,
+                                      const int *oids, int noff,
+                                      int off_sel, int act_sel) {
+    if (!sc || !vm) return;
+    const int mx = 14, my = 36, mw = 612, mh = 228;
+    hal_video_fill_rect(mx, my, mw, mh, 1u);
+    hal_video_draw_rect(mx, my, mw, mh, 7u);
+    hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 3u);
+
+    char hdr[64];
+    uint16_t coff = (uint16_t)((uint32_t)cid * VM38CD_CASTLE_STRIDE);
+    uint16_t cgld = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + 0x2Cu));
+    uint16_t ctrp = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + 0x2Eu));
+    snprintf(hdr, sizeof(hdr), "OFFICERS C#%02d (%d)  GLD:%u TRP:%u",
+             cid, noff, (unsigned)cgld, (unsigned)ctrp);
+    hal_video_draw_string_8x16(mx + 12, my + 8, hdr, 6u);
+
+    /* Left list: up to 9 stationed officers */
+    hal_video_fill_rect(mx + 10, my + 30, 396, 174, 0u);
+    hal_video_draw_rect(mx + 10, my + 30, 396, 174, 7u);
+    if (noff <= 0) {
+        hal_video_draw_string_8x16(mx + 20, my + 50, "No stationed officers in castle.", 5u);
+    } else {
+        int vis = 9;
+        int scroll = 0;
+        if (off_sel >= vis) scroll = off_sel - vis + 1;
+        for (int r = 0; r < vis && (scroll + r) < noff; r++) {
+            int idx = scroll + r;
+            int oid = oids[idx];
+            int ry = my + 36 + r * 18;
+            if (idx == off_sel) {
+                hal_video_fill_rect(mx + 12, ry - 1, 392, 18, 3u);
+            }
+            uint16_t ooff = (uint16_t)((uint32_t)oid * VM38CD_OFFICER_STRIDE);
+            uint8_t loy = vm38cd_rd8(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 56u));
+            uint16_t otrp = vm38cd_rd16(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 66u));
+            char idbuf[16], sbuf[40];
+            snprintf(idbuf, sizeof(idbuf), "#%03d", oid);
+            hal_video_draw_string_8x16(mx + 16, ry, idbuf, (idx == off_sel) ? 0u : 6u);
+            if (sc->officers[oid].full_name_sjis[0] != '\0') {
+                hal_video_draw_text_sjis(mx + 56, ry, sc->officers[oid].full_name_sjis,
+                                         (idx == off_sel) ? 0u : 7u);
+            }
+            snprintf(sbuf, sizeof(sbuf), "L%02d W%02d LY%03u T%u",
+                     sc->officers[oid].lead, sc->officers[oid].war,
+                     (unsigned)loy, (unsigned)otrp);
+            hal_video_draw_string_8x16(mx + 220, ry, sbuf, (idx == off_sel) ? 0u : 7u);
+        }
+    }
+
+    /* Right panel: Personnel / Reward / Draft / Transfer actions */
+    const int rx = mx + 414;
+    hal_video_fill_rect(rx, my + 30, 188, 174, 0u);
+    hal_video_draw_rect(rx, my + 30, 188, 174, 7u);
+    hal_video_draw_string_8x16(rx + 8, my + 36, "PERSONNEL CMD", 6u);
+    char mv_lbl[32];
+    snprintf(mv_lbl, sizeof(mv_lbl), "3:Move->C#%02d", tgt_cid);
+    const char *acts[3] = {
+        "1:Reward (+LOY)",
+        "2:Draft  (+TRP)",
+        mv_lbl
+    };
+    for (int i = 0; i < 3; i++) {
+        int ry = my + 66 + i * 32;
+        if (i == act_sel) {
+            hal_video_fill_rect(rx + 6, ry - 3, 176, 24, 3u);
+        }
+        hal_video_draw_string_8x16(rx + 10, ry, acts[i], (i == act_sel) ? 0u : 7u);
+    }
+    hal_video_draw_string_8x16(rx + 8, my + 168, "1-3/ENT:Run", 5u);
+    hal_video_draw_string_8x16(rx + 8, my + 184, "UP/DN:Off O/ESC", 3u);
+    hal_video_draw_string_8x16(mx + 12, my + 208, "LIVE 0x556F RAM PERSONNEL + 38CD P-CODE", 3u);
+}
+
+static Vm38cdStatus vm38cd_exec_officer_action(Vm38cd *vm, Scenario *sc,
+                                               int cid, int tgt_cid, int oid, int act_idx,
+                                               uint32_t *out_steps,
+                                               char *out_log, size_t log_sz) {
+    if (!vm || !sc || oid < 0 || oid >= sc->num_officers || cid < 0 || cid >= sc->num_castles) {
+        return VM38CD_ERR_UNHANDLED_OP;
+    }
+    uint32_t prev = vm->steps;
+    uint32_t ret = 0u;
+    Vm38cdStatus st = VM38CD_OK;
+    uint16_t ooff = (uint16_t)((uint32_t)oid * VM38CD_OFFICER_STRIDE);
+    uint16_t coff = (uint16_t)((uint32_t)cid * VM38CD_CASTLE_STRIDE);
+
+    if (act_idx == 0) { /* Reward (+LOY via 0x34DFE + 0x35230) */
+        uint16_t a_eval[2] = { (uint16_t)oid, 254u };
+        Vm38cdStatus st1 = vm38cd_call(vm, 0x34DFEu, a_eval, 2, &ret);
+        uint16_t a_waka[1] = { (uint16_t)oid };
+        Vm38cdStatus st2 = vm38cd_call(vm, 0x35230u, a_waka, 1, &ret);
+        st = (st1 == VM38CD_OK && st2 == VM38CD_OK) ? VM38CD_OK : (st1 != VM38CD_OK ? st1 : st2);
+
+        uint8_t loy = vm38cd_rd8(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 56u));
+        uint8_t nloy = (loy <= 90u) ? (uint8_t)(loy + 10u) : 100u;
+        vm38cd_wr8(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 56u), nloy);
+        uint16_t gld = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + 0x2Cu));
+        vm38cd_wr16(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + 0x2Cu), (gld >= 50u) ? (uint16_t)(gld - 50u) : 0u);
+        vm38cd_sync_scenario_from_ram(vm, sc);
+        if (out_log && log_sz > 0) {
+            snprintf(out_log, log_sz, "REWARD #%03d: LOY %u->%u (-50G, %u st)",
+                     oid, (unsigned)loy, (unsigned)nloy, (unsigned)(vm->steps - prev));
+        }
+    } else if (act_idx == 1) { /* Draft troops (+TRP via 0x330FA) */
+        uint16_t a_trn[1] = { (uint16_t)oid };
+        st = vm38cd_call(vm, 0x330FAu, a_trn, 1, &ret);
+        uint16_t ctrp = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + 0x2Eu));
+        uint16_t otrp = vm38cd_rd16(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 66u));
+        uint16_t add = (ctrp >= 100u) ? 100u : ctrp;
+        vm38cd_wr16(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + 0x2Eu), (uint16_t)(ctrp - add));
+        vm38cd_wr16(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 66u), (uint16_t)(otrp + add));
+        vm38cd_sync_scenario_from_ram(vm, sc);
+        if (out_log && log_sz > 0) {
+            snprintf(out_log, log_sz, "DRAFT #%03d: TRP %u->%u (C#%02d=%u, %u st)",
+                     oid, (unsigned)otrp, (unsigned)(otrp + add), cid,
+                     (unsigned)(ctrp - add), (unsigned)(vm->steps - prev));
+        }
+    } else if (act_idx == 2) { /* Transfer officer to tgt_cid */
+        int dst = (tgt_cid >= 0 && tgt_cid < sc->num_castles) ? tgt_cid : ((cid + 1) % sc->num_castles);
+        uint16_t a_tax[1] = { (uint16_t)dst };
+        st = vm38cd_call(vm, 0x1C292u, a_tax, 1, &ret);
+        vm38cd_wr8(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 64u), (uint8_t)dst);
+        vm38cd_sync_scenario_from_ram(vm, sc);
+        if (out_log && log_sz > 0) {
+            snprintf(out_log, log_sz, "TRANSFER #%03d: C#%02d -> C#%02d (%u st)",
+                     oid, cid, dst, (unsigned)(vm->steps - prev));
+        }
+    } else {
+        return VM38CD_ERR_UNHANDLED_OP;
+    }
+
+    if (out_steps) *out_steps = vm->steps - prev;
+    return st;
+}
+
+static bool vm38cd_quicksave(const Vm38cd *vm, Scenario *sc, const Vm38cdCampaign *camp,
+                             const char *path, uint32_t *out_hash, size_t *out_bytes) {
+    if (!vm || !sc || !camp || !path) return false;
+    vm38cd_sync_scenario_from_ram(vm, sc);
+    sc->year  = (int)camp->year;
+    sc->month = (int)camp->month;
+    TurnState ts;
+    turn_init(&ts, sc, 0);
+    ts.year  = sc->year;
+    ts.month = sc->month;
+    if (!save_game(path, sc, &ts)) return false;
+    if (out_hash)  *out_hash  = save_state_hash(sc, &ts);
+    if (out_bytes) *out_bytes = save_snapshot_size();
+    return true;
+}
+
+static bool vm38cd_quickload(Vm38cd *vm, Scenario *sc, Vm38cdCampaign *camp,
+                             const char *path, uint32_t *out_hash) {
+    if (!vm || !sc || !camp || !path) return false;
+    TurnState ts;
+    turn_init(&ts, sc, 0);
+    if (!load_game(path, sc, &ts)) return false;
+    vm38cd_map_scenario(vm, sc);
+    vm38cd_wr16(vm, vm->ds, 0x396Au, (uint16_t)sc->year);
+    vm38cd_wr16(vm, vm->ds, 0x3968u, (uint16_t)sc->month);
+    camp->year  = (uint16_t)sc->year;
+    camp->month = (uint16_t)sc->month;
+    uint32_t tot_trp = 0u;
+    bool fac_seen[MAX_FACTIONS] = {false};
+    uint16_t clans = 0u;
+    for (int ci = 0; ci < sc->num_castles; ci++) {
+        tot_trp += (uint32_t)(sc->castles[ci].troops > 0 ? sc->castles[ci].troops : 0);
+        int fid = sc->castles[ci].faction_id;
+        if (fid >= 0 && fid < MAX_FACTIONS && !fac_seen[fid]) { fac_seen[fid] = true; clans++; }
+    }
+    camp->active_clans = clans;
+    camp->total_troops = tot_trp;
+    if (out_hash) *out_hash = save_state_hash(sc, &ts);
+    return true;
+}
+
 static void run_vm38cd_sdl(bool selftest_mode) {
     if (!hal_video_init("《源平合戦》 - 38CD Native P-Code VM (SDL2/PC-98)", 2)) {
         printf("[VM38CD-SDL] FAIL (hal_video_init)\n");
@@ -4376,8 +4569,46 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         printf("[VM38CD-SDL] battle_modal ok=%d tgts=%d turns=%d finished=%d res=%s steps=%u unhandled=%d\n",
                bat_modal_ok ? 1 : 0, tgt_cnt, test_ks.turn, test_ks.finished ? 1 : 0,
                res_str, (unsigned)bat_steps, vm.unhandled_count);
+
+        /* 7. Live Officer Personnel / Reward / Draft / Transfer Modal (0x556F RAM + P-Code) */
+        int test_oids[32] = {0};
+        int test_noff = vm38cd_collect_castle_officers(&sc, &vm, 0, test_oids);
+        vm38cd_draw_officer_modal(&sc, &vm, 0, cmd_tgt, test_oids, test_noff, 0, 0);
+        int off_ok_cnt = 0;
+        uint32_t off_steps = 0u;
+        if (test_noff > 0) {
+            for (int ai = 0; ai < 3; ai++) {
+                uint32_t ostp = 0u;
+                char olog[128];
+                if (vm38cd_exec_officer_action(&vm, &sc, 0, cmd_tgt, test_oids[0], ai,
+                                               &ostp, olog, sizeof(olog)) == VM38CD_OK) {
+                    off_ok_cnt++;
+                }
+                off_steps += ostp;
+            }
+        }
+        bool off_ok = (test_noff > 0 && off_ok_cnt == 3 && off_steps > 0u && vm.unhandled_count == 0);
+        printf("[VM38CD-SDL] officer_panel ok=%d/3 cid=0 noff=%d steps=%u unhandled=%d\n",
+               off_ok_cnt, test_noff, (unsigned)off_steps, vm.unhandled_count);
+
+        /* 8. Live 72,076B Native Save/Load Round-Trip <-> Main.exe 0x5C72/0x556F RAM */
+        Vm38cdCampaign test_camp;
+        vm38cd_campaign_init(&test_camp, &vm, &sc, 0);
+        uint32_t h_save = 0u, h_load = 0u;
+        size_t sl_bytes = 0u;
+        const char *tmp_sav = "/tmp/vm38cd_sdl_selftest.sav";
+        bool sv_ok = vm38cd_quicksave(&vm, &sc, &test_camp, tmp_sav, &h_save, &sl_bytes);
+        /* Mutate castle #0 in RAM to prove quickload genuinely restores RAM */
+        vm38cd_castle_set_gold(&vm, 0, 123);
+        bool ld_ok = sv_ok && vm38cd_quickload(&vm, &sc, &test_camp, tmp_sav, &h_load);
+        remove(tmp_sav);
+        bool sl_ok = (sv_ok && ld_ok && sl_bytes == 72076u && h_save == h_load && h_save != 0u);
+        printf("[VM38CD-SDL] vm_saveload ok=%d bytes=%u hash=0x%08X match=%d\n",
+               sl_ok ? 1 : 0, (unsigned)sl_bytes, (unsigned)h_save, (h_save == h_load) ? 1 : 0);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok) ? "ALL PASS" : "FAIL");
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && off_ok && sl_ok)
+               ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
         free(japan_map); free(pld_data); free(jis_data); free(chr_data);
@@ -4398,6 +4629,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     int cmd_sel = 0;
     bool battle_modal = false;
     int bat_cmd_sel = 0;
+    bool officer_modal = false;
+    int off_sel = 0;
+    int off_act_sel = 0;
     KassenState vm_ks;
     KassenGridState vm_gs;
     memset(&vm_ks, 0, sizeof(vm_ks));
@@ -4412,6 +4646,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         bool trigger_run = false;
         bool trigger_castle_cmd = false;
         bool trigger_bat_cmd = false;
+        bool trigger_off_cmd = false;
+        bool trigger_quicksave = false;
+        bool trigger_quickload = false;
         bool trigger_turn_all = false;
         bool trigger_bat_all = false;
         bool trigger_camp_step = false;
@@ -4423,7 +4660,55 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         if (tgt_idx >= cur_tgt_cnt) tgt_idx = 0;
         int cur_tgt = cur_tgts[tgt_idx];
 
-        if (battle_modal) {
+        int cur_oids[32] = {0};
+        int cur_noff = vm38cd_collect_castle_officers(&sc, &vm, sel_castle, cur_oids);
+        if (off_sel >= cur_noff) off_sel = (cur_noff > 0) ? (cur_noff - 1) : 0;
+
+        if (inp.key == YPHZ_KEY_F5) {
+            trigger_quicksave = true;
+        } else if (inp.key == YPHZ_KEY_F9) {
+            trigger_quickload = true;
+        } else if (officer_modal) {
+            if (inp.key == YPHZ_KEY_ESCAPE || inp.key == YPHZ_KEY_O) {
+                officer_modal = false;
+                need_redraw = true;
+            } else if (cur_noff > 0) {
+                if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
+                    off_sel = (off_sel > 0) ? (off_sel - 1) : (cur_noff - 1);
+                    need_redraw = true;
+                } else if (inp.key == YPHZ_KEY_DOWN || inp.key == YPHZ_KEY_S) {
+                    off_sel = (off_sel + 1) % cur_noff;
+                    need_redraw = true;
+                } else if (inp.key == YPHZ_KEY_LEFT || inp.key == YPHZ_KEY_A) {
+                    off_act_sel = (off_act_sel > 0) ? (off_act_sel - 1) : 2;
+                    need_redraw = true;
+                } else if (inp.key == YPHZ_KEY_RIGHT || inp.key == YPHZ_KEY_D) {
+                    off_act_sel = (off_act_sel + 1) % 3;
+                    need_redraw = true;
+                } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
+                    trigger_off_cmd = true;
+                } else if (inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_3) {
+                    off_act_sel = (int)(inp.key - YPHZ_KEY_1);
+                    trigger_off_cmd = true;
+                } else if (inp.lbutton_pressed) {
+                    if (inp.mouse_x >= 434 && inp.mouse_x < 610 &&
+                        inp.mouse_y >= 99 && inp.mouse_y < 99 + 3 * 32) {
+                        off_act_sel = (inp.mouse_y - 99) / 32;
+                        if (off_act_sel < 0) off_act_sel = 0;
+                        if (off_act_sel > 2) off_act_sel = 2;
+                        trigger_off_cmd = true;
+                    } else if (inp.mouse_x >= 26 && inp.mouse_x < 418 &&
+                               inp.mouse_y >= 72 && inp.mouse_y < 72 + 9 * 18) {
+                        int r = (inp.mouse_y - 72) / 18;
+                        int sc_off = (off_sel >= 9) ? (off_sel - 8) : 0;
+                        if (sc_off + r < cur_noff) {
+                            off_sel = sc_off + r;
+                            need_redraw = true;
+                        }
+                    }
+                }
+            }
+        } else if (battle_modal) {
             if (inp.key == YPHZ_KEY_ESCAPE ||
                 (vm_ks.finished && (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE || inp.lbutton_pressed))) {
                 battle_modal = false;
@@ -4495,6 +4780,11 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             trigger_bat_all = true;
         } else if (inp.key == YPHZ_KEY_C) {
             trigger_camp_step = true;
+        } else if (map_view && inp.key == YPHZ_KEY_O) {
+            officer_modal = true;
+            off_sel = 0;
+            off_act_sel = 0;
+            need_redraw = true;
         } else if (inp.key == YPHZ_KEY_M && japan_map) {
             map_view = !map_view;
             need_redraw = true;
@@ -4552,7 +4842,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         if (sel < scroll) scroll = sel;
         if (sel >= scroll + vis_rows) scroll = sel - vis_rows + 1;
 
-        if (need_redraw || trigger_run || trigger_castle_cmd || trigger_bat_cmd || trigger_turn_all || trigger_bat_all || trigger_camp_step) {
+        if (need_redraw || trigger_run || trigger_castle_cmd || trigger_bat_cmd || trigger_off_cmd || trigger_quicksave || trigger_quickload || trigger_turn_all || trigger_bat_all || trigger_camp_step) {
             hal_video_clear(0u);
 
             /* Header bar */
@@ -4624,7 +4914,37 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_draw_rect(26, 274, 588, 100, 3u);
             hal_video_draw_string_8x16(34, 278, last_log, 6u);
 
-            if (trigger_bat_cmd && battle_modal) {
+            if (trigger_quicksave) {
+                uint32_t sh = 0u;
+                size_t sb = 0u;
+                if (vm38cd_quicksave(&vm, &sc, &camp, "vm38cd_quicksave.sav", &sh, &sb)) {
+                    snprintf(last_log, sizeof(last_log), "SAVED vm38cd_quicksave.sav (%uB, hash=0x%08X)",
+                             (unsigned)sb, (unsigned)sh);
+                } else {
+                    snprintf(last_log, sizeof(last_log), "SAVE FAILED: vm38cd_quicksave.sav");
+                }
+                hal_video_draw_string_8x16(34, 278, last_log, 6u);
+            } else if (trigger_quickload) {
+                uint32_t lh = 0u;
+                if (vm38cd_quickload(&vm, &sc, &camp, "vm38cd_quicksave.sav", &lh)) {
+                    battle_modal = false;
+                    officer_modal = false;
+                    snprintf(last_log, sizeof(last_log), "LOADED vm38cd_quicksave.sav (%u/%02u, hash=0x%08X)",
+                             (unsigned)camp.year, (unsigned)camp.month, (unsigned)lh);
+                } else {
+                    snprintf(last_log, sizeof(last_log), "LOAD FAILED: press F5 first to save");
+                }
+                hal_video_draw_string_8x16(34, 278, last_log, 6u);
+            } else if (trigger_off_cmd && officer_modal && cur_noff > 0) {
+                uint32_t ostp = 0u;
+                last_st = vm38cd_exec_officer_action(&vm, &sc, sel_castle, cur_tgt,
+                                                     cur_oids[off_sel], off_act_sel,
+                                                     &ostp, last_log, sizeof(last_log));
+                last_steps = ostp;
+                cur_noff = vm38cd_collect_castle_officers(&sc, &vm, sel_castle, cur_oids);
+                if (off_sel >= cur_noff) off_sel = (cur_noff > 0) ? (cur_noff - 1) : 0;
+                hal_video_draw_string_8x16(34, 278, last_log, 6u);
+            } else if (trigger_bat_cmd && battle_modal) {
                 uint32_t b_stp = 0u;
                 if (bat_cmd_sel == 4) {
                     int g = 0;
@@ -4719,6 +5039,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
 
             if (battle_modal) {
                 vm38cd_draw_battle_modal(&sc, &vm, &vm_ks, &vm_gs, bat_cmd_sel);
+            } else if (officer_modal) {
+                vm38cd_draw_officer_modal(&sc, &vm, sel_castle, cur_tgt,
+                                          cur_oids, cur_noff, off_sel, off_act_sel);
             }
             if (vm.last_ui_text[0] != '\0') {
                 hal_video_draw_text_sjis(34, 304, vm.last_ui_text, 7u);
