@@ -298,3 +298,15 @@ Upgraded the `--vm38cd-sdl` Battle Modal (`src/main.c`) with PC-98 *Genpei Gasse
   - `7:AutoSiege` (`A`) weaves `Fire` → `Agitate` → `Charge`/`Volley` rounds until siege resolution.
 - **Verified Selftest & Regression**:
   - `./bin/yphz_engine --vm38cd-sdl-selftest`: `battle_tactics ok=1 form_adv=1 fire_dmg=28 agit_drop=23 skills=2 unhandled=0`, `ALL PASS` (`232/232` regression PASS).
+
+## 20. Direct `Main.exe` 38CD P-Code Casualty & Morale Takeover in `--vm38cd-sdl`
+
+Connected `Main.exe`'s real-mode battle RAM (`0x5F81` units + `0x556F` officer regiment troops) directly into `--vm38cd-sdl`'s Battle Modal settlement (`src/main.c`):
+
+- **Pre/Post RAM Delta Measurement (`vm38cd_seed_battle_unit()`, `vm38cd_measure_unit_delta()`)**:
+  - Before each battle turn, seeds Unit 0 (attacker) and Unit 1 (defender) into `0x5F81` (`+0x0E` troops, `+0x10`/`+0x12` morale) and `0x556F` (`+0x2B` regiment troops).
+  - Executes live `Main.exe` 38CD battle P-Code (`0x24CF6`, `0x27F6C`, `0x26FEE`, `0x27E9C`, `0x27A0A`, `0x27226`, `0x270F2`), then measures the exact casualty & morale deltas written by `43B3:3856` (`unit_set_trp`), `43B3:388A` (`unit_sub_trp2`), `43B3:392E` (`unit_sub_trp`), and `43B3:3ABA` (`unit_sub_b12`).
+- **Direct Settlement Takeover**:
+  - Whenever `Main.exe` P-Code mutates unit troops or morale (`vm_def_loss > 0`, `vm_att_loss > 0`, or `vm_mor_drop > 0`), those live VM figures directly replace the C11 base casualty/morale exchange before applying Formation Counter (`GYORIN`/`KAKUYOKU`/`HOEN`) modifiers, tagged `[VM]` in the combat log.
+- **Verified Selftest & Regression**:
+  - `./bin/yphz_engine --vm38cd-sdl-selftest`: `battle_vm_takeover ok=1 takeovers=1 vm_loss=439 vm_mor=200 unhandled=0`, `ALL PASS` (`233/233` regression PASS).

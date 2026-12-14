@@ -4034,9 +4034,52 @@ static int vm38cd_defender_formation(const KassenState *ks) {
     return KASSEN_FORM_GYORIN;                              /* Inner keep: Desperate counter-charge */
 }
 
+typedef struct {
+    int  vm_att_loss;
+    int  vm_def_loss;
+    int  vm_att_mor_drop;
+    int  vm_def_mor_drop;
+    bool vm_takeover;
+} Vm38cdBattleDelta;
+
+static void vm38cd_seed_battle_unit(Vm38cd *vm, int uid, int oid, uint16_t fac,
+                                    int troops, int morale) {
+    uint16_t u_trp = (uint16_t)(troops > 0 ? (troops > 20000 ? 20000 : troops) : 1);
+    uint16_t u_mor = (uint16_t)(morale > 0 ? (morale > 100 ? 100 : morale) : 1);
+    vm38cd_set_unit(vm, uid, (uint16_t)oid, fac, u_trp, u_mor, 1u);
+    uint16_t uoff = (uint16_t)((uint32_t)uid * VM38CD_UNIT_STRIDE);
+    vm38cd_wr8(vm, VM38CD_UNIT_SEG, (uint16_t)(uoff + 0x12u), (uint8_t)u_mor);
+    if (oid >= 0 && oid < VM38CD_MAX_OFFICERS) {
+        uint16_t ooff = (uint16_t)((uint32_t)oid * VM38CD_OFFICER_STRIDE);
+        vm38cd_wr16(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 0x2Bu), u_trp);
+    }
+}
+
+static void vm38cd_measure_unit_delta(const Vm38cd *vm, int uid, int oid,
+                                      uint16_t before_trp, uint16_t before_mor,
+                                      int *out_loss, int *out_mor_drop) {
+    uint16_t uoff = (uint16_t)((uint32_t)uid * VM38CD_UNIT_STRIDE);
+    uint16_t after_u = vm38cd_rd16(vm, VM38CD_UNIT_SEG, (uint16_t)(uoff + 0x0Eu));
+    uint16_t after_o = before_trp;
+    if (oid >= 0 && oid < VM38CD_MAX_OFFICERS) {
+        uint16_t ooff = (uint16_t)((uint32_t)oid * VM38CD_OFFICER_STRIDE);
+        after_o = vm38cd_rd16(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 0x2Bu));
+    }
+    int d_u = (before_trp > after_u) ? (int)(before_trp - after_u) : 0;
+    int d_o = (before_trp > after_o) ? (int)(before_trp - after_o) : 0;
+    int loss = (d_u > d_o) ? d_u : d_o;
+    uint8_t after_m12 = vm38cd_rd8(vm, VM38CD_UNIT_SEG, (uint16_t)(uoff + 0x12u));
+    uint16_t after_m10 = vm38cd_rd16(vm, VM38CD_UNIT_SEG, (uint16_t)(uoff + 0x10u));
+    int dm12 = (before_mor > after_m12) ? (int)(before_mor - after_m12) : 0;
+    int dm10 = (before_mor > after_m10) ? (int)(before_mor - after_m10) : 0;
+    if (out_loss)     *out_loss     = loss;
+    if (out_mor_drop) *out_mor_drop = (dm12 > dm10) ? dm12 : dm10;
+}
+
 static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
                                   KassenGridState *gs, Vm38cdBattleAction act,
                                   int att_form, uint32_t *out_steps,
+                                  Vm38cdBattleDelta *out_delta,
                                   char *out_detail, size_t detail_sz) {
     if (!vm || !sc || !ks || ks->finished) return false;
     int att_off = (ks->attacker_officer >= 0) ? ks->attacker_officer : 0;
@@ -4046,37 +4089,47 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
 
     uint16_t att_fac = (uint16_t)sc->castles[ks->from_castle].faction_id;
     uint16_t def_fac = (uint16_t)sc->castles[ks->to_castle].faction_id;
-    vm38cd_set_unit(vm, 0, (uint16_t)att_off, att_fac,
-                    (uint16_t)(ks->att_troops > 0 ? ks->att_troops : 1),
-                    (uint16_t)(ks->att_morale > 0 ? ks->att_morale : 50), 1u);
-    vm38cd_set_unit(vm, 1, (uint16_t)def_off, def_fac,
-                    (uint16_t)(ks->def_troops > 0 ? ks->def_troops : 1),
-                    (uint16_t)(ks->def_morale > 0 ? ks->def_morale : 50), 1u);
+    uint16_t pre_att_trp = (uint16_t)(ks->att_troops > 0 ? (ks->att_troops > 20000 ? 20000 : ks->att_troops) : 1);
+    uint16_t pre_def_trp = (uint16_t)(ks->def_troops > 0 ? (ks->def_troops > 20000 ? 20000 : ks->def_troops) : 1);
+    uint16_t pre_att_mor = (uint16_t)(ks->att_morale > 0 ? (ks->att_morale > 100 ? 100 : ks->att_morale) : 1);
+    uint16_t pre_def_mor = (uint16_t)(ks->def_morale > 0 ? (ks->def_morale > 100 ? 100 : ks->def_morale) : 1);
+
+    vm38cd_seed_battle_unit(vm, 0, att_off, att_fac, pre_att_trp, pre_att_mor);
+    vm38cd_seed_battle_unit(vm, 1, def_off, def_fac, pre_def_trp, pre_def_mor);
 
     int def_form = vm38cd_defender_formation(ks);
     int f_adv = vm38cd_formation_counter(att_form, def_form);
 
     uint32_t prev = vm->steps;
-    uint32_t r0 = 0u;
+    uint32_t r0 = 0u, r1 = 0u;
+    Vm38cdBattleDelta bd;
+    memset(&bd, 0, sizeof(bd));
     if (out_detail && detail_sz > 0) out_detail[0] = '\0';
 
     if (act == VM38CD_BAT_FIRE) {
-        /* Live Main.exe 38CD siege supply & scatter + Hchikei.gp terrain fire attack */
-        uint16_t a1[1] = { 0u };
+        uint16_t a1[1] = { 1u };
+        uint16_t a2[2] = { 0u, 1u };
         vm38cd_call(vm, 0x27E9Cu, a1, 1, &r0);
         vm38cd_call(vm, 0x270F2u, a1, 1, &r0);
+        vm38cd_call(vm, 0x27A0Au, a2, 2, &r1);
+        vm38cd_measure_unit_delta(vm, 0, att_off, pre_att_trp, pre_att_mor, &bd.vm_att_loss, &bd.vm_att_mor_drop);
+        vm38cd_measure_unit_delta(vm, 1, def_off, pre_def_trp, pre_def_mor, &bd.vm_def_loss, &bd.vm_def_mor_drop);
+
         ks->turn++;
         int x0 = 0, y0 = 0;
         kassen_terrain_sector(ks->from_castle, ks->to_castle, &x0, &y0);
         uint8_t tile = kassen_terrain_loaded() ? kassen_terrain_at(x0 + 10, y0 + 8) : 0u;
-        int fire_dmg = 28 + att_intel / 3 + (f_adv > 0 ? 12 : 0);
+        int fire_dmg = (bd.vm_def_loss > 0) ? bd.vm_def_loss : (28 + att_intel / 3);
+        if (bd.vm_def_loss > 0) bd.vm_takeover = true;
+        if (f_adv > 0) fire_dmg += 12;
         int wall_dmg = 22 + att_intel / 6;
-        if (tile == 2u) { fire_dmg = (fire_dmg * 3) / 2; wall_dmg += 10; } /* Forest burn */
-        else if (tile == 4u) { fire_dmg /= 2; wall_dmg /= 2; }            /* Water damp */
+        if (tile == 2u) { fire_dmg = (fire_dmg * 3) / 2; wall_dmg += 10; }
+        else if (tile == 4u) { fire_dmg /= 2; wall_dmg /= 2; }
         if (fire_dmg > ks->def_troops) fire_dmg = ks->def_troops;
+        int mor_loss = (bd.vm_def_mor_drop > 0) ? bd.vm_def_mor_drop : 10;
         ks->def_troops -= fire_dmg;
         ks->defense = (ks->defense > wall_dmg) ? (ks->defense - wall_dmg) : 0;
-        ks->def_morale = (ks->def_morale > 10) ? (ks->def_morale - 10) : 0;
+        ks->def_morale = (ks->def_morale > mor_loss) ? (ks->def_morale - mor_loss) : 0;
         ks->last_att_loss = 0;
         ks->last_def_loss = fire_dmg;
         if (gs && gs->active) {
@@ -4090,20 +4143,24 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
             ks->victory = true;
         }
         if (out_detail && detail_sz > 0) {
-            snprintf(out_detail, detail_sz, "FIRE(T%u): DEF -%d WALL -%d MOR -10",
-                     (unsigned)tile, fire_dmg, wall_dmg);
+            snprintf(out_detail, detail_sz, "FIRE%s: DEF-%d W-%d M-%d",
+                     bd.vm_takeover ? "[VM]" : "", fire_dmg, wall_dmg, mor_loss);
         }
     } else if (act == VM38CD_BAT_AGITATE) {
-        /* Live Main.exe 38CD 2078:686E (0x26FEE) agitate probability -> morale & desertion */
         uint16_t a2[2] = { 0u, 1u };
         vm38cd_call(vm, 0x26FEEu, a2, 2, &r0);
+        vm38cd_call(vm, 0x27A0Au, a2, 2, &r1);
+        vm38cd_measure_unit_delta(vm, 0, att_off, pre_att_trp, pre_att_mor, &bd.vm_att_loss, &bd.vm_att_mor_drop);
+        vm38cd_measure_unit_delta(vm, 1, def_off, pre_def_trp, pre_def_mor, &bd.vm_def_loss, &bd.vm_def_mor_drop);
+
         ks->turn++;
         int prob = (int)(r0 & 0xFFu);
         if (prob < 20) prob = 35 + att_intel / 3;
         if (f_adv > 0) prob += 15;
         if (prob > 95) prob = 95;
-        int mor_drop = 12 + prob / 6;
-        int desert = 18 + prob / 3;
+        int mor_drop = (bd.vm_def_mor_drop > 0) ? bd.vm_def_mor_drop : (12 + prob / 6);
+        int desert = (bd.vm_def_loss > 0) ? bd.vm_def_loss : (18 + prob / 3);
+        if (bd.vm_def_loss > 0 || bd.vm_def_mor_drop > 0) bd.vm_takeover = true;
         if (desert > ks->def_troops) desert = ks->def_troops;
         ks->def_troops -= desert;
         ks->def_morale = (ks->def_morale > mor_drop) ? (ks->def_morale - mor_drop) : 0;
@@ -4120,24 +4177,27 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
             ks->victory = true;
         }
         if (out_detail && detail_sz > 0) {
-            snprintf(out_detail, detail_sz, "AGITATE(p=%d%%): DEF -%d MOR -%d",
-                     prob, desert, mor_drop);
+            snprintf(out_detail, detail_sz, "AGIT%s(p=%d%%): DEF-%d M-%d",
+                     bd.vm_takeover ? "[VM]" : "", prob, desert, mor_drop);
         }
     } else {
         KassenCommand kcmd = KASSEN_CMD_CHARGE;
         if (act == VM38CD_BAT_CHARGE) {
             vm38cd_call(vm, 0x24CF6u, NULL, 0, &r0);
-            uint16_t a1[1] = { 0u };
-            vm38cd_call(vm, 0x27F6Cu, a1, 1, &r0);
+            uint16_t a0[1] = { 0u };
+            uint16_t a1[1] = { 1u };
+            vm38cd_call(vm, 0x27F6Cu, a0, 1, &r0);
+            vm38cd_call(vm, 0x27F6Cu, a1, 1, &r1);
             kcmd = KASSEN_CMD_CHARGE;
         } else if (act == VM38CD_BAT_VOLLEY) {
             uint16_t a2[2] = { 0u, 1u };
+            uint16_t a1[1] = { 1u };
             vm38cd_call(vm, 0x26FEEu, a2, 2, &r0);
-            uint16_t a1[1] = { 0u };
             vm38cd_call(vm, 0x27E9Cu, a1, 1, &r0);
+            vm38cd_call(vm, 0x27A0Au, a2, 2, &r1);
             kcmd = KASSEN_CMD_VOLLEY;
         } else if (act == VM38CD_BAT_DUEL) {
-            uint16_t a1[1] = { 0u };
+            uint16_t a1[1] = { 1u };
             vm38cd_call(vm, 0x27226u, a1, 1, &r0);
             kcmd = KASSEN_CMD_DUEL;
         } else {
@@ -4146,46 +4206,71 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
             kcmd = KASSEN_CMD_RETREAT;
         }
 
+        vm38cd_measure_unit_delta(vm, 0, att_off, pre_att_trp, pre_att_mor, &bd.vm_att_loss, &bd.vm_att_mor_drop);
+        vm38cd_measure_unit_delta(vm, 1, def_off, pre_def_trp, pre_def_mor, &bd.vm_def_loss, &bd.vm_def_mor_drop);
+
         int prev_def = ks->def_troops;
         int prev_att = ks->att_troops;
+        int prev_def_mor = ks->def_morale;
+        int prev_att_mor = ks->att_morale;
         kassen_command(ks, sc, kcmd);
 
-        /* Apply PC-98 Formation Counter & Inherent Formation Modifiers */
+        /* Direct Main.exe P-Code Casualty & Morale Takeover when VM mutates 0x5F81/0x556F */
         if (kcmd == KASSEN_CMD_CHARGE || kcmd == KASSEN_CMD_VOLLEY) {
-            int base_def_dmg = prev_def - ks->def_troops;
-            int base_att_dmg = prev_att - ks->att_troops;
-            int extra_def = 0;
-            int saved_att = 0;
+            int def_dmg = prev_def - ks->def_troops;
+            int att_dmg = prev_att - ks->att_troops;
+            if (bd.vm_def_loss > 0 || bd.vm_att_loss > 0) {
+                bd.vm_takeover = true;
+                if (bd.vm_def_loss > 0) def_dmg = bd.vm_def_loss;
+                if (bd.vm_att_loss > 0) att_dmg = bd.vm_att_loss;
+            }
+            if (bd.vm_def_mor_drop > 0) {
+                bd.vm_takeover = true;
+                int nm = prev_def_mor - bd.vm_def_mor_drop;
+                ks->def_morale = (nm > 0) ? nm : 0;
+            }
+            if (bd.vm_att_mor_drop > 0) {
+                bd.vm_takeover = true;
+                int nm = prev_att_mor - bd.vm_att_mor_drop;
+                ks->att_morale = (nm > 0) ? nm : 0;
+            }
+
+            /* Apply PC-98 Formation Counter & Inherent Traits on top of VM/base damage */
             if (f_adv > 0) {
-                extra_def += base_def_dmg / 4;  /* +25% counter advantage */
-                saved_att += base_att_dmg / 10; /* -10% attacker loss */
+                def_dmg += def_dmg / 4;
+                att_dmg -= att_dmg / 10;
             } else if (f_adv < 0) {
-                extra_def -= base_def_dmg / 6;  /* -16% counter disadvantage */
+                def_dmg -= def_dmg / 6;
             }
             if (att_form == KASSEN_FORM_GYORIN && kcmd == KASSEN_CMD_CHARGE) {
-                extra_def += base_def_dmg / 7;  /* GYORIN wedge charge +15% */
+                def_dmg += def_dmg / 7;
                 if (ks->defense > 6) ks->defense -= 6;
             } else if (att_form == KASSEN_FORM_KAKUYOKU && kcmd == KASSEN_CMD_VOLLEY) {
-                extra_def += base_def_dmg / 7;  /* KAKUYOKU flank volley +15% */
+                def_dmg += def_dmg / 7;
             } else if (att_form == KASSEN_FORM_HOEN) {
-                saved_att += base_att_dmg / 5;  /* HOEN shield wall -20% loss */
+                att_dmg -= att_dmg / 5;
             }
-            if (extra_def > 0) {
-                if (extra_def > ks->def_troops) extra_def = ks->def_troops;
-                ks->def_troops -= extra_def;
-                ks->last_def_loss += extra_def;
-            }
-            if (saved_att > 0) {
-                ks->att_troops += saved_att;
-                if (ks->last_att_loss > saved_att) ks->last_att_loss -= saved_att;
-            }
+
+            if (def_dmg < 0) def_dmg = 0;
+            if (att_dmg < 0) att_dmg = 0;
+            if (def_dmg > prev_def) def_dmg = prev_def;
+            if (att_dmg > prev_att) att_dmg = prev_att;
+            ks->def_troops = prev_def - def_dmg;
+            ks->att_troops = prev_att - att_dmg;
+            ks->last_def_loss = def_dmg;
+            ks->last_att_loss = att_dmg;
+
             if (ks->def_troops <= 0 || ks->defense <= 0) {
                 ks->finished = true;
                 ks->victory = true;
+            } else if (ks->att_troops <= 0) {
+                ks->finished = true;
+                ks->victory = false;
             }
             if (out_detail && detail_sz > 0) {
-                snprintf(out_detail, detail_sz, "%s[%s/%s]: DEF-%d ATT-%d",
+                snprintf(out_detail, detail_sz, "%s%s[%s/%s]: D-%d A-%d",
                          (kcmd == KASSEN_CMD_CHARGE) ? "CHG" : "VOL",
+                         bd.vm_takeover ? "[VM]" : "",
                          kassen_formation_ascii(att_form),
                          (f_adv > 0) ? "ADV" : ((f_adv < 0) ? "DIS" : "EQ"),
                          ks->last_def_loss, ks->last_att_loss);
@@ -4207,6 +4292,7 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
         vm38cd_map_scenario(vm, sc);
     }
     if (out_steps) *out_steps = vm->steps - prev;
+    if (out_delta) *out_delta = bd;
     return true;
 }
 
@@ -4775,21 +4861,27 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         {
             uint32_t s1 = 0u, s2 = 0u;
             int d_before = test_ks.def_troops;
-            vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, VM38CD_BAT_FIRE, test_form, &s1, bdet, sizeof(bdet));
+            Vm38cdBattleDelta bd1, bd2;
+            vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, VM38CD_BAT_FIRE, test_form, &s1, &bd1, bdet, sizeof(bdet));
             fire_dmg = d_before - test_ks.def_troops;
             bat_steps += s1;
             int m_before = test_ks.def_morale;
             if (!test_ks.finished) {
-                vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, VM38CD_BAT_AGITATE, test_form, &s2, bdet, sizeof(bdet));
+                vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, VM38CD_BAT_AGITATE, test_form, &s2, &bd2, bdet, sizeof(bdet));
                 agit_drop = m_before - test_ks.def_morale;
                 bat_steps += s2;
             }
         }
         int bat_guard = 0;
+        int vm_takeovers = 0, vm_loss_tot = 0, vm_mor_tot = 0;
         while (!test_ks.finished && bat_guard < 30) {
             uint32_t s_step = 0u;
+            Vm38cdBattleDelta bdi;
             Vm38cdBattleAction bact = (bat_guard % 2 == 0) ? VM38CD_BAT_CHARGE : VM38CD_BAT_VOLLEY;
-            vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, bact, test_form, &s_step, bdet, sizeof(bdet));
+            vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, bact, test_form, &s_step, &bdi, bdet, sizeof(bdet));
+            if (bdi.vm_takeover) vm_takeovers++;
+            vm_loss_tot += bdi.vm_att_loss + bdi.vm_def_loss;
+            vm_mor_tot  += bdi.vm_att_mor_drop + bdi.vm_def_mor_drop;
             bat_steps += s_step;
             bat_guard++;
         }
@@ -4804,6 +4896,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                res_str, (unsigned)bat_steps, vm.unhandled_count);
         printf("[VM38CD-SDL] battle_tactics ok=%d form_adv=%d fire_dmg=%d agit_drop=%d skills=%d unhandled=%d\n",
                tac_ok ? 1 : 0, form_adv, fire_dmg, agit_drop, test_gs.skill_uses, vm.unhandled_count);
+        bool vm_dmg_ok = (vm_takeovers >= 1 && (vm_loss_tot > 0 || vm_mor_tot > 0) && vm.unhandled_count == 0);
+        printf("[VM38CD-SDL] battle_vm_takeover ok=%d takeovers=%d vm_loss=%d vm_mor=%d unhandled=%d\n",
+               vm_dmg_ok ? 1 : 0, vm_takeovers, vm_loss_tot, vm_mor_tot, vm.unhandled_count);
 
         /* 7. Live Officer Personnel / Reward / Draft / Transfer Modal (0x556F RAM + P-Code) */
         int test_oids[32] = {0};
@@ -4878,7 +4973,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                sc_bgm_ok ? 1 : 0, sc_ok_cnt, fmbank.num_tracks, bgm_ok_cnt);
 
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -5263,13 +5358,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                         Vm38cdBattleAction ba = (g == 0) ? VM38CD_BAT_FIRE
                                               : ((g == 1) ? VM38CD_BAT_AGITATE
                                                           : ((g % 2 == 0) ? VM38CD_BAT_CHARGE : VM38CD_BAT_VOLLEY));
-                        vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, ba, bat_att_form, &ss, bdet, sizeof(bdet));
+                        vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, ba, bat_att_form, &ss, NULL, bdet, sizeof(bdet));
                         b_stp += ss;
                         g++;
                     }
                 } else {
                     vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, (Vm38cdBattleAction)bat_cmd_sel,
-                                          bat_att_form, &b_stp, bdet, sizeof(bdet));
+                                          bat_att_form, &b_stp, NULL, bdet, sizeof(bdet));
                 }
                 last_steps = b_stp;
                 if (vm_ks.finished) {
