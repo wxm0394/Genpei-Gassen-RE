@@ -4006,12 +4006,44 @@ static Vm38cdStatus vm38cd_exec_castle_cmd(Vm38cd *vm, Scenario *sc, int cid, in
     return st;
 }
 
+typedef enum {
+    VM38CD_BAT_CHARGE = 0,
+    VM38CD_BAT_VOLLEY = 1,
+    VM38CD_BAT_DUEL   = 2,
+    VM38CD_BAT_FIRE   = 3,
+    VM38CD_BAT_AGITATE= 4,
+    VM38CD_BAT_RETREAT= 5,
+    VM38CD_BAT_AUTO   = 6
+} Vm38cdBattleAction;
+
+/* Classic Genpei formation triangle: GYORIN > HOEN > KAKUYOKU > GYORIN */
+static int vm38cd_formation_counter(int att_form, int def_form) {
+    if (att_form == def_form) return 0;
+    if ((att_form == KASSEN_FORM_GYORIN   && def_form == KASSEN_FORM_HOEN) ||
+        (att_form == KASSEN_FORM_HOEN     && def_form == KASSEN_FORM_KAKUYOKU) ||
+        (att_form == KASSEN_FORM_KAKUYOKU && def_form == KASSEN_FORM_GYORIN)) {
+        return 1;
+    }
+    return -1;
+}
+
+static int vm38cd_defender_formation(const KassenState *ks) {
+    if (!ks) return KASSEN_FORM_HOEN;
+    if (ks->siege_stage == 0) return KASSEN_FORM_HOEN;      /* Outer wall: Square defense */
+    if (ks->siege_stage == 1) return KASSEN_FORM_KAKUYOKU;  /* Gate: Flank skirmish */
+    return KASSEN_FORM_GYORIN;                              /* Inner keep: Desperate counter-charge */
+}
+
 static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
-                                  KassenGridState *gs, KassenCommand cmd,
-                                  uint32_t *out_steps) {
+                                  KassenGridState *gs, Vm38cdBattleAction act,
+                                  int att_form, uint32_t *out_steps,
+                                  char *out_detail, size_t detail_sz) {
     if (!vm || !sc || !ks || ks->finished) return false;
     int att_off = (ks->attacker_officer >= 0) ? ks->attacker_officer : 0;
     int def_off = (ks->defender_officer >= 0) ? ks->defender_officer : 1;
+    int att_intel = (att_off >= 0 && att_off < sc->num_officers) ? sc->officers[att_off].intel : 60;
+    if (att_intel < 30) att_intel = 30;
+
     uint16_t att_fac = (uint16_t)sc->castles[ks->from_castle].faction_id;
     uint16_t def_fac = (uint16_t)sc->castles[ks->to_castle].faction_id;
     vm38cd_set_unit(vm, 0, (uint16_t)att_off, att_fac,
@@ -4021,34 +4053,155 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
                     (uint16_t)(ks->def_troops > 0 ? ks->def_troops : 1),
                     (uint16_t)(ks->def_morale > 0 ? ks->def_morale : 50), 1u);
 
+    int def_form = vm38cd_defender_formation(ks);
+    int f_adv = vm38cd_formation_counter(att_form, def_form);
+
     uint32_t prev = vm->steps;
     uint32_t r0 = 0u;
-    if (cmd == KASSEN_CMD_CHARGE) {
-        vm38cd_call(vm, 0x24CF6u, NULL, 0, &r0);
-        uint16_t a1[1] = { 0u };
-        vm38cd_call(vm, 0x27F6Cu, a1, 1, &r0);
-    } else if (cmd == KASSEN_CMD_VOLLEY) {
-        uint16_t a2[2] = { 0u, 1u };
-        vm38cd_call(vm, 0x26FEEu, a2, 2, &r0);
+    if (out_detail && detail_sz > 0) out_detail[0] = '\0';
+
+    if (act == VM38CD_BAT_FIRE) {
+        /* Live Main.exe 38CD siege supply & scatter + Hchikei.gp terrain fire attack */
         uint16_t a1[1] = { 0u };
         vm38cd_call(vm, 0x27E9Cu, a1, 1, &r0);
-    } else if (cmd == KASSEN_CMD_DUEL) {
-        uint16_t a1[1] = { 0u };
-        vm38cd_call(vm, 0x27226u, a1, 1, &r0);
-    } else {
-        uint16_t a1[1] = { 0u };
         vm38cd_call(vm, 0x270F2u, a1, 1, &r0);
-    }
+        ks->turn++;
+        int x0 = 0, y0 = 0;
+        kassen_terrain_sector(ks->from_castle, ks->to_castle, &x0, &y0);
+        uint8_t tile = kassen_terrain_loaded() ? kassen_terrain_at(x0 + 10, y0 + 8) : 0u;
+        int fire_dmg = 28 + att_intel / 3 + (f_adv > 0 ? 12 : 0);
+        int wall_dmg = 22 + att_intel / 6;
+        if (tile == 2u) { fire_dmg = (fire_dmg * 3) / 2; wall_dmg += 10; } /* Forest burn */
+        else if (tile == 4u) { fire_dmg /= 2; wall_dmg /= 2; }            /* Water damp */
+        if (fire_dmg > ks->def_troops) fire_dmg = ks->def_troops;
+        ks->def_troops -= fire_dmg;
+        ks->defense = (ks->defense > wall_dmg) ? (ks->defense - wall_dmg) : 0;
+        ks->def_morale = (ks->def_morale > 10) ? (ks->def_morale - 10) : 0;
+        ks->last_att_loss = 0;
+        ks->last_def_loss = fire_dmg;
+        if (gs && gs->active) {
+            gs->units[0].ap = 3;
+            kassen_grid_use_skill(gs, ks, sc, 0, KASSEN_SKILL_FIRE);
+            gs->round++;
+        }
+        kassen_siege_stage_eval(ks);
+        if (ks->def_troops <= 0 || ks->defense <= 0) {
+            ks->finished = true;
+            ks->victory = true;
+        }
+        if (out_detail && detail_sz > 0) {
+            snprintf(out_detail, detail_sz, "FIRE(T%u): DEF -%d WALL -%d MOR -10",
+                     (unsigned)tile, fire_dmg, wall_dmg);
+        }
+    } else if (act == VM38CD_BAT_AGITATE) {
+        /* Live Main.exe 38CD 2078:686E (0x26FEE) agitate probability -> morale & desertion */
+        uint16_t a2[2] = { 0u, 1u };
+        vm38cd_call(vm, 0x26FEEu, a2, 2, &r0);
+        ks->turn++;
+        int prob = (int)(r0 & 0xFFu);
+        if (prob < 20) prob = 35 + att_intel / 3;
+        if (f_adv > 0) prob += 15;
+        if (prob > 95) prob = 95;
+        int mor_drop = 12 + prob / 6;
+        int desert = 18 + prob / 3;
+        if (desert > ks->def_troops) desert = ks->def_troops;
+        ks->def_troops -= desert;
+        ks->def_morale = (ks->def_morale > mor_drop) ? (ks->def_morale - mor_drop) : 0;
+        ks->att_morale = (ks->att_morale + 8 <= 100) ? (ks->att_morale + 8) : 100;
+        ks->last_att_loss = 0;
+        ks->last_def_loss = desert;
+        if (gs && gs->active) {
+            gs->units[0].ap = 3;
+            kassen_grid_use_skill(gs, ks, sc, 0, KASSEN_SKILL_AGITATE);
+            gs->round++;
+        }
+        if (ks->def_troops <= 0 || ks->def_morale <= 0) {
+            ks->finished = true;
+            ks->victory = true;
+        }
+        if (out_detail && detail_sz > 0) {
+            snprintf(out_detail, detail_sz, "AGITATE(p=%d%%): DEF -%d MOR -%d",
+                     prob, desert, mor_drop);
+        }
+    } else {
+        KassenCommand kcmd = KASSEN_CMD_CHARGE;
+        if (act == VM38CD_BAT_CHARGE) {
+            vm38cd_call(vm, 0x24CF6u, NULL, 0, &r0);
+            uint16_t a1[1] = { 0u };
+            vm38cd_call(vm, 0x27F6Cu, a1, 1, &r0);
+            kcmd = KASSEN_CMD_CHARGE;
+        } else if (act == VM38CD_BAT_VOLLEY) {
+            uint16_t a2[2] = { 0u, 1u };
+            vm38cd_call(vm, 0x26FEEu, a2, 2, &r0);
+            uint16_t a1[1] = { 0u };
+            vm38cd_call(vm, 0x27E9Cu, a1, 1, &r0);
+            kcmd = KASSEN_CMD_VOLLEY;
+        } else if (act == VM38CD_BAT_DUEL) {
+            uint16_t a1[1] = { 0u };
+            vm38cd_call(vm, 0x27226u, a1, 1, &r0);
+            kcmd = KASSEN_CMD_DUEL;
+        } else {
+            uint16_t a1[1] = { 0u };
+            vm38cd_call(vm, 0x270F2u, a1, 1, &r0);
+            kcmd = KASSEN_CMD_RETREAT;
+        }
 
-    kassen_command(ks, sc, cmd);
-    if (gs && gs->active) {
-        gs->round++;
-        for (int u = 0; u < KASSEN_GRID_SIDE_UNITS; u++) {
-            if (gs->units[u].alive && gs->units[u].gx < KASSEN_SECTOR_W - 4) {
-                gs->units[u].gx++;
+        int prev_def = ks->def_troops;
+        int prev_att = ks->att_troops;
+        kassen_command(ks, sc, kcmd);
+
+        /* Apply PC-98 Formation Counter & Inherent Formation Modifiers */
+        if (kcmd == KASSEN_CMD_CHARGE || kcmd == KASSEN_CMD_VOLLEY) {
+            int base_def_dmg = prev_def - ks->def_troops;
+            int base_att_dmg = prev_att - ks->att_troops;
+            int extra_def = 0;
+            int saved_att = 0;
+            if (f_adv > 0) {
+                extra_def += base_def_dmg / 4;  /* +25% counter advantage */
+                saved_att += base_att_dmg / 10; /* -10% attacker loss */
+            } else if (f_adv < 0) {
+                extra_def -= base_def_dmg / 6;  /* -16% counter disadvantage */
+            }
+            if (att_form == KASSEN_FORM_GYORIN && kcmd == KASSEN_CMD_CHARGE) {
+                extra_def += base_def_dmg / 7;  /* GYORIN wedge charge +15% */
+                if (ks->defense > 6) ks->defense -= 6;
+            } else if (att_form == KASSEN_FORM_KAKUYOKU && kcmd == KASSEN_CMD_VOLLEY) {
+                extra_def += base_def_dmg / 7;  /* KAKUYOKU flank volley +15% */
+            } else if (att_form == KASSEN_FORM_HOEN) {
+                saved_att += base_att_dmg / 5;  /* HOEN shield wall -20% loss */
+            }
+            if (extra_def > 0) {
+                if (extra_def > ks->def_troops) extra_def = ks->def_troops;
+                ks->def_troops -= extra_def;
+                ks->last_def_loss += extra_def;
+            }
+            if (saved_att > 0) {
+                ks->att_troops += saved_att;
+                if (ks->last_att_loss > saved_att) ks->last_att_loss -= saved_att;
+            }
+            if (ks->def_troops <= 0 || ks->defense <= 0) {
+                ks->finished = true;
+                ks->victory = true;
+            }
+            if (out_detail && detail_sz > 0) {
+                snprintf(out_detail, detail_sz, "%s[%s/%s]: DEF-%d ATT-%d",
+                         (kcmd == KASSEN_CMD_CHARGE) ? "CHG" : "VOL",
+                         kassen_formation_ascii(att_form),
+                         (f_adv > 0) ? "ADV" : ((f_adv < 0) ? "DIS" : "EQ"),
+                         ks->last_def_loss, ks->last_att_loss);
+            }
+        }
+        if (gs && gs->active) {
+            gs->round++;
+            for (int u = 0; u < KASSEN_GRID_SIDE_UNITS; u++) {
+                gs->units[u].formation = att_form;
+                if (gs->units[u].alive && gs->units[u].gx < KASSEN_SECTOR_W - 4) {
+                    gs->units[u].gx++;
+                }
             }
         }
     }
+
     if (ks->finished) {
         kassen_apply_result(ks, sc);
         vm38cd_map_scenario(vm, sc);
@@ -4059,7 +4212,7 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
 
 static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
                                      const KassenState *ks, const KassenGridState *gs,
-                                     int bat_cmd_sel) {
+                                     int bat_cmd_sel, int att_form) {
     if (!sc || !vm || !ks) return;
     const int mx = 14, my = 36, mw = 612, mh = 228;
     hal_video_fill_rect(mx, my, mw, mh, 1u);
@@ -4084,7 +4237,6 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
             hal_video_fill_rect(tx + gx * sc_px, ty + gy * sc_px, sc_px, sc_px, col);
         }
     }
-    /* Overlay live attacker/defender tactical squads */
     if (gs && gs->active) {
         for (int u = 0; u < KASSEN_GRID_MAX_UNITS; u++) {
             if (!gs->units[u].alive) continue;
@@ -4096,35 +4248,44 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
         }
     }
     hal_video_draw_string_8x16(tx, my + 8, "KASSEN MAP", 6u);
-    char m_sub[24];
+    char m_sub[28], m_skl[28];
     snprintf(m_sub, sizeof(m_sub), "TURN:%d STP:%u", ks->turn, (unsigned)vm->steps);
-    hal_video_draw_string_8x16(tx - 2, ty + th + 8, m_sub, 7u);
+    snprintf(m_skl, sizeof(m_skl), "SKILLS:%d", gs ? gs->skill_uses : 0);
+    hal_video_draw_string_8x16(tx - 2, ty + th + 6,  m_sub, 7u);
+    hal_video_draw_string_8x16(tx - 2, ty + th + 24, m_skl, 5u);
 
-    /* Center: Siege status, troop/defense gauges, and live combat log */
+    /* Center: Siege status, formation counter matchup, troop/defense gauges, log */
     const int cx = tx + tw + 14;
     const char *stg = (ks->siege_stage == 0) ? "OUTER" : ((ks->siege_stage == 1) ? "GATE" : "KEEP");
-    char b_hdr[48], b_att[48], b_def[48];
+    int def_form = vm38cd_defender_formation(ks);
+    int f_adv = vm38cd_formation_counter(att_form, def_form);
+    const char *adv_s = (f_adv > 0) ? "ADV+25%" : ((f_adv < 0) ? "DIS-16%" : "EVEN");
+
+    char b_hdr[48], b_frm[48], b_att[48], b_def[48];
     snprintf(b_hdr, sizeof(b_hdr), "SIEGE C#%02d->C#%02d [%s]",
              ks->from_castle, ks->to_castle, stg);
+    snprintf(b_frm, sizeof(b_frm), "F:%s vs %s [%s]",
+             kassen_formation_ascii(att_form), kassen_formation_ascii(def_form), adv_s);
     snprintf(b_att, sizeof(b_att), "ATT TRP:%-4d MOR:%-3d", ks->att_troops, ks->att_morale);
     snprintf(b_def, sizeof(b_def), "DEF TRP:%-4d DEF:%-3d", ks->def_troops, ks->defense);
-    hal_video_draw_string_8x16(cx, my + 8,  b_hdr, 6u);
-    hal_video_draw_string_8x16(cx, my + 30, b_att, 3u);
-    hal_video_draw_string_8x16(cx, my + 50, b_def, 2u);
+    hal_video_draw_string_8x16(cx, my + 6,  b_hdr, 6u);
+    hal_video_draw_string_8x16(cx, my + 24, b_frm, (f_adv > 0) ? 4u : ((f_adv < 0) ? 2u : 7u));
+    hal_video_draw_string_8x16(cx, my + 44, b_att, 3u);
+    hal_video_draw_string_8x16(cx, my + 62, b_def, 2u);
 
     int att_bar = (ks->att_troops > 0) ? (ks->att_troops * 120) / 1000 : 0;
     int def_bar = (ks->def_troops > 0) ? (ks->def_troops * 120) / 1000 : 0;
     if (att_bar > 220) att_bar = 220;
     if (def_bar > 220) def_bar = 220;
-    hal_video_fill_rect(cx, my + 70, 220, 8, 0u);
-    if (att_bar > 0) hal_video_fill_rect(cx, my + 70, att_bar, 8, 3u);
-    hal_video_fill_rect(cx, my + 82, 220, 8, 0u);
-    if (def_bar > 0) hal_video_fill_rect(cx, my + 82, def_bar, 8, 2u);
+    hal_video_fill_rect(cx, my + 82, 220, 7, 0u);
+    if (att_bar > 0) hal_video_fill_rect(cx, my + 82, att_bar, 7, 3u);
+    hal_video_fill_rect(cx, my + 92, 220, 7, 0u);
+    if (def_bar > 0) hal_video_fill_rect(cx, my + 92, def_bar, 7, 2u);
 
-    hal_video_draw_rect(cx, my + 98, 286, 1, 3u);
+    hal_video_draw_rect(cx, my + 104, 286, 1, 3u);
     int log_start = (ks->log_count > 3) ? (ks->log_count - 3) : 0;
     for (int i = log_start; i < ks->log_count; i++) {
-        int ly = my + 106 + (i - log_start) * 18;
+        int ly = my + 110 + (i - log_start) * 18;
         char line[36];
         snprintf(line, sizeof(line), "%.34s", ks->log[i]);
         hal_video_draw_string_8x16(cx, ly, line, 7u);
@@ -4141,27 +4302,29 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
         hal_video_draw_string_8x16(cx + 8, my + 194, "ENTER/ESC: Return to Map", 7u);
     }
 
-    /* Right: Battle Command Menu (1-5) */
+    /* Right: 7-item Tactical Command Menu (Charge/Volley/Duel/Fire/Agitate/Retreat/Auto) */
     const int rx = mx + mw - 156;
     hal_video_fill_rect(rx, my + 8, 146, mh - 16, 0u);
     hal_video_draw_rect(rx, my + 8, 146, mh - 16, 7u);
-    hal_video_draw_string_8x16(rx + 8, my + 14, "BATTLE CMDS", 6u);
-    const char *bcmds[5] = {
+    hal_video_draw_string_8x16(rx + 8, my + 12, "TACTICAL CMD", 6u);
+    const char *bcmds[7] = {
         "1:Charge",
         "2:Volley",
         "3:Duel",
-        "4:Retreat",
-        "5:AutoSiege"
+        "4:Fire   [SKL]",
+        "5:Agitate[SKL]",
+        "6:Retreat",
+        "7:AutoSiege"
     };
-    for (int i = 0; i < 5; i++) {
-        int ry = my + 40 + i * 28;
+    for (int i = 0; i < 7; i++) {
+        int ry = my + 34 + i * 23;
         if (i == bat_cmd_sel && !ks->finished) {
-            hal_video_fill_rect(rx + 4, ry - 2, 138, 22, (i == 4) ? 2u : 3u);
+            hal_video_fill_rect(rx + 4, ry - 2, 138, 20, (i == 3 || i == 4) ? 5u : ((i == 6) ? 2u : 3u));
         }
-        hal_video_draw_string_8x16(rx + 10, ry, bcmds[i],
+        hal_video_draw_string_8x16(rx + 8, ry, bcmds[i],
                                    (i == bat_cmd_sel && !ks->finished) ? 7u : 6u);
     }
-    hal_video_draw_string_8x16(rx + 8, my + 192, "1-5/ENT A:Auto", 3u);
+    hal_video_draw_string_8x16(rx + 8, my + 198, "1-7 F:Form A:Au", 3u);
 }
 
 static int vm38cd_collect_castle_officers(const Scenario *sc, const Vm38cd *vm,
@@ -4597,29 +4760,50 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         printf("[VM38CD-SDL] castle_cmd ok=%d/6 cid=0 tgt=%d steps=%u unhandled=%d\n",
                cmd_ok_cnt, cmd_tgt, (unsigned)cmd_steps_total, vm.unhandled_count);
 
-        /* 6. Live Target Selection + Battle Map Modal & Siege Resolution -> 0x5C72 RAM sync */
+        /* 6. Live Target Selection + Formation Counter + Fire/Agitate + Siege Resolution */
         KassenState test_ks;
         KassenGridState test_gs;
         int bat_lord = sc.castles[0].lord_officer_id;
         kassen_begin(&test_ks, &sc, 0, cmd_tgt, bat_lord);
         kassen_grid_init(&test_gs, &test_ks);
-        vm38cd_draw_battle_modal(&sc, &vm, &test_ks, &test_gs, 0);
+        int test_form = KASSEN_FORM_GYORIN;
+        int form_adv = vm38cd_formation_counter(test_form, vm38cd_defender_formation(&test_ks));
+        vm38cd_draw_battle_modal(&sc, &vm, &test_ks, &test_gs, 3, test_form);
         uint32_t bat_steps = 0u;
+        int fire_dmg = 0, agit_drop = 0;
+        char bdet[96];
+        {
+            uint32_t s1 = 0u, s2 = 0u;
+            int d_before = test_ks.def_troops;
+            vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, VM38CD_BAT_FIRE, test_form, &s1, bdet, sizeof(bdet));
+            fire_dmg = d_before - test_ks.def_troops;
+            bat_steps += s1;
+            int m_before = test_ks.def_morale;
+            if (!test_ks.finished) {
+                vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, VM38CD_BAT_AGITATE, test_form, &s2, bdet, sizeof(bdet));
+                agit_drop = m_before - test_ks.def_morale;
+                bat_steps += s2;
+            }
+        }
         int bat_guard = 0;
         while (!test_ks.finished && bat_guard < 30) {
             uint32_t s_step = 0u;
-            KassenCommand bcmd = (bat_guard % 2 == 0) ? KASSEN_CMD_CHARGE : KASSEN_CMD_VOLLEY;
-            vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, bcmd, &s_step);
+            Vm38cdBattleAction bact = (bat_guard % 2 == 0) ? VM38CD_BAT_CHARGE : VM38CD_BAT_VOLLEY;
+            vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, bact, test_form, &s_step, bdet, sizeof(bdet));
             bat_steps += s_step;
             bat_guard++;
         }
-        vm38cd_draw_battle_modal(&sc, &vm, &test_ks, &test_gs, 0);
+        vm38cd_draw_battle_modal(&sc, &vm, &test_ks, &test_gs, 0, test_form);
         const char *res_str = test_ks.victory ? "WIN" : (test_ks.retreated ? "RET" : "LOSE");
         bool bat_modal_ok = (tgt_cnt >= 1 && test_ks.finished && test_ks.turn >= 1 &&
                              bat_steps > 0u && vm.unhandled_count == 0);
+        bool tac_ok = (form_adv == 1 && fire_dmg > 0 && agit_drop > 0 &&
+                       test_gs.skill_uses >= 2 && vm.unhandled_count == 0);
         printf("[VM38CD-SDL] battle_modal ok=%d tgts=%d turns=%d finished=%d res=%s steps=%u unhandled=%d\n",
                bat_modal_ok ? 1 : 0, tgt_cnt, test_ks.turn, test_ks.finished ? 1 : 0,
                res_str, (unsigned)bat_steps, vm.unhandled_count);
+        printf("[VM38CD-SDL] battle_tactics ok=%d form_adv=%d fire_dmg=%d agit_drop=%d skills=%d unhandled=%d\n",
+               tac_ok ? 1 : 0, form_adv, fire_dmg, agit_drop, test_gs.skill_uses, vm.unhandled_count);
 
         /* 7. Live Officer Personnel / Reward / Draft / Transfer Modal (0x556F RAM + P-Code) */
         int test_oids[32] = {0};
@@ -4694,7 +4878,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                sc_bgm_ok ? 1 : 0, sc_ok_cnt, fmbank.num_tracks, bgm_ok_cnt);
 
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -4723,6 +4907,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     int cmd_sel = 0;
     bool battle_modal = false;
     int bat_cmd_sel = 0;
+    int bat_att_form = KASSEN_FORM_GYORIN;
     bool officer_modal = false;
     int off_sel = 0;
     int off_act_sel = 0;
@@ -4830,24 +5015,32 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 need_redraw = true;
             } else if (!vm_ks.finished) {
                 if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
-                    bat_cmd_sel = (bat_cmd_sel > 0) ? bat_cmd_sel - 1 : 4;
+                    bat_cmd_sel = (bat_cmd_sel > 0) ? bat_cmd_sel - 1 : 6;
                     need_redraw = true;
                 } else if (inp.key == YPHZ_KEY_DOWN || inp.key == YPHZ_KEY_S) {
-                    bat_cmd_sel = (bat_cmd_sel + 1) % 5;
+                    bat_cmd_sel = (bat_cmd_sel + 1) % 7;
+                    need_redraw = true;
+                } else if (inp.key == YPHZ_KEY_F) {
+                    bat_att_form = (bat_att_form + 1) % KASSEN_FORM_COUNT;
+                    int df = vm38cd_defender_formation(&vm_ks);
+                    int adv = vm38cd_formation_counter(bat_att_form, df);
+                    snprintf(last_log, sizeof(last_log), "FORMATION: %s vs %s (%s)",
+                             kassen_formation_ascii(bat_att_form), kassen_formation_ascii(df),
+                             (adv > 0) ? "ADV +25%" : ((adv < 0) ? "DIS -16%" : "EVEN"));
                     need_redraw = true;
                 } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
                     trigger_bat_cmd = true;
-                } else if (inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_5) {
+                } else if (inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_7) {
                     bat_cmd_sel = (int)(inp.key - YPHZ_KEY_1);
                     trigger_bat_cmd = true;
                 } else if (inp.key == YPHZ_KEY_A) {
-                    bat_cmd_sel = 4;
+                    bat_cmd_sel = 6;
                     trigger_bat_cmd = true;
                 } else if (inp.lbutton_pressed && inp.mouse_x >= 474 && inp.mouse_x < 614 &&
-                           inp.mouse_y >= 74 && inp.mouse_y < 74 + 5 * 28) {
-                    bat_cmd_sel = (inp.mouse_y - 74) / 28;
+                           inp.mouse_y >= 68 && inp.mouse_y < 68 + 7 * 23) {
+                    bat_cmd_sel = (inp.mouse_y - 68) / 23;
                     if (bat_cmd_sel < 0) bat_cmd_sel = 0;
-                    if (bat_cmd_sel > 4) bat_cmd_sel = 4;
+                    if (bat_cmd_sel > 6) bat_cmd_sel = 6;
                     trigger_bat_cmd = true;
                 }
             }
@@ -5062,20 +5255,21 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 hal_video_draw_string_8x16(34, 278, last_log, 6u);
             } else if (trigger_bat_cmd && battle_modal) {
                 uint32_t b_stp = 0u;
-                if (bat_cmd_sel == 4) {
+                char bdet[96] = {0};
+                if (bat_cmd_sel == 6) {
                     int g = 0;
                     while (!vm_ks.finished && g < 30) {
                         uint32_t ss = 0u;
-                        KassenCommand bc = (g % 2 == 0) ? KASSEN_CMD_CHARGE : KASSEN_CMD_VOLLEY;
-                        vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, bc, &ss);
+                        Vm38cdBattleAction ba = (g == 0) ? VM38CD_BAT_FIRE
+                                              : ((g == 1) ? VM38CD_BAT_AGITATE
+                                                          : ((g % 2 == 0) ? VM38CD_BAT_CHARGE : VM38CD_BAT_VOLLEY));
+                        vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, ba, bat_att_form, &ss, bdet, sizeof(bdet));
                         b_stp += ss;
                         g++;
                     }
                 } else {
-                    static const KassenCommand bmap[4] = {
-                        KASSEN_CMD_CHARGE, KASSEN_CMD_VOLLEY, KASSEN_CMD_DUEL, KASSEN_CMD_RETREAT
-                    };
-                    vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, bmap[bat_cmd_sel], &b_stp);
+                    vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, (Vm38cdBattleAction)bat_cmd_sel,
+                                          bat_att_form, &b_stp, bdet, sizeof(bdet));
                 }
                 last_steps = b_stp;
                 if (vm_ks.finished) {
@@ -5094,8 +5288,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                              vm_ks.victory ? "CAPTURED" : (vm_ks.retreated ? "RETREATED" : "REPELLED"),
                              vm_ks.turn, (unsigned)b_stp);
                 } else {
-                    snprintf(last_log, sizeof(last_log), "KASSEN T%d ATT=%d DEF=%d WALL=%d (%u st)",
-                             vm_ks.turn, vm_ks.att_troops, vm_ks.def_troops, vm_ks.defense, (unsigned)b_stp);
+                    snprintf(last_log, sizeof(last_log), "T%d %s (W=%d, %u st)",
+                             vm_ks.turn, (bdet[0] != '\0') ? bdet : "OK", vm_ks.defense, (unsigned)b_stp);
                 }
                 hal_video_draw_string_8x16(34, 278, last_log, 6u);
             } else if (trigger_castle_cmd) {
@@ -5154,7 +5348,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             }
 
             if (battle_modal) {
-                vm38cd_draw_battle_modal(&sc, &vm, &vm_ks, &vm_gs, bat_cmd_sel);
+                vm38cd_draw_battle_modal(&sc, &vm, &vm_ks, &vm_gs, bat_cmd_sel, bat_att_form);
             } else if (officer_modal) {
                 if (kao_data && cur_noff > 0 && cur_oids[off_sel] != cur_portrait_oid) {
                     decode_officer_portrait(cur_oids[off_sel], &sc, kao_data, kao_size,

@@ -283,3 +283,18 @@ Completed audiovisual and campaign-selection polish inside `--vm38cd-sdl` (`src/
   - Automatically switches YM3812 OPL2 BGM between seasonal strategic map themes (`fmdrv_map_scene_for_month()`), council music (`FMDRV_SCENE_COUNCIL` in Officer Modal), and battle music (`FMDRV_SCENE_BATTLE` in Battle Modal), with `F12` mute toggle.
 - **Verified Selftest & Regression**:
   - `./bin/yphz_engine --vm38cd-sdl-selftest`: `kao_portrait ok=1 oid=188 size=128x160 px=9927`, `sc_bgm_switch ok=1 scenarios=4/4 bgm_tracks=26 scenes=3/3`, `ALL PASS` (`231/231` regression PASS).
+
+## 19. Formation Counter Triangle (`GYORIN`/`KAKUYOKU`/`HOEN`) & Live `Fire`/`Agitate` Tactics in `--vm38cd-sdl`
+
+Upgraded the `--vm38cd-sdl` Battle Modal (`src/main.c`) with PC-98 *Genpei Gassen* tactical combat depth:
+
+- **Formation Counter Triangle (`F` key — `vm38cd_formation_counter()`, `vm38cd_defender_formation()`)**:
+  - `GYORIN` (魚鱗) counters `HOEN` (方円) → `HOEN` counters `KAKUYOKU` (鶴翼) → `KAKUYOKU` counters `GYORIN` (`ADV +25%` defender casualties / `-10%` attacker casualties; `DIS -16%`).
+  - Defender formation adapts dynamically across siege stages (`OUTER`: `HOEN`, `GATE`: `KAKUYOKU`, `KEEP`: `GYORIN`); press `F` in Battle Modal to switch attacker formation live and see the `[ADV+25%]`/`[DIS-16%]`/`[EVEN]` matchup indicator.
+  - Inherent traits applied on top of counter bonuses: `GYORIN` `+15%` charge & extra wall breach, `KAKUYOKU` `+15%` flank volley, `HOEN` `-20%` attacker casualties.
+- **7-Command Battle Menu with Live `Fire` (`4`) & `Agitate` (`5`) Skills**:
+  - `4:Fire [SKL]` — invokes live `Main.exe` `0x27E9C` + `0x270F2` + `kassen_grid_use_skill(KASSEN_SKILL_FIRE)` with `Hchikei.gp` terrain scaling (Forest `1.5×` burn, Water `0.5×` damped), damaging both garrison troops and castle walls (`morale -10`).
+  - `5:Agitate [SKL]` — invokes live `Main.exe` `0x26FEE` (`2078:686E` agitate probability) + `kassen_grid_use_skill(KASSEN_SKILL_AGITATE)`, inflicting morale collapse and desertion directly on the garrison while boosting attacker morale `+8`.
+  - `7:AutoSiege` (`A`) weaves `Fire` → `Agitate` → `Charge`/`Volley` rounds until siege resolution.
+- **Verified Selftest & Regression**:
+  - `./bin/yphz_engine --vm38cd-sdl-selftest`: `battle_tactics ok=1 form_adv=1 fire_dmg=28 agit_drop=23 skills=2 unhandled=0`, `ALL PASS` (`232/232` regression PASS).
