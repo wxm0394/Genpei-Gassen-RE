@@ -426,3 +426,16 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
 - `--run-vm38cd-battle`: `30/30 OK`, `unhandled=0`.
 - `--run-vm38cd-campaign 6`: `180/180 OK`, `unhandled=0`.
 - `tools/run_regression.sh`: **235/235 PASS** (0 failed).
+
+## 27. Live `18A6:*` New-Game Scenario & Player Clan Selection Flow in `--vm38cd-sdl`
+
+### 27.1 4-Stage `Main.exe` `18A6:*` New-Game P-Code Pipeline (`src/main.c`)
+- Added `vm38cd_run_newgame_pcode_flow()`, `vm38cd_collect_factions()`, `vm38cd_set_player_faction()`, and `vm38cd_draw_faction_modal()` in `src/main.c`:
+  1. Selecting **1. NEW GAME** in the `--vm38cd-sdl` Title Menu opens the clickable/keyboard-navigable **Scenario & Player Clan Selection Modal** (`faction_modal`), listing every active clan in the chosen scenario (`S1..S4`, switchable live via `Left/Right`) with its castle count, garrison troops, capital castle ID, and leader officer ID.
+  2. Confirming a clan executes the live 4-stage `Main.exe` `18A6:*` P-Code sequence (`0x1E070` `m5_game_start_menu` → `0x1DE04` `m4_sndata_load_init(sc_idx)` → `0x1DB2E` `m2_leader_select_ui(sc_idx)` → `0x1EC8C` `m2_user_assign_menu`), then maps the chosen scenario into `VM38CD_CLAN_SEG` (`0x5C5E:0000`) with `ctrl=0` (Player) for the selected clan and `ctrl=1` (AI) for all other clans.
+  3. Jumps the strategic map focus (`sel_castle`) directly to the player clan's capital castle, displays `P:F%02d` in the top HUD status bar, and also keeps `player_fid` / `0x5C5E:0000` synchronized when loading a `C:SAVEDATA.GP` slot.
+
+### 27.2 Verification
+- `make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged.
+- `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./bin/yphz_engine --vm38cd-sdl-selftest`: **ALL PASS**, including Test #12 `[VM38CD-SDL] newgame_18a6_faction ok=1 pcode=4/4 sc=2 yr=1183 fid=2 home=17 plyr=1 steps=3331 unhandled=0` (with live `43B3:18A4` `clan_is_player` & `43B3:18EC` `any_player_alive` checks).
+- `tools/run_regression.sh`: **236/236 PASS** (0 failed).

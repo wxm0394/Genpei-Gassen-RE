@@ -4898,6 +4898,160 @@ static void vm38cd_draw_savedata_modal(const DosSaveInfo slots[DOS_SLOT_COUNT], 
     hal_video_draw_string_8x16(mx + 16, my + 204, "CLK/ENTER/1-9:Load Slot  UP/DN:Move  ESC:Back", 5u);
 }
 
+typedef struct {
+    int      fid;
+    int      castles;
+    uint32_t troops;
+    int      home_castle;
+    int      leader_oid;
+} Vm38cdFactionRow;
+
+static const char *vm38cd_faction_ascii(int fid) {
+    static const char *names[15] = {
+        "Kamakura Genji",
+        "Taira (Heishi)",
+        "Kiso Genji",
+        "Oshu Fujiwara",
+        "Kai Genji",
+        "Hitachi Genji",
+        "Omi Genji",
+        "Mino Genji",
+        "Settsu Genji",
+        "Shingu Genji",
+        "Echigo Jo",
+        "Kumano Betto",
+        "Iyo Kono",
+        "Kofukuji Monks",
+        "Mt. Hiei Monks"
+    };
+    if (fid >= 0 && fid < 15) return names[fid];
+    return "Independent";
+}
+
+static int vm38cd_collect_factions(const Scenario *sc, Vm38cdFactionRow out[MAX_FACTIONS]) {
+    if (!sc || !out) return 0;
+    int count = 0;
+    for (int fid = 0; fid < MAX_FACTIONS; fid++) {
+        int ccnt = 0;
+        uint32_t trp = 0u;
+        int best_c = -1;
+        int best_t = -1;
+        for (int ci = 0; ci < sc->num_castles; ci++) {
+            if (sc->castles[ci].faction_id != fid) continue;
+            ccnt++;
+            int ct = sc->castles[ci].troops > 0 ? sc->castles[ci].troops : 0;
+            trp += (uint32_t)ct;
+            if (ct > best_t) {
+                best_t = ct;
+                best_c = ci;
+            }
+        }
+        if (ccnt > 0) {
+            out[count].fid = fid;
+            out[count].castles = ccnt;
+            out[count].troops = trp;
+            out[count].home_castle = best_c;
+            out[count].leader_oid = (best_c >= 0) ? sc->castles[best_c].lord_officer_id : -1;
+            count++;
+        }
+    }
+    return count;
+}
+
+static bool vm38cd_set_player_faction(Vm38cd *vm, const Scenario *sc, int player_fid, int *out_home_castle) {
+    if (!vm || !sc || player_fid < 0 || player_fid >= MAX_FACTIONS) return false;
+    /* Update Main.exe Clan[16] control flag at 0x5C5E:0000 (+0x02: 0=Player, 1=AI) */
+    for (int cid = 0; cid < VM38CD_MAX_CLANS; cid++) {
+        uint16_t off = (uint16_t)((uint32_t)cid * VM38CD_CLAN_STRIDE);
+        vm38cd_wr16(vm, VM38CD_CLAN_SEG, (uint16_t)(off + 0x02u), (cid == player_fid) ? 0u : 1u);
+    }
+    int best_c = -1;
+    int best_t = -1;
+    for (int ci = 0; ci < sc->num_castles; ci++) {
+        if (sc->castles[ci].faction_id != player_fid) continue;
+        int ct = sc->castles[ci].troops > 0 ? sc->castles[ci].troops : 0;
+        if (ct > best_t) {
+            best_t = ct;
+            best_c = ci;
+        }
+    }
+    if (out_home_castle) *out_home_castle = (best_c >= 0) ? best_c : 0;
+    return (best_c >= 0);
+}
+
+static bool vm38cd_run_newgame_pcode_flow(Vm38cd *vm, Scenario *sc, Vm38cdCampaign *camp,
+                                          int sc_idx, int player_fid,
+                                          int *out_home_castle, uint32_t *out_steps, int *out_ok_calls) {
+    if (!vm || !sc || !camp || sc_idx < 0 || sc_idx >= MAX_SCENARIOS) return false;
+    if (!vm38cd_switch_scenario(vm, sc, camp, sc_idx)) return false;
+
+    /* Run authentic 4-stage Main.exe 18A6:* New Game & Leader/User Assignment P-Code pipeline */
+    bool prev_sw = vm->enable_switch_w;
+    vm->enable_switch_w = false;
+    uint32_t prev_steps = vm->steps;
+    int ok_calls = 0;
+    uint32_t rv = 0u;
+    uint16_t a_sc[1] = { (uint16_t)sc_idx };
+
+    if (vm38cd_call(vm, 0x1E070u, NULL, 0, &rv) == VM38CD_OK) ok_calls++; /* m5_game_start_menu */
+    if (vm38cd_call(vm, 0x1DE04u, a_sc, 1, &rv) == VM38CD_OK) ok_calls++; /* m4_sndata_load_init */
+    if (vm38cd_call(vm, 0x1DB2Eu, a_sc, 1, &rv) == VM38CD_OK) ok_calls++; /* m2_leader_select_ui */
+    if (vm38cd_call(vm, 0x1EC8Cu, NULL, 0, &rv) == VM38CD_OK) ok_calls++; /* m2_user_assign_menu */
+
+    vm->enable_switch_w = prev_sw;
+    if (out_steps)    *out_steps    = vm->steps - prev_steps;
+    if (out_ok_calls) *out_ok_calls = ok_calls;
+
+    /* Re-map clean scenario RAM after probe calls and bind selected player clan in 0x5C5E:0000 */
+    if (!vm38cd_switch_scenario(vm, sc, camp, sc_idx)) return false;
+    bool has_home = vm38cd_set_player_faction(vm, sc, player_fid, out_home_castle);
+    return (ok_calls == 4 && has_home && vm->unhandled_count == 0);
+}
+
+static void vm38cd_draw_faction_modal(int sc_idx, const Vm38cdFactionRow *rows, int nrows,
+                                      int fac_sel, int fac_scroll, uint32_t ng_steps) {
+    static const char *sc_names[4] = {
+        "S1 1180/10 Genpei Rising",
+        "S2 1183/01 Yoshinaka Kyoto",
+        "S3 1184/10 Ichinotani",
+        "S4 1185/03 Dan-no-ura"
+    };
+    const int mx = 48, my = 32, mw = 544, mh = 236;
+    hal_video_fill_rect(mx, my, mw, mh, 1u);
+    hal_video_draw_rect(mx, my, mw, mh, 7u);
+    hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 6u);
+
+    char hdr[80];
+    snprintf(hdr, sizeof(hdr), "18A6:* NEW GAME - <%s>  (L/R:Scen)", sc_names[sc_idx & 3]);
+    hal_video_draw_string_8x16(mx + 14, my + 8, hdr, 6u);
+
+    char sub[80];
+    snprintf(sub, sizeof(sub), "SELECT PLAYER CLAN (%d Active)  18A6:1E070/1DE04/1DB2E/1EC8C (%u st)",
+             nrows, (unsigned)ng_steps);
+    hal_video_draw_string_8x16(mx + 14, my + 26, sub, 3u);
+
+    hal_video_fill_rect(mx + 10, my + 44, mw - 20, 166, 0u);
+    hal_video_draw_rect(mx + 10, my + 44, mw - 20, 166, 7u);
+
+    const int vis = 10;
+    for (int i = 0; i < vis; i++) {
+        int idx = fac_scroll + i;
+        if (idx >= nrows) break;
+        int ry = my + 48 + i * 16;
+        if (idx == fac_sel) {
+            hal_video_fill_rect(mx + 13, ry - 1, mw - 26, 15, 3u);
+        }
+        char line[96];
+        snprintf(line, sizeof(line), "F#%02d %-16s  CAS:%2d  TRP:%6u  CAP:C#%02d  LDR:#%03d",
+                 rows[idx].fid, vm38cd_faction_ascii(rows[idx].fid),
+                 rows[idx].castles, (unsigned)rows[idx].troops,
+                 rows[idx].home_castle,
+                 (rows[idx].leader_oid >= 0) ? rows[idx].leader_oid : 0);
+        hal_video_draw_string_8x16(mx + 18, ry, line, (idx == fac_sel) ? 0u : 7u);
+    }
+    hal_video_draw_string_8x16(mx + 14, my + 214, "CLK/ENTER:Start Campaign  UP/DN:Clan  L/R:Scenario  ESC:Title", 5u);
+}
+
 static void run_vm38cd_sdl(bool selftest_mode) {
     if (!hal_video_init("《源平合戦》 - 38CD Native P-Code VM (SDL2/PC-98)", 2)) {
         printf("[VM38CD-SDL] FAIL (hal_video_init)\n");
@@ -5250,10 +5404,31 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                title_sv_ok ? 1 : 0, (unsigned)sw_hits, used_slots,
                (unsigned)test_camp.year, (unsigned)test_camp.month,
                (unsigned)sw_steps, vm.unhandled_count);
+        /* 12. Live 18A6:* New Game Scenario & Player Clan Selection Flow */
+        Vm38cdFactionRow ng_rows[MAX_FACTIONS];
+        vm38cd_switch_scenario(&vm, &sc, &test_camp, 1);
+        int ng_nrows = vm38cd_collect_factions(&sc, ng_rows);
+        vm38cd_draw_faction_modal(1, ng_rows, ng_nrows, 0, 0, 0u);
+        int ng_home = -1, ng_ok_calls = 0;
+        uint32_t ng_steps = 0u;
+        bool ng_ran = vm38cd_run_newgame_pcode_flow(&vm, &sc, &test_camp, 1, 2,
+                                                    &ng_home, &ng_steps, &ng_ok_calls);
+        uint16_t a_p2[1] = { 2u }, a_p0[1] = { 0u };
+        uint32_t is_p2 = 0u, is_p0 = 1u, any_p = 0u;
+        vm38cd_call_native(&vm, 0x43B3u, 0x18A4u, a_p2, 1, &is_p2);
+        vm38cd_call_native(&vm, 0x43B3u, 0x18A4u, a_p0, 1, &is_p0);
+        vm38cd_call_native(&vm, 0x43B3u, 0x18ECu, NULL, 0, &any_p);
+        bool ng_18a6_ok = (ng_ran && ng_ok_calls == 4 && ng_steps > 0u && ng_nrows >= 3 &&
+                           test_camp.year == 1183u && ng_home >= 0 && ng_home < sc.num_castles &&
+                           sc.castles[ng_home].faction_id == 2 &&
+                           is_p2 == 1u && is_p0 == 0u && any_p == 1u && vm.unhandled_count == 0);
+        printf("[VM38CD-SDL] newgame_18a6_faction ok=%d pcode=%d/4 sc=2 yr=%u fid=2 home=%d plyr=%u steps=%u unhandled=%d\n",
+               ng_18a6_ok ? 1 : 0, ng_ok_calls, (unsigned)test_camp.year,
+               ng_home, (unsigned)is_p2, (unsigned)ng_steps, vm.unhandled_count);
         vm38cd_switch_scenario(&vm, &sc, &test_camp, 0);
 
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -5290,6 +5465,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     int title_sel = 0;
     bool savedata_modal = false;
     int slot_sel = 0;
+    int player_fid = 0;
+    bool faction_modal = false;
+    int fac_sel = 0;
+    int fac_scroll = 0;
+    Vm38cdFactionRow fac_rows[MAX_FACTIONS];
+    int fac_count = vm38cd_collect_factions(&sc, fac_rows);
+    uint32_t last_ng_steps = 0u;
     DosSaveInfo dos_slots[DOS_SLOT_COUNT];
     int dos_used_slots = vm38cd_scan_savedata_slots(dos_slots);
     {
@@ -5357,6 +5539,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             need_redraw = true;
         } else if (inp.key == YPHZ_KEY_G && !savedata_modal) {
             title_modal = !title_modal;
+            faction_modal = false;
             battle_modal = false;
             officer_modal = false;
             dos_used_slots = vm38cd_scan_savedata_slots(dos_slots);
@@ -5367,6 +5550,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             savedata_modal = !savedata_modal;
             if (savedata_modal) {
                 title_modal = false;
+                faction_modal = false;
                 dos_used_slots = vm38cd_scan_savedata_slots(dos_slots);
                 snprintf(last_log, sizeof(last_log), "C:SAVEDATA.GP (%d/10 Used): Click/Enter S01-S03 to Load",
                          dos_used_slots);
@@ -5406,11 +5590,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             if (exec_title) {
                 if (title_sel == 0) {
                     if (vm38cd_switch_scenario(&vm, &sc, &camp, cur_sc_idx)) {
+                        fac_count = vm38cd_collect_factions(&sc, fac_rows);
+                        fac_sel = 0; fac_scroll = 0;
                         title_modal = false;
-                        sel_castle = 0; tgt_idx = 0; cur_portrait_oid = -1;
-                        snprintf(last_log, sizeof(last_log), "NEW GAME S%d (%u/%02u): CLANS=%u TRP=%u",
-                                 cur_sc_idx + 1, (unsigned)camp.year, (unsigned)camp.month,
-                                 (unsigned)camp.active_clans, (unsigned)camp.total_troops);
+                        faction_modal = true;
+                        snprintf(last_log, sizeof(last_log),
+                                 "18A6:* SELECT CLAN (S%d, %d Clans): Click/Enter to Start",
+                                 cur_sc_idx + 1, fac_count);
                     }
                 } else if (title_sel == 1) {
                     title_modal = false;
@@ -5423,6 +5609,76 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     snprintf(last_log, sizeof(last_log), "MAP: Click/TAB castle, G:Title, L:Savedata, 1-6 Cmd");
                 } else if (title_sel == 3) {
                     inp.quit = true;
+                }
+                need_redraw = true;
+            }
+        } else if (faction_modal) {
+            bool exec_fac = false;
+            const int vis_fac = 10;
+            if (inp.key == YPHZ_KEY_ESCAPE) {
+                faction_modal = false;
+                title_modal = true;
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_LEFT || inp.key == YPHZ_KEY_A) {
+                cur_sc_idx = (cur_sc_idx + MAX_SCENARIOS - 1) % MAX_SCENARIOS;
+                if (vm38cd_switch_scenario(&vm, &sc, &camp, cur_sc_idx)) {
+                    fac_count = vm38cd_collect_factions(&sc, fac_rows);
+                    fac_sel = 0; fac_scroll = 0;
+                }
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_RIGHT || inp.key == YPHZ_KEY_D) {
+                cur_sc_idx = (cur_sc_idx + 1) % MAX_SCENARIOS;
+                if (vm38cd_switch_scenario(&vm, &sc, &camp, cur_sc_idx)) {
+                    fac_count = vm38cd_collect_factions(&sc, fac_rows);
+                    fac_sel = 0; fac_scroll = 0;
+                }
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
+                if (fac_count > 0) {
+                    fac_sel = (fac_sel + fac_count - 1) % fac_count;
+                    if (fac_sel < fac_scroll) fac_scroll = fac_sel;
+                    if (fac_sel >= fac_scroll + vis_fac) fac_scroll = fac_sel - vis_fac + 1;
+                }
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_DOWN || inp.key == YPHZ_KEY_S) {
+                if (fac_count > 0) {
+                    fac_sel = (fac_sel + 1) % fac_count;
+                    if (fac_sel < fac_scroll) fac_scroll = fac_sel;
+                    if (fac_sel >= fac_scroll + vis_fac) fac_scroll = fac_sel - vis_fac + 1;
+                }
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
+                exec_fac = (fac_count > 0);
+            } else if (inp.lbutton_pressed && inp.mouse_x >= 60 && inp.mouse_x < 580 &&
+                       inp.mouse_y >= 79 && inp.mouse_y < 79 + vis_fac * 16) {
+                int row = (inp.mouse_y - 79) / 16;
+                int idx = fac_scroll + row;
+                if (idx >= 0 && idx < fac_count) {
+                    fac_sel = idx;
+                    exec_fac = true;
+                }
+            }
+            if (exec_fac && fac_sel >= 0 && fac_sel < fac_count) {
+                int chosen_fid = fac_rows[fac_sel].fid;
+                int home_cid = 0, ng_ok = 0;
+                uint32_t ng_stp = 0u;
+                if (vm38cd_run_newgame_pcode_flow(&vm, &sc, &camp, cur_sc_idx, chosen_fid,
+                                                  &home_cid, &ng_stp, &ng_ok)) {
+                    player_fid = chosen_fid;
+                    last_ng_steps = ng_stp;
+                    faction_modal = false;
+                    title_modal = false;
+                    sel_castle = home_cid;
+                    tgt_idx = 0;
+                    cur_portrait_oid = -1;
+                    snprintf(last_log, sizeof(last_log),
+                             "18A6 NEW GAME S%d F#%02d %s (%d/4 %u st) C#%02d %u/%02u",
+                             cur_sc_idx + 1, player_fid, vm38cd_faction_ascii(player_fid),
+                             ng_ok, (unsigned)ng_stp, sel_castle,
+                             (unsigned)camp.year, (unsigned)camp.month);
+                } else {
+                    snprintf(last_log, sizeof(last_log), "18A6 NEW GAME FAILED (S%d F#%02d)",
+                             cur_sc_idx + 1, chosen_fid);
                 }
                 need_redraw = true;
             }
@@ -5465,6 +5721,10 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                         title_modal = false;
                         battle_modal = false;
                         officer_modal = false;
+                        if (linfo.player_faction >= 0 && linfo.player_faction < MAX_FACTIONS) {
+                            player_fid = linfo.player_faction;
+                            vm38cd_set_player_faction(&vm, &sc, player_fid, NULL);
+                        }
                         sel_castle = (linfo.leader_castle >= 0 && linfo.leader_castle < sc.num_castles)
                                      ? linfo.leader_castle : 0;
                         tgt_idx = 0; cur_portrait_oid = -1;
@@ -5668,8 +5928,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_fill_rect(0, 0, PC98_WIDTH, 32, 1u);
             hal_video_draw_rect(0, 0, PC98_WIDTH, 32, 7u);
             char hdr[96];
-            snprintf(hdr, sizeof(hdr), "S%d %u/%02u CLN=%u TRP=%u G:Title L:Save F12:%s [%s]",
-                     cur_sc_idx + 1, (unsigned)camp.year, (unsigned)camp.month,
+            snprintf(hdr, sizeof(hdr), "S%d %u/%02u P:F%02d CLN=%u TRP=%u G:Title L:Save F12:%s [%s]",
+                     cur_sc_idx + 1, (unsigned)camp.year, (unsigned)camp.month, player_fid,
                      (unsigned)camp.active_clans, (unsigned)camp.total_troops,
                      bgm_muted ? "OFF" : "BGM",
                      map_view ? "M:List" : "M:Map");
@@ -5860,6 +6120,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
 
             if (title_modal) {
                 vm38cd_draw_title_modal(title_sel, cur_sc_idx, dos_used_slots, vm.switch_dispatches);
+            } else if (faction_modal) {
+                vm38cd_draw_faction_modal(cur_sc_idx, fac_rows, fac_count, fac_sel, fac_scroll, last_ng_steps);
             } else if (savedata_modal) {
                 vm38cd_draw_savedata_modal(dos_slots, slot_sel);
             } else if (battle_modal) {
