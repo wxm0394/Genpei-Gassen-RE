@@ -4179,10 +4179,19 @@ static int vm38cd_collect_castle_officers(const Scenario *sc, const Vm38cd *vm,
     return cnt;
 }
 
+static bool vm38cd_switch_scenario(Vm38cd *vm, Scenario *sc, Vm38cdCampaign *camp, int sc_idx) {
+    if (!vm || !sc || !camp || sc_idx < 0 || sc_idx >= MAX_SCENARIOS) return false;
+    if (!scenario_load("games/yphz/Sndata.gp", sc_idx, sc)) return false;
+    if (!vm38cd_map_sndata_file(vm, "games/yphz/Sndata.gp", sc_idx)) return false;
+    vm38cd_campaign_init(camp, vm, sc, sc_idx);
+    return true;
+}
+
 static void vm38cd_draw_officer_modal(const Scenario *sc, const Vm38cd *vm,
                                       int cid, int tgt_cid,
                                       const int *oids, int noff,
-                                      int off_sel, int act_sel) {
+                                      int off_sel, int act_sel,
+                                      const ImageDecoded *portrait) {
     if (!sc || !vm) return;
     const int mx = 14, my = 36, mw = 612, mh = 228;
     hal_video_fill_rect(mx, my, mw, mh, 1u);
@@ -4198,8 +4207,8 @@ static void vm38cd_draw_officer_modal(const Scenario *sc, const Vm38cd *vm,
     hal_video_draw_string_8x16(mx + 12, my + 8, hdr, 6u);
 
     /* Left list: up to 9 stationed officers */
-    hal_video_fill_rect(mx + 10, my + 30, 396, 174, 0u);
-    hal_video_draw_rect(mx + 10, my + 30, 396, 174, 7u);
+    hal_video_fill_rect(mx + 10, my + 30, 336, 174, 0u);
+    hal_video_draw_rect(mx + 10, my + 30, 336, 174, 7u);
     if (noff <= 0) {
         hal_video_draw_string_8x16(mx + 20, my + 50, "No stationed officers in castle.", 5u);
     } else {
@@ -4211,29 +4220,53 @@ static void vm38cd_draw_officer_modal(const Scenario *sc, const Vm38cd *vm,
             int oid = oids[idx];
             int ry = my + 36 + r * 18;
             if (idx == off_sel) {
-                hal_video_fill_rect(mx + 12, ry - 1, 392, 18, 3u);
+                hal_video_fill_rect(mx + 12, ry - 1, 332, 18, 3u);
             }
             uint16_t ooff = (uint16_t)((uint32_t)oid * VM38CD_OFFICER_STRIDE);
             uint8_t loy = vm38cd_rd8(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 56u));
             uint16_t otrp = vm38cd_rd16(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 66u));
-            char idbuf[16], sbuf[40];
+            char idbuf[16], sbuf[32];
             snprintf(idbuf, sizeof(idbuf), "#%03d", oid);
-            hal_video_draw_string_8x16(mx + 16, ry, idbuf, (idx == off_sel) ? 0u : 6u);
+            hal_video_draw_string_8x16(mx + 14, ry, idbuf, (idx == off_sel) ? 0u : 6u);
             if (sc->officers[oid].full_name_sjis[0] != '\0') {
-                hal_video_draw_text_sjis(mx + 56, ry, sc->officers[oid].full_name_sjis,
+                hal_video_draw_text_sjis(mx + 50, ry, sc->officers[oid].full_name_sjis,
                                          (idx == off_sel) ? 0u : 7u);
             }
-            snprintf(sbuf, sizeof(sbuf), "L%02d W%02d LY%03u T%u",
-                     sc->officers[oid].lead, sc->officers[oid].war,
-                     (unsigned)loy, (unsigned)otrp);
-            hal_video_draw_string_8x16(mx + 220, ry, sbuf, (idx == off_sel) ? 0u : 7u);
+            snprintf(sbuf, sizeof(sbuf), "L%02d LY%03u T%u",
+                     sc->officers[oid].lead, (unsigned)loy, (unsigned)otrp);
+            hal_video_draw_string_8x16(mx + 204, ry, sbuf, (idx == off_sel) ? 0u : 7u);
         }
     }
 
+    /* Center: Authentic PC-98 Kaodata.gp 64x80 Officer Portrait */
+    const int px_k = mx + 352, py_k = my + 34;
+    hal_video_fill_rect(px_k - 2, py_k - 2, 68, 84, 0u);
+    hal_video_draw_rect(px_k - 2, py_k - 2, 68, 84, 6u);
+    if (portrait && portrait->pixels && portrait->width > 0 && portrait->height > 0) {
+        for (int dy = 0; dy < 80; dy++) {
+            int sy = (dy * portrait->height) / 80;
+            for (int dx = 0; dx < 64; dx++) {
+                int sx = (dx * portrait->width) / 64;
+                uint8_t cpx = portrait->pixels[sy * portrait->width + sx];
+                hal_video_draw_pixel(px_k + dx, py_k + dy, cpx);
+            }
+        }
+    }
+    if (noff > 0 && off_sel >= 0 && off_sel < noff) {
+        const ScenarioOfficer *so = &sc->officers[oids[off_sel]];
+        char p1[16], p2[16], p3[16];
+        snprintf(p1, sizeof(p1), "W:%02d I:%02d", so->war, so->intel);
+        snprintf(p2, sizeof(p2), "P:%02d C:%02d", so->politics, so->charm);
+        snprintf(p3, sizeof(p3), "AGE:%02d", so->age);
+        hal_video_draw_string_8x16(px_k - 2, py_k + 88,  p1, 7u);
+        hal_video_draw_string_8x16(px_k - 2, py_k + 106, p2, 7u);
+        hal_video_draw_string_8x16(px_k - 2, py_k + 124, p3, 6u);
+    }
+
     /* Right panel: Personnel / Reward / Draft / Transfer actions */
-    const int rx = mx + 414;
-    hal_video_fill_rect(rx, my + 30, 188, 174, 0u);
-    hal_video_draw_rect(rx, my + 30, 188, 174, 7u);
+    const int rx = mx + 426;
+    hal_video_fill_rect(rx, my + 30, 176, 174, 0u);
+    hal_video_draw_rect(rx, my + 30, 176, 174, 7u);
     hal_video_draw_string_8x16(rx + 8, my + 36, "PERSONNEL CMD", 6u);
     char mv_lbl[32];
     snprintf(mv_lbl, sizeof(mv_lbl), "3:Move->C#%02d", tgt_cid);
@@ -4245,7 +4278,7 @@ static void vm38cd_draw_officer_modal(const Scenario *sc, const Vm38cd *vm,
     for (int i = 0; i < 3; i++) {
         int ry = my + 66 + i * 32;
         if (i == act_sel) {
-            hal_video_fill_rect(rx + 6, ry - 3, 176, 24, 3u);
+            hal_video_fill_rect(rx + 6, ry - 3, 164, 24, 3u);
         }
         hal_video_draw_string_8x16(rx + 10, ry, acts[i], (i == act_sel) ? 0u : 7u);
     }
@@ -4371,6 +4404,24 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     if (jis_data && chr_data) hal_video_load_fonts(jis_data, jis_size, chr_data, chr_size);
     int map_w = 0, map_h = 0;
     uint8_t *japan_map = vm38cd_load_japan_map(&map_w, &map_h);
+    size_t kao_size = 0, exe_kao_sz = 0;
+    uint8_t *kao_data = load_file("Kaodata.gp", &kao_size);
+    uint8_t *exe_kao = load_file("Main.exe", &exe_kao_sz);
+    uint32_t officer_offsets[90] = {0};
+    if (exe_kao && exe_kao_sz >= 0x4D3BB + 89 * 4) {
+        for (int i = 1; i <= 89; i++) {
+            officer_offsets[i] = (uint32_t)exe_kao[0x4D3BB + (i - 1) * 4] |
+                                ((uint32_t)exe_kao[0x4D3BB + (i - 1) * 4 + 1] << 8) |
+                                ((uint32_t)exe_kao[0x4D3BB + (i - 1) * 4 + 2] << 16) |
+                                ((uint32_t)exe_kao[0x4D3BB + (i - 1) * 4 + 3] << 24);
+        }
+    }
+    free(exe_kao);
+    ImageDecoded cur_portrait = {0};
+    int cur_portrait_oid = -1;
+    FmdrvBank fmbank;
+    memset(&fmbank, 0, sizeof(fmbank));
+    bool fmbank_ok = fmdrv_bank_load(&fmbank, s_asset_dir);
     if (!kassen_terrain_loaded()) {
         if (!kassen_terrain_load("games/yphz/Hchikei.gp")) {
             kassen_terrain_load("Hchikei.gp");
@@ -4389,7 +4440,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         !vm38cd_map_sndata_file(&vm, "games/yphz/Sndata.gp", 0)) {
         printf("[VM38CD-SDL] FAIL (vm/sndata load)\n");
         vm38cd_destroy(&vm);
-        free(japan_map); free(pld_data); free(jis_data); free(chr_data);
+        free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
         hal_video_shutdown();
         return;
     }
@@ -4573,7 +4624,10 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         /* 7. Live Officer Personnel / Reward / Draft / Transfer Modal (0x556F RAM + P-Code) */
         int test_oids[32] = {0};
         int test_noff = vm38cd_collect_castle_officers(&sc, &vm, 0, test_oids);
-        vm38cd_draw_officer_modal(&sc, &vm, 0, cmd_tgt, test_oids, test_noff, 0, 0);
+        if (kao_data && test_noff > 0) {
+            decode_officer_portrait(test_oids[0], &sc, kao_data, kao_size, officer_offsets, &cur_portrait);
+        }
+        vm38cd_draw_officer_modal(&sc, &vm, 0, cmd_tgt, test_oids, test_noff, 0, 0, &cur_portrait);
         int off_ok_cnt = 0;
         uint32_t off_steps = 0u;
         if (test_noff > 0) {
@@ -4606,19 +4660,59 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         printf("[VM38CD-SDL] vm_saveload ok=%d bytes=%u hash=0x%08X match=%d\n",
                sl_ok ? 1 : 0, (unsigned)sl_bytes, (unsigned)h_save, (h_save == h_load) ? 1 : 0);
 
+        /* 9. Authentic Kaodata.gp 64x80 Portrait Decode & Modal Blit */
+        uint32_t kao_px = 0u;
+        if (cur_portrait.pixels && cur_portrait.width > 0 && cur_portrait.height > 0) {
+            int n = cur_portrait.width * cur_portrait.height;
+            for (int i = 0; i < n; i++) {
+                if (cur_portrait.pixels[i] != 0u) kao_px++;
+            }
+        }
+        bool kao_ok = (kao_data != NULL && cur_portrait.width == 128 &&
+                       cur_portrait.height == 160 && kao_px > 1000u);
+        printf("[VM38CD-SDL] kao_portrait ok=%d oid=%d size=%dx%d px=%u\n",
+               kao_ok ? 1 : 0, (test_noff > 0) ? test_oids[0] : -1,
+               cur_portrait.width, cur_portrait.height, (unsigned)kao_px);
+
+        /* 10. All 4 Historical Scenarios Live Switch + FmdrvBank OPL2 Scene BGM Routing */
+        int sc_ok_cnt = 0;
+        static const uint16_t exp_yr[4] = { 1180u, 1183u, 1184u, 1185u };
+        for (int si = 0; si < MAX_SCENARIOS; si++) {
+            if (vm38cd_switch_scenario(&vm, &sc, &test_camp, si) && test_camp.year == exp_yr[si]) {
+                sc_ok_cnt++;
+            }
+        }
+        vm38cd_switch_scenario(&vm, &sc, &test_camp, 0);
+        int bgm_ok_cnt = 0;
+        if (fmbank_ok) {
+            if (fmdrv_player_sync_scene(&fmdrv, &fmbank, FMDRV_SCENE_MAP_AUTUMN)) bgm_ok_cnt++;
+            if (fmdrv_player_sync_scene(&fmdrv, &fmbank, FMDRV_SCENE_BATTLE))     bgm_ok_cnt++;
+            if (fmdrv_player_sync_scene(&fmdrv, &fmbank, FMDRV_SCENE_COUNCIL))    bgm_ok_cnt++;
+        }
+        bool sc_bgm_ok = (sc_ok_cnt == 4 && fmbank_ok && bgm_ok_cnt == 3);
+        printf("[VM38CD-SDL] sc_bgm_switch ok=%d scenarios=%d/4 bgm_tracks=%d scenes=%d/3\n",
+               sc_bgm_ok ? 1 : 0, sc_ok_cnt, fmbank.num_tracks, bgm_ok_cnt);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && off_ok && sl_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
-        free(japan_map); free(pld_data); free(jis_data); free(chr_data);
+        free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
         hal_video_shutdown();
         return;
     }
 
     /* Interactive 60 FPS SDL2 PC-98 VM runtime window */
+    int cur_sc_idx = 0;
+    bool bgm_muted = false;
+    FmdrvScene cur_bgm_scene = FMDRV_SCENE_COUNT;
     Vm38cdCampaign camp;
-    vm38cd_campaign_init(&camp, &vm, &sc, 0);
+    vm38cd_campaign_init(&camp, &vm, &sc, cur_sc_idx);
+    if (fmbank_ok) {
+        cur_bgm_scene = fmdrv_map_scene_for_month((int)camp.month);
+        fmdrv_player_sync_scene(&fmdrv, &fmbank, cur_bgm_scene);
+    }
     int sel = 11; /* Default highlight: cmd_waka_banquet */
     int scroll = 0;
     const int vis_rows = 12;
@@ -4668,6 +4762,27 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             trigger_quicksave = true;
         } else if (inp.key == YPHZ_KEY_F9) {
             trigger_quickload = true;
+        } else if (inp.key == YPHZ_KEY_F1 || inp.key == YPHZ_KEY_F2) {
+            int next_sc = (inp.key == YPHZ_KEY_F2)
+                          ? ((cur_sc_idx + 1) % MAX_SCENARIOS)
+                          : ((cur_sc_idx + MAX_SCENARIOS - 1) % MAX_SCENARIOS);
+            if (vm38cd_switch_scenario(&vm, &sc, &camp, next_sc)) {
+                cur_sc_idx = next_sc;
+                battle_modal = false;
+                officer_modal = false;
+                sel_castle = 0;
+                tgt_idx = 0;
+                cur_portrait_oid = -1;
+                snprintf(last_log, sizeof(last_log), "SCENARIO %d (%u/%02u): CLANS=%u TRP=%u",
+                         cur_sc_idx + 1, (unsigned)camp.year, (unsigned)camp.month,
+                         (unsigned)camp.active_clans, (unsigned)camp.total_troops);
+                need_redraw = true;
+            }
+        } else if (inp.key == YPHZ_KEY_F12) {
+            bgm_muted = !bgm_muted;
+            fmdrv_set_muted(&fmdrv, bgm_muted);
+            snprintf(last_log, sizeof(last_log), "PC-98 OPL2 BGM: %s", bgm_muted ? "MUTED" : "PLAYING");
+            need_redraw = true;
         } else if (officer_modal) {
             if (inp.key == YPHZ_KEY_ESCAPE || inp.key == YPHZ_KEY_O) {
                 officer_modal = false;
@@ -4849,10 +4964,11 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_fill_rect(0, 0, PC98_WIDTH, 32, 1u);
             hal_video_draw_rect(0, 0, PC98_WIDTH, 32, 7u);
             char hdr[96];
-            snprintf(hdr, sizeof(hdr), "GENPEI 38CD VM %u/%02u CLANS=%u TRP=%u UNH=%d [%s]",
-                     (unsigned)camp.year, (unsigned)camp.month,
+            snprintf(hdr, sizeof(hdr), "S%d %u/%02u CLANS=%u TRP=%u UNH=%d F1/2:Sc F12:%s [%s]",
+                     cur_sc_idx + 1, (unsigned)camp.year, (unsigned)camp.month,
                      (unsigned)camp.active_clans, (unsigned)camp.total_troops,
-                     vm.unhandled_count, map_view ? "M:List" : "M:Map");
+                     vm.unhandled_count, bgm_muted ? "OFF" : "BGM",
+                     map_view ? "M:List" : "M:Map");
             hal_video_draw_string_8x16(10, 8, hdr, 7u);
 
             if (map_view && japan_map) {
@@ -5040,8 +5156,23 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             if (battle_modal) {
                 vm38cd_draw_battle_modal(&sc, &vm, &vm_ks, &vm_gs, bat_cmd_sel);
             } else if (officer_modal) {
+                if (kao_data && cur_noff > 0 && cur_oids[off_sel] != cur_portrait_oid) {
+                    decode_officer_portrait(cur_oids[off_sel], &sc, kao_data, kao_size,
+                                            officer_offsets, &cur_portrait);
+                    cur_portrait_oid = cur_oids[off_sel];
+                }
                 vm38cd_draw_officer_modal(&sc, &vm, sel_castle, cur_tgt,
-                                          cur_oids, cur_noff, off_sel, off_act_sel);
+                                          cur_oids, cur_noff, off_sel, off_act_sel,
+                                          &cur_portrait);
+            }
+            if (fmbank_ok) {
+                FmdrvScene want_sc = battle_modal ? FMDRV_SCENE_BATTLE
+                                   : (officer_modal ? FMDRV_SCENE_COUNCIL
+                                                    : fmdrv_map_scene_for_month((int)camp.month));
+                if (want_sc != cur_bgm_scene) {
+                    cur_bgm_scene = want_sc;
+                    fmdrv_player_sync_scene(&fmdrv, &fmbank, cur_bgm_scene);
+                }
             }
             if (vm.last_ui_text[0] != '\0') {
                 hal_video_draw_text_sjis(34, 304, vm.last_ui_text, 7u);
@@ -5053,7 +5184,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     }
 
     vm38cd_destroy(&vm);
-    free(japan_map); free(pld_data); free(jis_data); free(chr_data);
+    fmdrv_player_shutdown(&fmdrv);
+    free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
     hal_video_shutdown();
 }
 

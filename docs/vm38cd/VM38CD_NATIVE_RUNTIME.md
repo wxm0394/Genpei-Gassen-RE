@@ -270,3 +270,16 @@ Extended `--vm38cd-sdl` (`src/main.c`) with live officer management and full 72,
   - `F9` loads `vm38cd_quicksave.sav` via `load_game()`, pushes all 39 castles and 401 officers back into `Main.exe` real-mode RAM (`vm38cd_map_scenario()`), restores `DS:0x396A`/`DS:0x3968`, and refreshes the campaign census and Japan map overlay.
 - **Verified Selftest & Regression**:
   - `./bin/yphz_engine --vm38cd-sdl-selftest`: `officer_panel ok=3/3 cid=0 noff=5 steps=553 unhandled=0`, `vm_saveload ok=1 bytes=72076 hash=0xB1C5F5FC match=1`, `ALL PASS` (`229/229` regression PASS).
+
+## 18. Authentic `Kaodata.gp` Portraits, 4-Scenario Live Switch (`F1`/`F2`) & Dynamic PC-98 OPL2 BGM (`F12`)
+
+Completed audiovisual and campaign-selection polish inside `--vm38cd-sdl` (`src/main.c`):
+
+- **Authentic `Kaodata.gp` Officer Portraits (`128×160` -> `64×80`)**:
+  - Reads the 90-portrait offset table from `Main.exe` (`0x4D3BB`) and decodes live portraits via `decode_officer_portrait()` whenever the user browses officers in the `O` Personnel Modal, displaying the portrait alongside `WAR`/`INT`/`POL`/`CHA`/`AGE`.
+- **Live 4-Scenario Switching (`F1` / `F2` — `vm38cd_switch_scenario()`)**:
+  - Switches seamlessly across all 4 historical scenarios (`S1 1180/9`, `S2 1183/6`, `S3 1184/9`, `S4 1185/9`), reloading `Sndata.gp` into `Scenario`, remapping `Main.exe` `0x5C72`/`0x556F` RAM, and refreshing the 39-castle Japan map overlay and clan/troop header.
+- **Dynamic PC-98 OPL2 BGM Routing (`FmdrvBank` 26 tracks + `F12` mute)**:
+  - Automatically switches YM3812 OPL2 BGM between seasonal strategic map themes (`fmdrv_map_scene_for_month()`), council music (`FMDRV_SCENE_COUNCIL` in Officer Modal), and battle music (`FMDRV_SCENE_BATTLE` in Battle Modal), with `F12` mute toggle.
+- **Verified Selftest & Regression**:
+  - `./bin/yphz_engine --vm38cd-sdl-selftest`: `kao_portrait ok=1 oid=188 size=128x160 px=9927`, `sc_bgm_switch ok=1 scenarios=4/4 bgm_tracks=26 scenes=3/3`, `ALL PASS` (`231/231` regression PASS).
