@@ -3546,6 +3546,11 @@ static void run_vm38cd_turn(void) {
     vm38cd_register_hal_thunks(&vm);
     vm.probe_mode = true;
     vm.max_steps = 25000u;
+    /* Seed 0xFFFF-terminated ID list at DS:0x9000 for mod00/mod01 castle/officer list selectors */
+    vm38cd_wr16(&vm, vm.ds, 0x9000u, 0u);
+    vm38cd_wr16(&vm, vm.ds, 0x9002u, 1u);
+    vm38cd_wr16(&vm, vm.ds, 0x9004u, 2u);
+    vm38cd_wr16(&vm, vm.ds, 0x9006u, 0xFFFFu);
 
     static const struct { const char *name; uint32_t lin; uint8_t nargs; uint16_t a[5]; } turn_fns[] = {
         { "evt_kisegawa_check",      0x1CED8u, 0, { 0 } },
@@ -3579,6 +3584,17 @@ static void run_vm38cd_turn(void) {
         { "m11_clan_strat_eval",     0x2B626u, 1, { 0 } },
         { "m11_status_format",       0x2D4E2u, 2, { 0, 1 } },
         { "m12_treasure_select",     0x2ED58u, 1, { 0 } },
+        /* Outermost mod00/mod01 (1055:*) world map, command menu, power map & army dispatch */
+        { "m0_cmd_select_main",       0x1214Au, 1, { 0 } },
+        { "m0_army_cmd_prompt",       0x1261Cu, 1, { 0 } },
+        { "m0_strat_info_exp",        0x12780u, 1, { 0 } },
+        { "m0_world_march_conf",      0x12BACu, 2, { 0, 1 } },
+        { "m1_world_map_master",      0x12C36u, 2, { 0, 1 } },
+        { "m0_faction_overview",      0x15F1Au, 1, { 0 } },
+        { "m0_army_turn_dispatch",    0x160F8u, 1, { 0 } },
+        { "m0_power_map_view",        0x16286u, 1, { 0 } },
+        { "m1_castle_select_ui",      0x17B8Au, 1, { 0x9000u } },
+        { "m0_officer_inspect",       0x1774Eu, 2, { 0x9000u, 0 } },
     };
 
     int ran = 0, ok_cnt = 0;

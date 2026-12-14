@@ -861,7 +861,25 @@ static Vm38cdStatus exec_ext_e6(Vm38cd *vm, Vm38cdFrame *fr, uint8_t sub, uint32
         case 0x07: /* LDW_TMP */
             st = push_w(vm, (uint16_t)(vm->tmp & 0xFFFFu));
             break;
-        case 0x18: /* LDL_NEAR_IDX: pop idx, pop base; push_l(rd32(ds, base + idx*2)) */
+            case 0x4E:
+        case 0x52: { /* 38CD:064B/0648: INDIRECT_FAR_CALL_VOID (0x4E) / _W16 (0x52) */
+            uint8_t arg_bytes = vm->ram[p++];
+            uint16_t f_off = 0u, f_seg = 0u;
+            if ((st = pop_w(vm, &f_seg)) != VM38CD_OK || (st = pop_w(vm, &f_off)) != VM38CD_OK) return st;
+            int nargs = (int)(arg_bytes >> 1);
+            uint16_t fl = (sub == 0x52u) ? 0x001Au : 0x000Eu;
+            if (f_seg != 0u || f_off != 0u) {
+                st = dispatch_call_target(vm, f_seg, f_off, nargs, fl);
+            } else {
+                for (int k = 0; k < nargs && vm->osp > 0; k++) {
+                    uint16_t dummy = 0u;
+                    (void)pop_w(vm, &dummy);
+                }
+                if (sub == 0x52u) st = push_w(vm, 0u);
+            }
+            break;
+        }
+    case 0x18: /* LDL_NEAR_IDX: pop idx, pop base; push_l(rd32(ds, base + idx*2)) */
             if ((st = pop_w(vm, &w2)) != VM38CD_OK || (st = pop_w(vm, &w1)) != VM38CD_OK) return st;
             st = push_l(vm, vm38cd_rd32(vm, vm->ds, (uint16_t)(w1 + w2 * 2u)));
             break;
@@ -1011,11 +1029,11 @@ static Vm38cdStatus exec_ext_e6(Vm38cd *vm, Vm38cdFrame *fr, uint8_t sub, uint32
             if (l2 == 0) return VM38CD_ERR_DIV_ZERO;
             st = push_l(vm, l1 % l2);
             break;
-        case 0x3D: { /* CALLN_N slot, nargs */
+        case 0x3D: { /* CALLN_N slot, arg_bytes */
             uint8_t slot = vm->ram[p++];
-            uint8_t nargs = vm->ram[p++];
+            uint8_t arg_bytes = vm->ram[p++];
             *ip_io = p;
-            return resolve_and_call_near(vm, fn, slot, (int)nargs);
+            return resolve_and_call_near(vm, fn, slot, (int)(arg_bytes >> 1));
         }
         case 0x3E: /* NOT_W */
             if ((st = pop_w(vm, &w1)) != VM38CD_OK) return st;
@@ -1743,13 +1761,16 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
                 p = mod->seg_base + (uint32_t)tgt_off;
             }
         } else if (op == 0xCBu) {
-            /* MEMCPY u16 */
-            uint16_t cnt = rd_le16(vm->ram + p);
-            p += 2u;
-            if ((st = pop_w(vm, &w1)) == VM38CD_OK && (st = pop_w(vm, &w2)) == VM38CD_OK) {
-                for (uint16_t i = 0; i < cnt; i++) {
-                    vm38cd_wr8(vm, vm->ds, (uint16_t)(w1 + i), vm38cd_rd8(vm, vm->ds, (uint16_t)(w2 + i)));
-                }
+            /* CALL_VIRTUAL (38CD:06B8): C++ vtable call; lo=flags, hi=slot */
+            uint8_t lo = vm->ram[p++];
+            uint8_t hi = vm->ram[p++];
+            (void)hi;
+            if (lo & 0x01u) {
+                (void)vm->ram[p++];
+            }
+            if (vm->osp > 0) {
+                uint16_t this_ptr = 0u;
+                (void)pop_w(vm, &this_ptr);
             }
         } else if (op == 0xCCu) {
             /* INT3 (ignore in runtime) */

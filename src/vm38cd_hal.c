@@ -1763,6 +1763,47 @@ static Vm38cdStatus th_3b1a_7452_off_flg20_b5(Vm38cd *vm, const uint16_t *a, uin
     return VM38CD_OK;
 }
 
+/* --- Wave 15: Outermost mod00/mod01 (1055:*) world map & UI thunks --- */
+static Vm38cdStatus th_3b1a_12de_cpoint_add(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 5) {
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 0u), (uint16_t)(a[1] + a[3]));
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 2u), (uint16_t)(a[2] + a[4]));
+    }
+    *r = (n > 0) ? a[0] : 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_3b1a_12fe_cpoint_sub(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 5) {
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 0u), (uint16_t)(a[1] - a[3]));
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 2u), (uint16_t)(a[2] - a[4]));
+    }
+    *r = (n > 0) ? a[0] : 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_225a_cas_head_fac(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t cid = (n > 0) ? a[0] : 0xFFFFu;
+    if (cid >= (uint16_t)VM38CD_MAX_CASTLES) { *r = 0xFFFFu; return VM38CD_OK; }
+    uint16_t head = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(castle_off(cid) + 0x20u));
+    if (head >= (uint16_t)VM38CD_MAX_OFFICERS) { *r = 0xFFFFu; return VM38CD_OK; }
+    *r = vm38cd_rd16(vm, VM38CD_OFFICER_SEG, (uint16_t)(officer_off(head) + 0x3Eu));
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_3b1a_308c_cwin_set_pos4(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 4) {
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 0x10u), a[3]);
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 0x12u), a[2]);
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
 static Vm38cdStatus th_28fd_5d8c_confirm_yesno(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
     (void)vm; (void)a; (void)n; (void)u;
     *r = 1u; /* headless auto-confirm "Yes" to avoid infinite picker re-prompt loops */
@@ -2009,6 +2050,18 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x43B3u, 0x0D9Cu, th_43b3_off_add_byte_fld,      2, VM38CD_RET_VOID, "off_add_b37",   (void *)(uintptr_t)0x37u);
     vm38cd_register_native(vm, 0x3B1Au, 0x7452u, th_3b1a_7452_off_flg20_b5,     1, VM38CD_RET_W16,  "off_f20_b5",    NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x2FC6u, th_cas_word_fld,               1, VM38CD_RET_W16,  "cas_w07",       (void *)(uintptr_t)0x07u);
+
+    /* Wave 15: Outermost mod00/mod01 (1055:*) world map & UI thunks */
+    vm38cd_register_native(vm, 0x3B1Au, 0x1566u, th_ui_noop_void,               1, VM38CD_RET_VOID, "crect_show",    NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x167Cu, th_ui_noop_void,               2, VM38CD_RET_VOID, "cwin_set_vis",  NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x3624u, th_ui_noop_void,               7, VM38CD_RET_VOID, "cwin_draw_box7",NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x12DEu, th_3b1a_12de_cpoint_add,       5, VM38CD_RET_W16,  "cpoint_add",    NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x12FEu, th_3b1a_12fe_cpoint_sub,       5, VM38CD_RET_W16,  "cpoint_sub",    NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x225Au, th_43b3_225a_cas_head_fac,     1, VM38CD_RET_W16,  "cas_head_fac",  NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x4A08u, th_ui_noop_void,               6, VM38CD_RET_VOID, "cwin_draw_hdr6",NULL);
+    vm38cd_register_native(vm, 0x18A6u, 0x1854u, th_ui_noop_void,               1, VM38CD_RET_VOID, "tile_clr_mark", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x30DCu, th_ui_noop_void,               1, VM38CD_RET_VOID, "cwin_ctr_rect", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x308Cu, th_3b1a_308c_cwin_set_pos4,    4, VM38CD_RET_VOID, "cwin_set_pos4", NULL);
 }
 
 /* ============================================================================

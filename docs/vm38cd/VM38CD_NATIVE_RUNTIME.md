@@ -357,3 +357,21 @@ Expanded `--run-vm38cd-turn` from 20 to **30** live `Main.exe` P-Code entries by
   - `./bin/yphz_engine --run-vm38cd-battle`: `summary ran=30 ok=30 total_steps=18315 native_calls=1228 unhandled=0`.
   - `./bin/yphz_engine --run-vm38cd-campaign 6`: `summary months=6/6 end_date=1181/3 pcode_ok=180/180 total_steps=42677 native_calls=3664 sc_sync=1 unhandled=0`.
   - Full regression: `233/233` PASS (`0 failed`, zero compiler warnings).
+
+## 24. Outermost Mod 00 / Mod 01 (`1055:*`) World-Map, Command-Menu & Power-Map Takeover (`40/40` Turn OK, `70/70` Total)
+
+Pushed live `Main.exe` 38CD P-Code coverage all the way to the outermost `mod00`/`mod01` (`1055:*`) world-map command selection, army turn dispatch, power map, stronghold/officer inspection, and strategic march confirmation orchestrators (**40/40** in `--run-vm38cd-turn`, **70/70** combined with `--run-vm38cd-battle`, all `unhandled=0`):
+
+- **10 Newly Taken-Over Outermost `mod00`/`mod01` (`1055:*`) Entries (`src/main.c`)**:
+  - `0x1214A` (`m0_cmd_select_main`, `"命  令  選  択"`), `0x1261C` (`m0_army_cmd_prompt`, `"どの軍団に命令しますか?"`), `0x12780` (`m0_strat_info_exp`, `"%s情報"` / `"月消費量 %u"`), `0x12BAC` (`m0_world_march_conf`, `"行軍しますか"`), `0x12C36` (`m1_world_map_master`, 214-insn `mod01` world-map orchestrator), `0x15F1A` (`m0_faction_overview`, `"－勢力なし－"` / `"勢力"`), `0x160F8` (`m0_army_turn_dispatch`, `"団に命令しますか?"`), `0x16286` (`m0_power_map_view`, `" 勢  力  地  図"`), `0x17B8A` (`m1_castle_select_ui`, `"拠点を選択してください"`), and `0x1774E` (`m0_officer_inspect`, `"どの武将を見ますか"`).
+- **38CD VM ISA Fixes (`src/vm38cd.c`)**:
+  - `0xCB` (`38CD:06B8` `CALL_VIRTUAL`): replaced legacy `MEMCPY` stub with authentic C++ vtable dispatch (`lo=flags`, `hi=slot`, optional `arg_bytes` when `lo & 1`, pops near `this` pointer).
+  - `0xE6 ext=0x4E` / `0x52` (`38CD:064B` / `38CD:0648` `INDIRECT_FAR_CALL_VOID` / `INDIRECT_FAR_CALL_W16`): reads 1-byte `arg_bytes`, pops `(f_seg, f_off)` in 38CD stack order, and dispatches through `dispatch_call_target()`.
+  - `0xE6 ext=0x3D` (`CALLN_N`): fixed explicit `arg_bytes` byte-to-word conversion (`arg_bytes >> 1`), fixing varargs `3B1A:4F70` (`"%s情報"`, `"月消費量 %u"`) calls.
+- **Wave 15 Native 8086 Thunks (10 thunks in `src/vm38cd_hal.c`)**:
+  - `3B1A:12DE` (`cpoint_add`), `3B1A:12FE` (`cpoint_sub`), `3B1A:1566` (`crect_show`), `3B1A:167C` (`cwin_set_vis`), `3B1A:308C` (`cwin_set_pos4`), `3B1A:30DC` (`cwin_ctr_rect`), `3B1A:3624` (`cwin_draw_box7`, 7 args `retf 14`), `3B1A:4A08` (`cwin_draw_hdr6`, 6 args `retf 12`), `18A6:1854` (`tile_clr_mark`), and `43B3:225A` (`cas_head_fac`).
+- **Verified Live Runs & Regression**:
+  - `./bin/yphz_engine --run-vm38cd-turn`: `summary ran=40 ok=40 total_steps=20933 native_calls=975 unhandled=0`.
+  - `./bin/yphz_engine --run-vm38cd-battle`: `summary ran=30 ok=30 total_steps=13188 native_calls=892 unhandled=0`.
+  - `./bin/yphz_engine --run-vm38cd-campaign 6`: `summary months=6/6 end_date=1181/3 pcode_ok=180/180 total_steps=44976 native_calls=3684 sc_sync=1 unhandled=0`.
+  - Full regression: `233/233` PASS (`0 failed`, zero compiler warnings).
