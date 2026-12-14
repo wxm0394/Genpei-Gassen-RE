@@ -219,3 +219,24 @@ Extended the interactive PC-98 640×400 SDL2 VM campaign window (`src/main.c`) s
   - `C` executes 1 full 6-phase `Main.exe` campaign month (`vm38cd_campaign_step_month()`) and refreshes the map overlay in place; `R` runs Turn20; `B` runs Battle10; `ESC` exits.
 - **Verified Selftest & Regression**:
   - `./bin/yphz_engine --vm38cd-sdl-selftest`: `japan_map ok=1 size=1696x360 castles=39 drawn=14 map_px=145522`, `ALL PASS` (`225/225` regression PASS).
+
+## 15. Interactive Castle Domestic / March Command Menu Overlay in `--vm38cd-sdl`
+
+Docked a live PC-98 Castle Command Panel (`x=432, y=36, w=202, h=228`) directly inside the `--vm38cd-sdl` Japan Map View (`src/main.c`), wired to live `Main.exe` 38CD P-Code execution on the currently selected castle `sel_castle` (`0..38`):
+
+- **Live Castle Panel & March Link (`vm38cd_draw_castle_cmd_menu()`, `vm38cd_draw_march_link()`)**:
+  - Displays selected castle `#ID`, Shift-JIS castle name, and live `FAC`/`TRP`/`GLD`/`DEF` read directly from `0x5C72` real-mode RAM.
+  - Draws a dashed march-route indicator on the Japan map from `sel_castle` to its primary adjacent target castle (`vm38cd_pick_march_target()`, preferring an enemy-faction neighbor in `conns[]`).
+- **6 Live `Main.exe` P-Code Castle Commands (`vm38cd_exec_castle_cmd()`)**:
+  1. `1:Kaikon [DOM]` — `cmd_develop_kaikon` (`0x31E62`, args `{ cid, lord }`)
+  2. `2:Yabusame [DOM]` — `cmd_yabusame_train` (`0x330FA`, args `{ lord }`)
+  3. `3:Shrine [DOM]` — `cmd_shrine_pilgrimage` (`0x33BF2`, args `{ lord }`)
+  4. `4:Waka [DOM]` — `cmd_waka_banquet` (`0x35230`, args `{ lord }`)
+  5. `5:TaxEval [DOM]` — `strat_castle_tax_weight` (`0x1C292`, args `{ cid }`)
+  6. `6:March->C#XX [WAR]` — populates attacker/defender regiments via `vm38cd_set_unit()` and runs `kassen_unit_march_check` (`0x24B98`) + `kassen_siege_assault_eval` (`0x29C32`, args `{ cid, tgt }`)
+  - Every command syncs `Main.exe` RAM back to `Scenario` via `vm38cd_sync_scenario_from_ram()` and refreshes the side panel and status bar immediately.
+- **Native Thunk Addition (`src/vm38cd_hal.c`)**:
+  - Registered `43B3:2774` (`cas_w38`, castle `+0x38` word getter per `MAIN_EXE_ARCHITECTURE.md` §3.2) so live castle commands execute with `unhandled=0`.
+- **Interactive Controls & Regression**:
+  - In Map View: `UP`/`DOWN` (`W`/`S`) highlights commands `1..6`, `ENTER`/`SPACE` runs the highlighted command, `1`–`6` or left-clicking a menu row executes that command directly, clicking the map (`x<432`) or `TAB` switches castles.
+  - `./bin/yphz_engine --vm38cd-sdl-selftest`: `castle_cmd ok=6/6 cid=0 tgt=1 steps=984 unhandled=0`, `ALL PASS` (`226/226` regression PASS).

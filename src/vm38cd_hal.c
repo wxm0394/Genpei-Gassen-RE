@@ -1472,6 +1472,7 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x43B3u, 0x1EB6u, th_43b3_1eb6_clan_is_active,  1, VM38CD_RET_W16,  "clan_active",   NULL);
     vm38cd_register_native(vm, 0x1055u, 0x379Eu, th_ui_clear_banner,          0, VM38CD_RET_VOID, "ui_clr_banner", NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x26D4u, th_cas_word_fld,             1, VM38CD_RET_W16,  "cas_w36",       (void *)(uintptr_t)0x36u);
+    vm38cd_register_native(vm, 0x43B3u, 0x2774u, th_cas_word_fld,             1, VM38CD_RET_W16,  "cas_w38",       (void *)(uintptr_t)0x38u);
     vm38cd_register_native(vm, 0x43B3u, 0x1B60u, th_43b3_1b60_clan_w0c,         1, VM38CD_RET_W16,  "clan_w0c",      NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x2278u, th_43b3_2278_cas_active_lord, 1, VM38CD_RET_W16,  "cas_act_lord",  NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x0FF2u, th_43b3_0ff2_off_flg43_b2,    1, VM38CD_RET_W16,  "off_flg43_b2",  NULL);
