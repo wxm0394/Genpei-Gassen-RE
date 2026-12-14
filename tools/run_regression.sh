@@ -438,6 +438,7 @@ check "VM38CD-SDL 0EFC -> InputState keys/xy"    "\[VM38CD-SDL\] input_0efc ok=1
 check "VM38CD-SDL live P-Code 3/3 (0 unhandled)" "\[VM38CD-SDL\] live_pcode ok=3/3 vid=[1-9][0-9]* inp=[1-9][0-9]* boxes=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL Mainmap.gp 1696x360 & 39 castles" "\[VM38CD-SDL\] japan_map ok=1 size=1696x360 castles=39 drawn=[1-9][0-9]* map_px=[1-9][0-9]*" --vm38cd-sdl-selftest
 check "VM38CD-SDL Castle Domestic/March menu 6/6"    "\[VM38CD-SDL\] castle_cmd ok=6/6 cid=0 tgt=[0-9]+ steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL Target cycle & Battle modal/siege" "\[VM38CD-SDL\] battle_modal ok=1 tgts=[1-9][0-9]* turns=[1-9][0-9]* finished=1 res=(WIN|LOSE|RET) steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

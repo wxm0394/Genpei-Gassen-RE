@@ -240,3 +240,17 @@ Docked a live PC-98 Castle Command Panel (`x=432, y=36, w=202, h=228`) directly 
 - **Interactive Controls & Regression**:
   - In Map View: `UP`/`DOWN` (`W`/`S`) highlights commands `1..6`, `ENTER`/`SPACE` runs the highlighted command, `1`–`6` or left-clicking a menu row executes that command directly, clicking the map (`x<432`) or `TAB` switches castles.
   - `./bin/yphz_engine --vm38cd-sdl-selftest`: `castle_cmd ok=6/6 cid=0 tgt=1 steps=984 unhandled=0`, `ALL PASS` (`226/226` regression PASS).
+
+## 16. March Target Cycling & Live Battle Map / Siege Resolution Modal in `--vm38cd-sdl`
+
+Completed the end-to-end strategic-to-tactical loop inside `--vm38cd-sdl` (`src/main.c`):
+
+- **Adjacent Enemy Target Cycling (`vm38cd_collect_march_targets()`)**:
+  - Collects all adjacent enemy-faction castles from `sc->castles[cid].conns[]` (reading live factions from `0x5C72` RAM, falling back to adjacent castles when surrounded by allies).
+  - In Map View, press `T` (or `[` / `]`) to cycle through all candidate march targets (`6:March->C#XX i/N`). Non-selected candidate routes render as faint cyan dashed links; the active target link renders in bright red/yellow.
+- **Live Battle Map & Siege Resolution Modal (`vm38cd_draw_battle_modal()`, `vm38cd_battle_step_vm()`)**:
+  - Executing `6:March` immediately opens a PC-98 double-bordered Battle Modal (`x=14, y=36, 612×228`) displaying the authentic `Hchikei.gp` `20×16` battle terrain sector (`120×96` px) with live attacker/defender tactical squads (`KassenGridState`), siege stage (`OUTER` / `GATE` / `KEEP`), troop/defense bars, and live combat logs.
+  - Each tactical command (`1:Charge`, `2:Volley`, `3:Duel`, `4:Retreat`, `5`/`A`: `AutoSiege`) drives both `KassenState` siege progression and live `Main.exe` 38CD battle P-Code (`0x24CF6`, `0x27F6C`, `0x26FEE`, `0x27E9C`, `0x27226`, `0x270F2`) with `unhandled=0`.
+  - Upon battle completion (`VICTORY: CASTLE CAPTURED!` / `DEFEAT` / `RETREATED`), calls `kassen_apply_result()` + `vm38cd_map_scenario()` to sync updated castle ownership, troops, and defense directly back into `Main.exe` `0x5C72` RAM and refreshes the campaign header census and Japan map overlay.
+- **Verified Selftest & Regression**:
+  - `./bin/yphz_engine --vm38cd-sdl-selftest`: `battle_modal ok=1 tgts=1 turns=3 finished=1 res=WIN steps=6148 unhandled=0`, `ALL PASS` (`227/227` regression PASS).

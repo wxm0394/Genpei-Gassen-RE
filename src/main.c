@@ -3815,21 +3815,34 @@ static int vm38cd_draw_japan_map_overlay(const uint8_t *map_px,
 }
 
 
-static int vm38cd_pick_march_target(const Scenario *sc, const Vm38cd *vm, int cid) {
-    if (!sc || !vm || cid < 0 || cid >= sc->num_castles) return 0;
+static int vm38cd_collect_march_targets(const Scenario *sc, const Vm38cd *vm,
+                                        int cid, int out_targets[8], int *out_enemy_cnt) {
+    if (out_enemy_cnt) *out_enemy_cnt = 0;
+    if (!sc || !vm || !out_targets || cid < 0 || cid >= sc->num_castles) return 0;
     const ScenarioCastle *c = &sc->castles[cid];
     uint16_t my_fac = vm38cd_rd16(vm, VM38CD_CASTLE_SEG,
                                   (uint16_t)((uint32_t)cid * VM38CD_CASTLE_STRIDE + 0x28u));
-    int fallback = (cid + 1) % sc->num_castles;
+    int cnt = 0;
     for (int i = 0; i < c->num_conns && i < 8; i++) {
         int nb = c->conns[i];
         if (nb < 0 || nb >= sc->num_castles) continue;
-        if (i == 0) fallback = nb;
         uint16_t nb_fac = vm38cd_rd16(vm, VM38CD_CASTLE_SEG,
                                       (uint16_t)((uint32_t)nb * VM38CD_CASTLE_STRIDE + 0x28u));
-        if (nb_fac != my_fac) return nb;
+        if (nb_fac != my_fac) {
+            out_targets[cnt++] = nb;
+        }
     }
-    return fallback;
+    if (out_enemy_cnt) *out_enemy_cnt = cnt;
+    if (cnt == 0) {
+        for (int i = 0; i < c->num_conns && i < 8; i++) {
+            int nb = c->conns[i];
+            if (nb >= 0 && nb < sc->num_castles) out_targets[cnt++] = nb;
+        }
+    }
+    if (cnt == 0 && sc->num_castles > 1) {
+        out_targets[cnt++] = (cid + 1) % sc->num_castles;
+    }
+    return cnt;
 }
 
 static void vm38cd_draw_march_link(int x0, int y0, int x1, int y1,
@@ -3855,7 +3868,8 @@ static void vm38cd_draw_march_link(int x0, int y0, int x1, int y1,
 }
 
 static void vm38cd_draw_castle_cmd_menu(const Scenario *sc, const Vm38cd *vm,
-                                        int cid, int tgt_cid, int cmd_sel) {
+                                        int cid, int tgt_cid, int tgt_idx, int tgt_cnt,
+                                        int cmd_sel) {
     if (!sc || !vm || cid < 0 || cid >= sc->num_castles) return;
     const ScenarioCastle *c = &sc->castles[cid];
     uint16_t coff = (uint16_t)((uint32_t)cid * VM38CD_CASTLE_STRIDE);
@@ -3883,8 +3897,9 @@ static void vm38cd_draw_castle_cmd_menu(const Scenario *sc, const Vm38cd *vm,
 
     hal_video_draw_rect(px + 6, py + 64, pw - 12, 1, 3u);
 
-    char march_lbl[32];
-    snprintf(march_lbl, sizeof(march_lbl), "6:March->C#%02d [WAR]", tgt_cid);
+    char march_lbl[64];
+    snprintf(march_lbl, sizeof(march_lbl), "6:March->C#%02d %d/%d",
+             tgt_cid, (tgt_cnt > 0) ? (tgt_idx + 1) : 1, (tgt_cnt > 0) ? tgt_cnt : 1);
     const char *labels[6] = {
         "1:Kaikon     [DOM]",
         "2:Yabusame   [DOM]",
@@ -3900,17 +3915,17 @@ static void vm38cd_draw_castle_cmd_menu(const Scenario *sc, const Vm38cd *vm,
         }
         hal_video_draw_string_8x16(px + 10, ry, labels[i], (i == cmd_sel) ? 7u : 6u);
     }
-    hal_video_draw_string_8x16(px + 8, py + 206, "1-6/ENT:Run TAB:Cas", 3u);
+    hal_video_draw_string_8x16(px + 8, py + 206, "1-6:Run T:Tgt TAB:Cas", 3u);
 }
 
-static Vm38cdStatus vm38cd_exec_castle_cmd(Vm38cd *vm, Scenario *sc, int cid, int cmd_idx,
-                                           int *out_tgt, uint32_t *out_ret, uint32_t *out_steps,
+static Vm38cdStatus vm38cd_exec_castle_cmd(Vm38cd *vm, Scenario *sc, int cid, int tgt_cid,
+                                           int cmd_idx, uint32_t *out_ret, uint32_t *out_steps,
                                            char *out_log, size_t log_sz) {
     if (!vm || !sc || cid < 0 || cid >= sc->num_castles) return VM38CD_ERR_UNHANDLED_OP;
     int lord = sc->castles[cid].lord_officer_id;
     if (lord < 0 || lord >= sc->num_officers) lord = 0;
-    int tgt = vm38cd_pick_march_target(sc, vm, cid);
-    if (out_tgt) *out_tgt = tgt;
+    int tgt = tgt_cid;
+    if (tgt < 0 || tgt >= sc->num_castles) tgt = (cid + 1) % sc->num_castles;
 
     uint32_t prev_steps = vm->steps;
     uint32_t ret = 0u;
@@ -3948,7 +3963,7 @@ static Vm38cdStatus vm38cd_exec_castle_cmd(Vm38cd *vm, Scenario *sc, int cid, in
         cname = "TaxEval";
         break;
     }
-    case 5: { /* March / Siege Assault Eval against adjacent target castle */
+    case 5: { /* March / Siege Assault Eval against chosen adjacent target castle */
         int def_lord = sc->castles[tgt].lord_officer_id;
         if (def_lord < 0 || def_lord >= sc->num_officers) def_lord = 1;
         uint16_t att_fac = vm38cd_rd16(vm, VM38CD_CASTLE_SEG,
@@ -3991,6 +4006,164 @@ static Vm38cdStatus vm38cd_exec_castle_cmd(Vm38cd *vm, Scenario *sc, int cid, in
     return st;
 }
 
+static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
+                                  KassenGridState *gs, KassenCommand cmd,
+                                  uint32_t *out_steps) {
+    if (!vm || !sc || !ks || ks->finished) return false;
+    int att_off = (ks->attacker_officer >= 0) ? ks->attacker_officer : 0;
+    int def_off = (ks->defender_officer >= 0) ? ks->defender_officer : 1;
+    uint16_t att_fac = (uint16_t)sc->castles[ks->from_castle].faction_id;
+    uint16_t def_fac = (uint16_t)sc->castles[ks->to_castle].faction_id;
+    vm38cd_set_unit(vm, 0, (uint16_t)att_off, att_fac,
+                    (uint16_t)(ks->att_troops > 0 ? ks->att_troops : 1),
+                    (uint16_t)(ks->att_morale > 0 ? ks->att_morale : 50), 1u);
+    vm38cd_set_unit(vm, 1, (uint16_t)def_off, def_fac,
+                    (uint16_t)(ks->def_troops > 0 ? ks->def_troops : 1),
+                    (uint16_t)(ks->def_morale > 0 ? ks->def_morale : 50), 1u);
+
+    uint32_t prev = vm->steps;
+    uint32_t r0 = 0u;
+    if (cmd == KASSEN_CMD_CHARGE) {
+        vm38cd_call(vm, 0x24CF6u, NULL, 0, &r0);
+        uint16_t a1[1] = { 0u };
+        vm38cd_call(vm, 0x27F6Cu, a1, 1, &r0);
+    } else if (cmd == KASSEN_CMD_VOLLEY) {
+        uint16_t a2[2] = { 0u, 1u };
+        vm38cd_call(vm, 0x26FEEu, a2, 2, &r0);
+        uint16_t a1[1] = { 0u };
+        vm38cd_call(vm, 0x27E9Cu, a1, 1, &r0);
+    } else if (cmd == KASSEN_CMD_DUEL) {
+        uint16_t a1[1] = { 0u };
+        vm38cd_call(vm, 0x27226u, a1, 1, &r0);
+    } else {
+        uint16_t a1[1] = { 0u };
+        vm38cd_call(vm, 0x270F2u, a1, 1, &r0);
+    }
+
+    kassen_command(ks, sc, cmd);
+    if (gs && gs->active) {
+        gs->round++;
+        for (int u = 0; u < KASSEN_GRID_SIDE_UNITS; u++) {
+            if (gs->units[u].alive && gs->units[u].gx < KASSEN_SECTOR_W - 4) {
+                gs->units[u].gx++;
+            }
+        }
+    }
+    if (ks->finished) {
+        kassen_apply_result(ks, sc);
+        vm38cd_map_scenario(vm, sc);
+    }
+    if (out_steps) *out_steps = vm->steps - prev;
+    return true;
+}
+
+static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
+                                     const KassenState *ks, const KassenGridState *gs,
+                                     int bat_cmd_sel) {
+    if (!sc || !vm || !ks) return;
+    const int mx = 14, my = 36, mw = 612, mh = 228;
+    hal_video_fill_rect(mx, my, mw, mh, 1u);
+    hal_video_draw_rect(mx, my, mw, mh, 7u);
+    hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 6u);
+
+    /* Left: live PC-98 Hchikei.gp tactical battle terrain (20x16 @ 6px = 120x96) */
+    const int tx = mx + 12, ty = my + 28, sc_px = 6;
+    const int tw = KASSEN_SECTOR_W * sc_px, th = KASSEN_SECTOR_H * sc_px;
+    hal_video_fill_rect(tx - 2, ty - 2, tw + 4, th + 4, 0u);
+    hal_video_draw_rect(tx - 2, ty - 2, tw + 4, th + 4, 7u);
+    int x0 = 0, y0 = 0;
+    kassen_terrain_sector(ks->from_castle, ks->to_castle, &x0, &y0);
+    for (int gy = 0; gy < KASSEN_SECTOR_H; gy++) {
+        for (int gx = 0; gx < KASSEN_SECTOR_W; gx++) {
+            uint8_t t = kassen_terrain_loaded() ? kassen_terrain_at(x0 + gx, y0 + gy) : 0u;
+            uint8_t col = 4u;
+            if (t == 1u) col = 6u;
+            else if (t == 3u) col = 5u;
+            else if (t == 4u) col = 3u;
+            else if (t >= 5u) col = 7u;
+            hal_video_fill_rect(tx + gx * sc_px, ty + gy * sc_px, sc_px, sc_px, col);
+        }
+    }
+    /* Overlay live attacker/defender tactical squads */
+    if (gs && gs->active) {
+        for (int u = 0; u < KASSEN_GRID_MAX_UNITS; u++) {
+            if (!gs->units[u].alive) continue;
+            int ux = tx + gs->units[u].gx * sc_px + 1;
+            int uy = ty + gs->units[u].gy * sc_px + 1;
+            uint8_t ucol = (gs->units[u].side == 0) ? 6u : 2u;
+            hal_video_fill_rect(ux, uy, 4, 4, ucol);
+            hal_video_draw_rect(ux - 1, uy - 1, 6, 6, 7u);
+        }
+    }
+    hal_video_draw_string_8x16(tx, my + 8, "KASSEN MAP", 6u);
+    char m_sub[24];
+    snprintf(m_sub, sizeof(m_sub), "TURN:%d STP:%u", ks->turn, (unsigned)vm->steps);
+    hal_video_draw_string_8x16(tx - 2, ty + th + 8, m_sub, 7u);
+
+    /* Center: Siege status, troop/defense gauges, and live combat log */
+    const int cx = tx + tw + 14;
+    const char *stg = (ks->siege_stage == 0) ? "OUTER" : ((ks->siege_stage == 1) ? "GATE" : "KEEP");
+    char b_hdr[48], b_att[48], b_def[48];
+    snprintf(b_hdr, sizeof(b_hdr), "SIEGE C#%02d->C#%02d [%s]",
+             ks->from_castle, ks->to_castle, stg);
+    snprintf(b_att, sizeof(b_att), "ATT TRP:%-4d MOR:%-3d", ks->att_troops, ks->att_morale);
+    snprintf(b_def, sizeof(b_def), "DEF TRP:%-4d DEF:%-3d", ks->def_troops, ks->defense);
+    hal_video_draw_string_8x16(cx, my + 8,  b_hdr, 6u);
+    hal_video_draw_string_8x16(cx, my + 30, b_att, 3u);
+    hal_video_draw_string_8x16(cx, my + 50, b_def, 2u);
+
+    int att_bar = (ks->att_troops > 0) ? (ks->att_troops * 120) / 1000 : 0;
+    int def_bar = (ks->def_troops > 0) ? (ks->def_troops * 120) / 1000 : 0;
+    if (att_bar > 220) att_bar = 220;
+    if (def_bar > 220) def_bar = 220;
+    hal_video_fill_rect(cx, my + 70, 220, 8, 0u);
+    if (att_bar > 0) hal_video_fill_rect(cx, my + 70, att_bar, 8, 3u);
+    hal_video_fill_rect(cx, my + 82, 220, 8, 0u);
+    if (def_bar > 0) hal_video_fill_rect(cx, my + 82, def_bar, 8, 2u);
+
+    hal_video_draw_rect(cx, my + 98, 286, 1, 3u);
+    int log_start = (ks->log_count > 3) ? (ks->log_count - 3) : 0;
+    for (int i = log_start; i < ks->log_count; i++) {
+        int ly = my + 106 + (i - log_start) * 18;
+        char line[36];
+        snprintf(line, sizeof(line), "%.34s", ks->log[i]);
+        hal_video_draw_string_8x16(cx, ly, line, 7u);
+    }
+
+    if (ks->finished) {
+        const char *res_txt = ks->victory ? "VICTORY: CASTLE CAPTURED!"
+                             : (ks->retreated ? "RETREATED TO HOME CASTLE"
+                                              : "DEFEAT: ASSAULT REPELLED");
+        uint8_t rcol = ks->victory ? 6u : 2u;
+        hal_video_fill_rect(cx, my + 168, 286, 46, 0u);
+        hal_video_draw_rect(cx, my + 168, 286, 46, rcol);
+        hal_video_draw_string_8x16(cx + 8, my + 174, res_txt, rcol);
+        hal_video_draw_string_8x16(cx + 8, my + 194, "ENTER/ESC: Return to Map", 7u);
+    }
+
+    /* Right: Battle Command Menu (1-5) */
+    const int rx = mx + mw - 156;
+    hal_video_fill_rect(rx, my + 8, 146, mh - 16, 0u);
+    hal_video_draw_rect(rx, my + 8, 146, mh - 16, 7u);
+    hal_video_draw_string_8x16(rx + 8, my + 14, "BATTLE CMDS", 6u);
+    const char *bcmds[5] = {
+        "1:Charge",
+        "2:Volley",
+        "3:Duel",
+        "4:Retreat",
+        "5:AutoSiege"
+    };
+    for (int i = 0; i < 5; i++) {
+        int ry = my + 40 + i * 28;
+        if (i == bat_cmd_sel && !ks->finished) {
+            hal_video_fill_rect(rx + 4, ry - 2, 138, 22, (i == 4) ? 2u : 3u);
+        }
+        hal_video_draw_string_8x16(rx + 10, ry, bcmds[i],
+                                   (i == bat_cmd_sel && !ks->finished) ? 7u : 6u);
+    }
+    hal_video_draw_string_8x16(rx + 8, my + 192, "1-5/ENT A:Auto", 3u);
+}
+
 static void run_vm38cd_sdl(bool selftest_mode) {
     if (!hal_video_init("《源平合戦》 - 38CD Native P-Code VM (SDL2/PC-98)", 2)) {
         printf("[VM38CD-SDL] FAIL (hal_video_init)\n");
@@ -4005,6 +4178,11 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     if (jis_data && chr_data) hal_video_load_fonts(jis_data, jis_size, chr_data, chr_size);
     int map_w = 0, map_h = 0;
     uint8_t *japan_map = vm38cd_load_japan_map(&map_w, &map_h);
+    if (!kassen_terrain_loaded()) {
+        if (!kassen_terrain_load("games/yphz/Hchikei.gp")) {
+            kassen_terrain_load("Hchikei.gp");
+        }
+    }
 
     input_init();
     InputState inp;
@@ -4155,14 +4333,17 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                map_ok ? 1 : 0, map_w, map_h, sc.num_castles, drawn_c, (unsigned)map_px);
 
         /* 5. Live Castle Domestic/March Command Menu Overlay & 6-Command P-Code Execution */
-        int cmd_tgt = vm38cd_pick_march_target(&sc, &vm, 0);
-        vm38cd_draw_castle_cmd_menu(&sc, &vm, 0, cmd_tgt, 5);
+        int tgts[8] = {0};
+        int enemy_cnt = 0;
+        int tgt_cnt = vm38cd_collect_march_targets(&sc, &vm, 0, tgts, &enemy_cnt);
+        int cmd_tgt = (tgt_cnt > 0) ? tgts[0] : 1;
+        vm38cd_draw_castle_cmd_menu(&sc, &vm, 0, cmd_tgt, 0, tgt_cnt, 5);
         int cmd_ok_cnt = 0;
         uint32_t cmd_steps_total = 0u;
         for (int ci = 0; ci < 6; ci++) {
             uint32_t cret = 0u, cstp = 0u;
             char clog[128];
-            if (vm38cd_exec_castle_cmd(&vm, &sc, 0, ci, &cmd_tgt, &cret, &cstp, clog, sizeof(clog)) == VM38CD_OK) {
+            if (vm38cd_exec_castle_cmd(&vm, &sc, 0, cmd_tgt, ci, &cret, &cstp, clog, sizeof(clog)) == VM38CD_OK) {
                 cmd_ok_cnt++;
             }
             cmd_steps_total += cstp;
@@ -4171,7 +4352,32 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         if (vm.unhandled_count > 0) vm38cd_print_unhandled(&vm);
         printf("[VM38CD-SDL] castle_cmd ok=%d/6 cid=0 tgt=%d steps=%u unhandled=%d\n",
                cmd_ok_cnt, cmd_tgt, (unsigned)cmd_steps_total, vm.unhandled_count);
-        printf("[VM38CD-SDL-SELFTEST] %s\n", (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok) ? "ALL PASS" : "FAIL");
+
+        /* 6. Live Target Selection + Battle Map Modal & Siege Resolution -> 0x5C72 RAM sync */
+        KassenState test_ks;
+        KassenGridState test_gs;
+        int bat_lord = sc.castles[0].lord_officer_id;
+        kassen_begin(&test_ks, &sc, 0, cmd_tgt, bat_lord);
+        kassen_grid_init(&test_gs, &test_ks);
+        vm38cd_draw_battle_modal(&sc, &vm, &test_ks, &test_gs, 0);
+        uint32_t bat_steps = 0u;
+        int bat_guard = 0;
+        while (!test_ks.finished && bat_guard < 30) {
+            uint32_t s_step = 0u;
+            KassenCommand bcmd = (bat_guard % 2 == 0) ? KASSEN_CMD_CHARGE : KASSEN_CMD_VOLLEY;
+            vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, bcmd, &s_step);
+            bat_steps += s_step;
+            bat_guard++;
+        }
+        vm38cd_draw_battle_modal(&sc, &vm, &test_ks, &test_gs, 0);
+        const char *res_str = test_ks.victory ? "WIN" : (test_ks.retreated ? "RET" : "LOSE");
+        bool bat_modal_ok = (tgt_cnt >= 1 && test_ks.finished && test_ks.turn >= 1 &&
+                             bat_steps > 0u && vm.unhandled_count == 0);
+        printf("[VM38CD-SDL] battle_modal ok=%d tgts=%d turns=%d finished=%d res=%s steps=%u unhandled=%d\n",
+               bat_modal_ok ? 1 : 0, tgt_cnt, test_ks.turn, test_ks.finished ? 1 : 0,
+               res_str, (unsigned)bat_steps, vm.unhandled_count);
+        printf("[VM38CD-SDL-SELFTEST] %s\n",
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok) ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
         free(japan_map); free(pld_data); free(jis_data); free(chr_data);
@@ -4188,8 +4394,15 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     bool map_view = (japan_map != NULL);
     int map_scroll_x = 520; /* Centered on Kinai / Kyoto */
     int sel_castle = 0;
+    int tgt_idx = 0;
     int cmd_sel = 0;
-    char last_log[128] = "MAP: Click/TAB castle, 1-6/ENTER Domestic/March, C=NextMon, M=List";
+    bool battle_modal = false;
+    int bat_cmd_sel = 0;
+    KassenState vm_ks;
+    KassenGridState vm_gs;
+    memset(&vm_ks, 0, sizeof(vm_ks));
+    memset(&vm_gs, 0, sizeof(vm_gs));
+    char last_log[128] = "MAP: Click/TAB castle, T=Target, 1-6 Domestic/March, C=NextMon";
     uint32_t last_ret = 0u, last_steps = 0u;
     Vm38cdStatus last_st = VM38CD_OK;
     bool need_redraw = true;
@@ -4198,10 +4411,47 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         input_poll(&inp);
         bool trigger_run = false;
         bool trigger_castle_cmd = false;
+        bool trigger_bat_cmd = false;
         bool trigger_turn_all = false;
         bool trigger_bat_all = false;
         bool trigger_camp_step = false;
 
+        int cur_tgts[8] = {0};
+        int cur_enemy_cnt = 0;
+        int cur_tgt_cnt = vm38cd_collect_march_targets(&sc, &vm, sel_castle, cur_tgts, &cur_enemy_cnt);
+        if (cur_tgt_cnt <= 0) { cur_tgts[0] = (sel_castle + 1) % sc.num_castles; cur_tgt_cnt = 1; }
+        if (tgt_idx >= cur_tgt_cnt) tgt_idx = 0;
+        int cur_tgt = cur_tgts[tgt_idx];
+
+        if (battle_modal) {
+            if (inp.key == YPHZ_KEY_ESCAPE ||
+                (vm_ks.finished && (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE || inp.lbutton_pressed))) {
+                battle_modal = false;
+                need_redraw = true;
+            } else if (!vm_ks.finished) {
+                if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
+                    bat_cmd_sel = (bat_cmd_sel > 0) ? bat_cmd_sel - 1 : 4;
+                    need_redraw = true;
+                } else if (inp.key == YPHZ_KEY_DOWN || inp.key == YPHZ_KEY_S) {
+                    bat_cmd_sel = (bat_cmd_sel + 1) % 5;
+                    need_redraw = true;
+                } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
+                    trigger_bat_cmd = true;
+                } else if (inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_5) {
+                    bat_cmd_sel = (int)(inp.key - YPHZ_KEY_1);
+                    trigger_bat_cmd = true;
+                } else if (inp.key == YPHZ_KEY_A) {
+                    bat_cmd_sel = 4;
+                    trigger_bat_cmd = true;
+                } else if (inp.lbutton_pressed && inp.mouse_x >= 474 && inp.mouse_x < 614 &&
+                           inp.mouse_y >= 74 && inp.mouse_y < 74 + 5 * 28) {
+                    bat_cmd_sel = (inp.mouse_y - 74) / 28;
+                    if (bat_cmd_sel < 0) bat_cmd_sel = 0;
+                    if (bat_cmd_sel > 4) bat_cmd_sel = 4;
+                    trigger_bat_cmd = true;
+                }
+            }
+        } else {
         if (inp.key == YPHZ_KEY_ESCAPE) break;
         if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
             if (map_view) {
@@ -4223,6 +4473,22 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         } else if (map_view && inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_6) {
             cmd_sel = (int)(inp.key - YPHZ_KEY_1);
             trigger_castle_cmd = true;
+        } else if (map_view && (inp.key == YPHZ_KEY_T || inp.key == YPHZ_KEY_RIGHTBRACKET)) {
+            tgt_idx = (tgt_idx + 1) % cur_tgt_cnt;
+            cur_tgt = cur_tgts[tgt_idx];
+            snprintf(last_log, sizeof(last_log), "TARGET %d/%d: C#%02d->C#%02d FAC=%d TRP=%d DEF=%d",
+                     tgt_idx + 1, cur_tgt_cnt, sel_castle, cur_tgt,
+                     sc.castles[cur_tgt].faction_id, sc.castles[cur_tgt].troops,
+                     sc.castles[cur_tgt].defense);
+            need_redraw = true;
+        } else if (map_view && inp.key == YPHZ_KEY_LEFTBRACKET) {
+            tgt_idx = (tgt_idx > 0) ? tgt_idx - 1 : (cur_tgt_cnt - 1);
+            cur_tgt = cur_tgts[tgt_idx];
+            snprintf(last_log, sizeof(last_log), "TARGET %d/%d: C#%02d->C#%02d FAC=%d TRP=%d DEF=%d",
+                     tgt_idx + 1, cur_tgt_cnt, sel_castle, cur_tgt,
+                     sc.castles[cur_tgt].faction_id, sc.castles[cur_tgt].troops,
+                     sc.castles[cur_tgt].defense);
+            need_redraw = true;
         } else if (inp.key == YPHZ_KEY_R) {
             trigger_turn_all = true;
         } else if (inp.key == YPHZ_KEY_B) {
@@ -4242,6 +4508,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             need_redraw = true;
         } else if (map_view && inp.key == YPHZ_KEY_TAB) {
             sel_castle = (sel_castle + 1) % sc.num_castles;
+            tgt_idx = 0;
             map_scroll_x = sc.castles[sel_castle].map_x - PC98_WIDTH / 2;
             if (map_scroll_x < 0) map_scroll_x = 0;
             if (map_scroll_x > map_w - PC98_WIDTH) map_scroll_x = map_w - PC98_WIDTH;
@@ -4262,6 +4529,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     int dx = inp.mouse_x - sx, dy = inp.mouse_y - sy;
                     if (dx >= -10 && dx <= 10 && dy >= -10 && dy <= 10) {
                         sel_castle = cid;
+                        tgt_idx = 0;
                         snprintf(last_log, sizeof(last_log), "CASTLE #%02d  FAC=%d  TRP=%d  GOLD=%d  DEF=%d",
                                  cid, sc.castles[cid].faction_id, sc.castles[cid].troops,
                                  sc.castles[cid].gold, sc.castles[cid].defense);
@@ -4279,11 +4547,12 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 }
             }
         }
+        }
 
         if (sel < scroll) scroll = sel;
         if (sel >= scroll + vis_rows) scroll = sel - vis_rows + 1;
 
-        if (need_redraw || trigger_run || trigger_castle_cmd || trigger_turn_all || trigger_bat_all || trigger_camp_step) {
+        if (need_redraw || trigger_run || trigger_castle_cmd || trigger_bat_cmd || trigger_turn_all || trigger_bat_all || trigger_camp_step) {
             hal_video_clear(0u);
 
             /* Header bar */
@@ -4297,15 +4566,20 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_draw_string_8x16(10, 8, hdr, 7u);
 
             if (map_view && japan_map) {
-                int tgt_c = vm38cd_pick_march_target(&sc, &vm, sel_castle);
                 (void)vm38cd_draw_japan_map_overlay(japan_map, map_w, map_h, &sc, &vm,
                                                     map_scroll_x, sel_castle, 32, 236);
                 int sx0 = sc.castles[sel_castle].map_x - map_scroll_x;
                 int sy0 = 32 + (sc.castles[sel_castle].map_y * 236) / map_h;
-                int sx1 = sc.castles[tgt_c].map_x - map_scroll_x;
-                int sy1 = 32 + (sc.castles[tgt_c].map_y * 236) / map_h;
+                for (int ti = 0; ti < cur_tgt_cnt; ti++) {
+                    if (ti == tgt_idx) continue;
+                    int tx1 = sc.castles[cur_tgts[ti]].map_x - map_scroll_x;
+                    int ty1 = 32 + (sc.castles[cur_tgts[ti]].map_y * 236) / map_h;
+                    vm38cd_draw_march_link(sx0, sy0, tx1, ty1, 432, 32, 268, 3u);
+                }
+                int sx1 = sc.castles[cur_tgt].map_x - map_scroll_x;
+                int sy1 = 32 + (sc.castles[cur_tgt].map_y * 236) / map_h;
                 vm38cd_draw_march_link(sx0, sy0, sx1, sy1, 432, 32, 268, (cmd_sel == 5) ? 2u : 6u);
-                vm38cd_draw_castle_cmd_menu(&sc, &vm, sel_castle, tgt_c, cmd_sel);
+                vm38cd_draw_castle_cmd_menu(&sc, &vm, sel_castle, cur_tgt, tgt_idx, cur_tgt_cnt, cmd_sel);
             } else {
             /* Left panel: P-Code entry list */
             hal_video_fill_rect(12, 38, 304, 224, 0u);
@@ -4350,13 +4624,58 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_draw_rect(26, 274, 588, 100, 3u);
             hal_video_draw_string_8x16(34, 278, last_log, 6u);
 
-            if (trigger_castle_cmd) {
-                int tgt_c = 0;
-                last_st = vm38cd_exec_castle_cmd(&vm, &sc, sel_castle, cmd_sel,
-                                                 &tgt_c, &last_ret, &last_steps,
+            if (trigger_bat_cmd && battle_modal) {
+                uint32_t b_stp = 0u;
+                if (bat_cmd_sel == 4) {
+                    int g = 0;
+                    while (!vm_ks.finished && g < 30) {
+                        uint32_t ss = 0u;
+                        KassenCommand bc = (g % 2 == 0) ? KASSEN_CMD_CHARGE : KASSEN_CMD_VOLLEY;
+                        vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, bc, &ss);
+                        b_stp += ss;
+                        g++;
+                    }
+                } else {
+                    static const KassenCommand bmap[4] = {
+                        KASSEN_CMD_CHARGE, KASSEN_CMD_VOLLEY, KASSEN_CMD_DUEL, KASSEN_CMD_RETREAT
+                    };
+                    vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, bmap[bat_cmd_sel], &b_stp);
+                }
+                last_steps = b_stp;
+                if (vm_ks.finished) {
+                    uint32_t tot_trp = 0u;
+                    bool fac_seen[MAX_FACTIONS] = {false};
+                    uint16_t clans = 0u;
+                    for (int ci = 0; ci < sc.num_castles; ci++) {
+                        tot_trp += (uint32_t)(sc.castles[ci].troops > 0 ? sc.castles[ci].troops : 0);
+                        int fid = sc.castles[ci].faction_id;
+                        if (fid >= 0 && fid < MAX_FACTIONS && !fac_seen[fid]) { fac_seen[fid] = true; clans++; }
+                    }
+                    camp.active_clans = clans;
+                    camp.total_troops = tot_trp;
+                    snprintf(last_log, sizeof(last_log), "SIEGE END C#%02d->C#%02d: %s (T%d, %u st)",
+                             vm_ks.from_castle, vm_ks.to_castle,
+                             vm_ks.victory ? "CAPTURED" : (vm_ks.retreated ? "RETREATED" : "REPELLED"),
+                             vm_ks.turn, (unsigned)b_stp);
+                } else {
+                    snprintf(last_log, sizeof(last_log), "KASSEN T%d ATT=%d DEF=%d WALL=%d (%u st)",
+                             vm_ks.turn, vm_ks.att_troops, vm_ks.def_troops, vm_ks.defense, (unsigned)b_stp);
+                }
+                hal_video_draw_string_8x16(34, 278, last_log, 6u);
+            } else if (trigger_castle_cmd) {
+                last_st = vm38cd_exec_castle_cmd(&vm, &sc, sel_castle, cur_tgt, cmd_sel,
+                                                 &last_ret, &last_steps,
                                                  last_log, sizeof(last_log));
-                if (map_view && japan_map) {
-                    vm38cd_draw_castle_cmd_menu(&sc, &vm, sel_castle, tgt_c, cmd_sel);
+                if (cmd_sel == 5) {
+                    int lord_id = sc.castles[sel_castle].lord_officer_id;
+                    kassen_begin(&vm_ks, &sc, sel_castle, cur_tgt, lord_id);
+                    kassen_grid_init(&vm_gs, &vm_ks);
+                    bat_cmd_sel = 0;
+                    battle_modal = true;
+                    snprintf(last_log, sizeof(last_log), "SIEGE START C#%02d->C#%02d: 1-4 Cmd, 5/A AutoSiege",
+                             sel_castle, cur_tgt);
+                } else if (map_view && japan_map) {
+                    vm38cd_draw_castle_cmd_menu(&sc, &vm, sel_castle, cur_tgt, tgt_idx, cur_tgt_cnt, cmd_sel);
                 }
                 hal_video_draw_string_8x16(34, 278, last_log, 6u);
             } else if (trigger_run) {
@@ -4398,6 +4717,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 hal_video_draw_string_8x16(34, 278, last_log, 6u);
             }
 
+            if (battle_modal) {
+                vm38cd_draw_battle_modal(&sc, &vm, &vm_ks, &vm_gs, bat_cmd_sel);
+            }
             if (vm.last_ui_text[0] != '\0') {
                 hal_video_draw_text_sjis(34, 304, vm.last_ui_text, 7u);
             }
