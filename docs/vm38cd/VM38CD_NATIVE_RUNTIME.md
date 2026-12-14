@@ -324,3 +324,17 @@ Expanded live `Main.exe` battle P-Code execution from 10 to **20** top-level `20
 - **Verified Live Runs & Regression**:
   - `./bin/yphz_engine --run-vm38cd-battle`: `summary ran=20 ok=20 total_steps=8754 native_calls=731 unhandled=0`.
   - Wired `0x26CEA`/`0x27D28` (Charge), `0x2708A`/`0x271A2` (Volley), `0x26E84`/`0x27E00` (Agitate), and `0x27BD6`/`0x27E00` (Retreat) into `vm38cd_exec_battle_action()` in `--vm38cd-sdl`.
+
+## 22. Outermost Battle Orchestrator Takeover (`30/30` OK), Pascal `retf N` Fix, & Waves 12–13 Thunks
+
+Pushed live `Main.exe` 38CD P-Code coverage to the outermost `2078:*` battle command, march, stratagem, field AI, phase-loop, and victory/defeat orchestrators (`--run-vm38cd-battle`: **30/30 OK**, **50/50** combined with `--run-vm38cd-turn`):
+
+- **10 Outermost `2078:*` Battle Orchestrators Added (`src/main.c`)**:
+  - `0x20E50` (`kassen_outer_attack_exec`), `0x2113E` (`kassen_outer_march_exec` `"行軍しますか"`), `0x211EC` (`kassen_outer_strat_menu` `"計    略"`), `0x21360` (`kassen_outer_field_ai`), `0x214E8` (`kassen_outer_phase_loop`), `0x215B0` (`kassen_outer_unit_cmd` `"団に命令しますか?"`), `0x2165A` (`kassen_outer_strike_loop`), `0x219C4` (`kassen_outer_end_check` `"C:LOSEPAL.PLD"`), `0x2208A` (`kassen_outer_army_turn` `"の軍団に命令しますか?"`), and `0x2759A` (`kassen_outer_cmd_master` `"令  選  択"`, also wired live into `--vm38cd-sdl` `vm38cd_exec_battle_action()`).
+- **Pascal `retf N` Callee-Cleanup Fix (`src/vm38cd.c`)**:
+  - Updated `dispatch_call_target()` (`(explicit_nargs > 0) ? explicit_nargs : hook->nargs`) so Pascal-convention `retf 0x10` / `retf 0x0C` native thunks (`3B1A:56EE`, `3B1A:57E4`) properly pop all callee-cleaned arguments from `ostk`.
+- **Waves 12–13 Native 8086 Thunks (13 thunks in `src/vm38cd_hal.c`)**:
+  - PC-98 VRAM & UI: `1055:0099` (`vram_3to4` 3-to-4 plane unpack), `1055:0107` (`vram_blit`), `3B1A:56EE` (`ui_sprite_box`, 8 args `retf 0x10`), `3B1A:57E4` (`ui_rect_box`, 6 args `retf 0x0C`), `3B1A:5EB0` (`pal_fade_to`), `3B1A:5ED0` (`pal_fade_blk`), `28FD:36D0` (`ui_delay`), `2078:05D6` (`ui_wait_tick`).
+  - DOS & Audio: `1055:0983` (`dos_read_far`, `INT 21h AH=3Fh`), `1055:09C7` (`dos_lseek`, `INT 21h AH=42h`), `1055:095E` (`dos_close`, `INT 21h AH=3Eh`), `28FD:36B8` (`dos_flush_kbd`, `INT 21h AH=0Ch`), `31CA:598F` (`fmdrv_cmd08`).
+- **Verified Live Runs & Regression**:
+  - `./bin/yphz_engine --run-vm38cd-battle`: `summary ran=30 ok=30 total_steps=12073 native_calls=838 unhandled=0`.

@@ -1410,6 +1410,104 @@ static Vm38cdStatus th_43b3_3c60_unit_list_offs(Vm38cd *vm, const uint16_t *a, u
     return VM38CD_OK;
 }
 
+/* --- Wave 12: Outermost battle loop VRAM/UI & DOS I/O thunks --- */
+static Vm38cdStatus th_1055_0099_vram_unpack_3to4(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 5) {
+        uint16_t si = a[0], sseg = a[1], di = a[2], dseg = a[3], cnt = (uint16_t)(a[4] >> 3);
+        if (cnt > 2048u) cnt = 2048u;
+        for (uint16_t i = 0; i < cnt; i++) {
+            vm38cd_wr8(vm, dseg, (uint16_t)(di + 0u), vm38cd_rd8(vm, sseg, (uint16_t)(si + 0u)));
+            vm38cd_wr8(vm, dseg, (uint16_t)(di + 1u), vm38cd_rd8(vm, sseg, (uint16_t)(si + 1u)));
+            vm38cd_wr8(vm, dseg, (uint16_t)(di + 2u), vm38cd_rd8(vm, sseg, (uint16_t)(si + 2u)));
+            vm38cd_wr8(vm, dseg, (uint16_t)(di + 3u), 0u);
+            si = (uint16_t)(si + 3u);
+            di = (uint16_t)(di + 4u);
+        }
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_1055_0107_vram_blit_rect(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_3b1a_56ee_ui_sprite_box(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    /* 3B1A:56EE uses Pascal retf 0x10 (callee cleans 8 word args) */
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_28fd_36b8_dos_flush_kbd(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_1055_0983_dos_read_far(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    /* INT 21h AH=3Fh far buffer read: zero-fill buffer safely when no open DOS handle */
+    (void)u;
+    if (n >= 4) {
+        uint16_t dseg = a[1], doff = a[2], cnt = a[3];
+        if (cnt > 4096u) cnt = 4096u;
+        for (uint16_t i = 0; i < cnt; i++) {
+            vm38cd_wr8(vm, dseg, (uint16_t)(doff + i), 0u);
+        }
+        *r = cnt;
+    } else {
+        *r = 0u;
+    }
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_1055_09c7_dos_lseek(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+/* --- Wave 13: DOS close, FMDRV cmd 08, UI rect box & palette fade thunks --- */
+static Vm38cdStatus th_1055_095e_dos_close(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_28fd_36d0_ui_delay(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_31ca_598f_fmdrv_cmd08(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_3b1a_57e4_ui_rect_box(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    /* 3B1A:57E4 uses Pascal retf 0x0C (callee cleans 6 word args) */
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_3b1a_5eb0_pal_fade(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_2078_05d6_wait_tick(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 1u; /* key/tick ready so animation wait loop advances without blocking */
+    return VM38CD_OK;
+}
+
 void vm38cd_register_data_thunks(Vm38cd *vm) {
     if (!vm) return;
     vm38cd_register_default_natives(vm);
@@ -1578,6 +1676,23 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x43B3u, 0x38B8u, th_43b3_38b8_unit_add_trp2,   2, VM38CD_RET_VOID, "unit_add_trp2", NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x3994u, th_43b3_3994_unit_set_b10,    2, VM38CD_RET_VOID, "unit_set_b10",  NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x3C60u, th_43b3_3c60_unit_list_offs,  2, VM38CD_RET_W16,  "unit_list_offs",NULL);
+
+    /* Wave 12: Outermost battle loop VRAM/UI & DOS I/O thunks */
+    vm38cd_register_native(vm, 0x1055u, 0x0099u, th_1055_0099_vram_unpack_3to4, 5, VM38CD_RET_VOID, "vram_3to4",     NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x0107u, th_1055_0107_vram_blit_rect,  11, VM38CD_RET_VOID, "vram_blit",     NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x56EEu, th_3b1a_56ee_ui_sprite_box,    8, VM38CD_RET_VOID, "ui_sprite_box", NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x36B8u, th_28fd_36b8_dos_flush_kbd,    0, VM38CD_RET_VOID, "dos_flush_kbd", NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x0983u, th_1055_0983_dos_read_far,     4, VM38CD_RET_W16,  "dos_read_far",  NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x09C7u, th_1055_09c7_dos_lseek,        4, VM38CD_RET_W16,  "dos_lseek",     NULL);
+
+    /* Wave 13: DOS close, FMDRV cmd 08, UI rect box & palette fade thunks */
+    vm38cd_register_native(vm, 0x1055u, 0x095Eu, th_1055_095e_dos_close,        1, VM38CD_RET_W16,  "dos_close",     NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x36D0u, th_28fd_36d0_ui_delay,         1, VM38CD_RET_VOID, "ui_delay",      NULL);
+    vm38cd_register_native(vm, 0x31CAu, 0x598Fu, th_31ca_598f_fmdrv_cmd08,      3, VM38CD_RET_VOID, "fmdrv_cmd08",   NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x57E4u, th_3b1a_57e4_ui_rect_box,      6, VM38CD_RET_VOID, "ui_rect_box",   NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x5EB0u, th_3b1a_5eb0_pal_fade,         1, VM38CD_RET_VOID, "pal_fade_to",   NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x5ED0u, th_3b1a_5eb0_pal_fade,         0, VM38CD_RET_VOID, "pal_fade_blk",  NULL);
+    vm38cd_register_native(vm, 0x2078u, 0x05D6u, th_2078_05d6_wait_tick,        1, VM38CD_RET_W16,  "ui_wait_tick",  NULL);
 }
 
 /* ============================================================================

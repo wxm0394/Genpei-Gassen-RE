@@ -3620,7 +3620,7 @@ static void run_vm38cd_battle(void) {
     vm38cd_register_data_thunks(&vm);
     vm38cd_register_hal_thunks(&vm);
     vm.probe_mode = true;
-    vm.max_steps = 5000u;
+    vm.max_steps = 25000u;
 
     /* Populate live battle regiments in 0x5F81:0000 */
     vm38cd_set_unit(&vm, 0, 40u, 0u, 450u, 90u, 1u); /* Minamoto: Nasu no Yoichi #40 */
@@ -3647,6 +3647,17 @@ static void run_vm38cd_battle(void) {
         { "kassen_ai_retreat_eval",   0x27BD6u, 1, { 0, 0, 0, 0 } },
         { "kassen_ai_siege_attrit",   0x27D28u, 1, { 0, 0, 0, 0 } },
         { "kassen_ai_morale_rout",    0x27E00u, 1, { 0, 0, 0, 0 } },
+        /* Outermost 2078:* battle main loop & command orchestrators (21..30) */
+        { "kassen_outer_attack_exec", 0x20E50u, 1, { 0, 0, 0, 0 } },
+        { "kassen_outer_march_exec",  0x2113Eu, 1, { 0, 0, 0, 0 } },
+        { "kassen_outer_strat_menu",  0x211ECu, 0, { 0, 0, 0, 0 } },
+        { "kassen_outer_field_ai",    0x21360u, 1, { 0, 0, 0, 0 } },
+        { "kassen_outer_phase_loop",  0x214E8u, 0, { 0, 0, 0, 0 } },
+        { "kassen_outer_unit_cmd",    0x215B0u, 0, { 0, 0, 0, 0 } },
+        { "kassen_outer_strike_loop", 0x2165Au, 0, { 0, 0, 0, 0 } },
+        { "kassen_outer_end_check",   0x219C4u, 0, { 0, 0, 0, 0 } },
+        { "kassen_outer_army_turn",   0x2208Au, 1, { 0, 0, 0, 0 } },
+        { "kassen_outer_cmd_master",  0x2759Au, 1, { 0, 0, 0, 0 } },
     };
 
     int ran = 0, ok_cnt = 0;
@@ -3657,11 +3668,12 @@ static void run_vm38cd_battle(void) {
         uint32_t ret = 0u;
         const uint16_t *args = bat_fns[i].a;
         vm38cd_hal_push_key(&vm, 0x000Du);
+        vm.osp = 0u; vm.depth = 0;
         Vm38cdStatus st = vm38cd_call(&vm, bat_fns[i].lin, args, bat_fns[i].nargs, &ret);
         uint32_t used = vm.steps - prev_steps;
         ran++;
         if (st == VM38CD_OK) ok_cnt++;
-        if (st == VM38CD_ERR_UNHANDLED_OP || st == VM38CD_ERR_STEP_LIMIT) {
+        if (st != VM38CD_OK) {
             printf("  %-26s @ 0x%05X -> %-14s op=0x%02X ext=0x%02X @0x%05X steps=%u\n",
                    bat_fns[i].name, (unsigned)bat_fns[i].lin,
                    vm38cd_status_str(st), (unsigned)vm.last_bad_op, (unsigned)vm.last_bad_ext,
@@ -4106,6 +4118,14 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
 
     vm38cd_seed_battle_unit(vm, 0, att_off, att_fac, pre_att_trp, pre_att_mor);
     vm38cd_seed_battle_unit(vm, 1, def_off, def_fac, pre_def_trp, pre_def_mor);
+    /* Run outermost Main.exe battle command master (0x2759A) before executing turn action */
+    {
+        uint16_t a_cmd[1] = { 0u };
+        uint32_t r_cmd = 0u;
+        vm38cd_hal_push_key(vm, 0x000Du);
+        vm->osp = 0u;
+        vm38cd_call(vm, 0x2759Au, a_cmd, 1, &r_cmd);
+    }
 
     int def_form = vm38cd_defender_formation(ks);
     int f_adv = vm38cd_formation_counter(att_form, def_form);

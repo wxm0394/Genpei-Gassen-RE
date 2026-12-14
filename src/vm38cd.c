@@ -661,7 +661,7 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     /* 1. Check registered C11 native 8086 thunk first */
     const Vm38cdNativeHook *hook = vm38cd_find_native(vm, tgt_seg, tgt_off);
     if (hook) {
-        uint8_t nargs = (explicit_nargs >= 0) ? (uint8_t)explicit_nargs : hook->nargs;
+        uint8_t nargs = (explicit_nargs > 0) ? (uint8_t)explicit_nargs : hook->nargs;
         uint16_t args[16];
         if (nargs > 16u) nargs = 16u;
         for (uint8_t i = 0; i < nargs; i++) {
