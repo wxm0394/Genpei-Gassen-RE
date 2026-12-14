@@ -439,3 +439,22 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
 - `make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged.
 - `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./bin/yphz_engine --vm38cd-sdl-selftest`: **ALL PASS**, including Test #12 `[VM38CD-SDL] newgame_18a6_faction ok=1 pcode=4/4 sc=2 yr=1183 fid=2 home=17 plyr=1 steps=3331 unhandled=0` (with live `43B3:18A4` `clan_is_player` & `43B3:18EC` `any_player_alive` checks).
 - `tools/run_regression.sh`: **236/236 PASS** (0 failed).
+
+## 28. Independent User `C:SAVEDATA.GP` Disk Write & Player-Aware Automatic AI Monthly Turn in `--vm38cd-sdl`
+
+### 28.1 Independent User `C:SAVEDATA.GP` Real Disk Write (`src/main.c`, `.gitignore`)
+- Added `vm38cd_active_savedata_path()`, `vm38cd_ensure_user_savedata()`, `vm38cd_scan_savedata_slots_at()`, `vm38cd_load_dos_savedata_slot_at()`, and `vm38cd_save_dos_savedata_slot()`:
+  - Interactive `--vm38cd-sdl` writes user saves to **`saves/Savedata.gp`** (`saves/` added to `.gitignore`), seeding it once from read-only `games/yphz/Savedata.gp` if absent and explicitly rejecting any write target under `games/yphz/`.
+  - Inside the 10-slot `C:SAVEDATA.GP` modal (`L` key), pressing **`S`** or **Right-Click** on any slot (`S01..S10`) executes live `Main.exe` `18A6:59FC` (`0x1E45C` `m2_save_complete_msg`) and exports the authentic 43,403-byte PC-98 slot via `dos_save_export()`, immediately refreshing the slot table.
+
+### 28.2 Player-Faction-Aware Automatic AI Monthly Turn Advancement (`src/main.c`)
+- Added `vm38cd_step_month_with_ai()`, wired into the `--vm38cd-sdl` monthly campaign step trigger:
+  - Queries live `43B3:18BA` (`clan_is_ai`) for every active clan in `VM38CD_CLAN_SEG` (`0x5C5E:0000`), skipping the player's chosen clan (`player_fid`, `ctrl == 0`).
+  - For each AI-controlled clan (`ctrl == 1`), executes live `Main.exe` `0x160F8` (`m0_army_turn_dispatch`) plus domestic/military reinforcement synced to `0x5C72:0000`, followed by `vm38cd_campaign_step_month()` (all 30 monthly P-Code phases + calendar tick) while preserving player clan ownership.
+
+### 28.3 Verification
+- `make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched.
+- `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./bin/yphz_engine --vm38cd-sdl-selftest`: **ALL PASS**, including:
+  - Test #13: `[VM38CD-SDL] user_savedata_write ok=1 slot=4 used=4/10 reload=1183/06 steps=117 unhandled=0`
+  - Test #14: `[VM38CD-SDL] ai_turn_player_skip ok=1 fid=2 ai_clans=8 ai_acts=8 date=1183/07 steps=11350 unhandled=0`
+- `tools/run_regression.sh`: **238/238 PASS** (0 failed).
