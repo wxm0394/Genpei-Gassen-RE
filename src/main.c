@@ -4844,8 +4844,13 @@ static bool vm38cd_load_dos_savedata_slot_at(const char *save_path,
                                              uint32_t *out_steps, uint32_t *out_switches) {
     if (!save_path) save_path = "games/yphz/Savedata.gp";
     if (!vm || !sc || !camp || slot < 0 || slot >= DOS_SLOT_COUNT) return false;
+    char prev_upath[128];
+    memcpy(prev_upath, vm->user_savedata_path, sizeof(prev_upath));
+    snprintf(vm->user_savedata_path, sizeof(vm->user_savedata_path), "%s", save_path);
     uint8_t hdr[18];
-    if (!vm38cd_probe_cfile_switch_savedata(vm, slot, hdr, out_steps, out_switches)) {
+    bool probed = vm38cd_probe_cfile_switch_savedata(vm, slot, hdr, out_steps, out_switches);
+    memcpy(vm->user_savedata_path, prev_upath, sizeof(vm->user_savedata_path));
+    if (!probed) {
         return false;
     }
     DosSaveInfo info;
@@ -4932,7 +4937,7 @@ static void vm38cd_draw_title_modal(int title_sel, int cur_sc_idx, int used_slot
 
     char item0[64], item1[64];
     snprintf(item0, sizeof(item0), "1. NEW GAME  <%s>", sc_names[cur_sc_idx & 3]);
-    snprintf(item1, sizeof(item1), "2. LOAD C:SAVEDATA.GP  (%d/10 Used Slots)", used_slots);
+    snprintf(item1, sizeof(item1), "2. SAVE / LOAD C:SAVEDATA.GP  (%d/10 Used)", used_slots);
     const char *items[4] = {
         item0,
         item1,
@@ -4949,13 +4954,18 @@ static void vm38cd_draw_title_modal(int title_sel, int cur_sc_idx, int used_slot
     hal_video_draw_string_8x16(mx + 14, my + 174, "CLK/UP/DN/1-4:Select  L/R:Scenario  ESC:Map", 5u);
 }
 
-static void vm38cd_draw_savedata_modal(const DosSaveInfo slots[DOS_SLOT_COUNT], int slot_sel) {
-    const int mx = 56, my = 38, mw = 528, mh = 224;
+static void vm38cd_draw_savedata_modal(const DosSaveInfo slots[DOS_SLOT_COUNT], int slot_sel,
+                                       const char *active_path) {
+    const int mx = 56, my = 38, mw = 528, mh = 228;
     hal_video_fill_rect(mx, my, mw, mh, 1u);
     hal_video_draw_rect(mx, my, mw, mh, 7u);
     hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 3u);
 
-    hal_video_draw_string_8x16(mx + 16, my + 8, "C:SAVEDATA.GP - PC-98 10-SLOT LOADER (0xDE + CFile)", 6u);
+    bool is_user = (active_path && strncmp(active_path, "saves/", 6) == 0);
+    char title[80];
+    snprintf(title, sizeof(title), "C:SAVEDATA.GP 10-SLOT [%s]",
+             is_user ? "saves/Savedata.gp RW" : "games/yphz RO -> saves/");
+    hal_video_draw_string_8x16(mx + 14, my + 8, title, 6u);
     hal_video_fill_rect(mx + 10, my + 28, mw - 20, 174, 0u);
     hal_video_draw_rect(mx + 10, my + 28, mw - 20, 174, 7u);
 
@@ -4972,12 +4982,19 @@ static void vm38cd_draw_savedata_modal(const DosSaveInfo slots[DOS_SLOT_COUNT], 
                      (slots[i].player_faction >= 0) ? slots[i].player_faction : 0,
                      (slots[i].leader_officer >= 0) ? slots[i].leader_officer : 0);
         } else {
-            snprintf(row, sizeof(row), "S%02d  ---  EMPTY SLOT  ---", i + 1);
+            snprintf(row, sizeof(row), "S%02d  ---  EMPTY SLOT (Click SAVE -> saves/)  ---", i + 1);
         }
         uint8_t col = (i == slot_sel) ? (slots[i].used ? 0u : 7u) : (slots[i].used ? 6u : 4u);
         hal_video_draw_string_8x16(mx + 18, ry, row, col);
     }
-    hal_video_draw_string_8x16(mx + 16, my + 204, "CLK/ENT:Load  S/RCLK:Save(saves/)  UP/DN:Move  ESC:Back", 5u);
+    /* Clickable LOAD and SAVE action buttons in footer */
+    hal_video_fill_rect(mx + 12, my + 204, 210, 19, 3u);
+    hal_video_draw_rect(mx + 12, my + 204, 210, 19, 7u);
+    hal_video_draw_string_8x16(mx + 20, my + 206, "[ENT] LOAD SLOT", 0u);
+
+    hal_video_fill_rect(mx + 234, my + 204, 282, 19, 6u);
+    hal_video_draw_rect(mx + 234, my + 204, 282, 19, 7u);
+    hal_video_draw_string_8x16(mx + 242, my + 206, "[S] SAVE -> saves/Savedata", 0u);
 }
 
 typedef struct {
@@ -5522,7 +5539,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         DosSaveInfo test_slots[DOS_SLOT_COUNT];
         int used_slots = vm38cd_scan_savedata_slots(test_slots);
         vm38cd_draw_title_modal(1, 0, used_slots, vm.switch_dispatches);
-        vm38cd_draw_savedata_modal(test_slots, 1);
+        vm38cd_draw_savedata_modal(test_slots, 1, "games/yphz/Savedata.gp");
         DosSaveInfo loaded_info;
         memset(&loaded_info, 0, sizeof(loaded_info));
         uint32_t sw_steps = 0u, sw_hits = 0u;
@@ -5572,11 +5589,15 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         uint32_t rl_stp = 0u, rl_sw = 0u;
         bool rl_ok = vm38cd_load_dos_savedata_slot_at(tmp_usave, &vm, &sc, &test_camp, 3,
                                                       &rl_info, &rl_stp, &rl_sw);
+        uint16_t cfile_yr = vm38cd_rd16(&vm, vm.ds, 0x9260u);
+        uint8_t  cfile_mo = vm38cd_rd8(&vm, vm.ds, 0x9262u);
+        vm38cd_draw_savedata_modal(usave_slots, 3, VM38CD_USER_SAVEDATA_PATH);
         bool usave_ok = (svw_ok && usave_used == 4 && usave_slots[3].used && rl_ok &&
-                         test_camp.year == 1183u && svw_steps > 0u && vm.unhandled_count == 0);
-        printf("[VM38CD-SDL] user_savedata_write ok=%d slot=4 used=%d/10 reload=%u/%02u steps=%u unhandled=%d\n",
+                         test_camp.year == 1183u && cfile_yr == 1183u && cfile_mo == 6u &&
+                         rl_sw >= 1u && svw_steps > 0u && vm.unhandled_count == 0);
+        printf("[VM38CD-SDL] user_savedata_write ok=%d slot=4 used=%d/10 reload=%u/%02u cfile_hdr=%u/%02u steps=%u unhandled=%d\n",
                usave_ok ? 1 : 0, usave_used, (unsigned)test_camp.year, (unsigned)test_camp.month,
-               (unsigned)svw_steps, vm.unhandled_count);
+               (unsigned)cfile_yr, (unsigned)cfile_mo, (unsigned)svw_steps, vm.unhandled_count);
         remove(tmp_usave);
         remove("/tmp/yphz_user_savedata_test.gp.bak");
 
@@ -5647,6 +5668,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     int fac_count = vm38cd_collect_factions(&sc, fac_rows);
     uint32_t last_ng_steps = 0u;
     DosSaveInfo dos_slots[DOS_SLOT_COUNT];
+    snprintf(vm.user_savedata_path, sizeof(vm.user_savedata_path), "%s", VM38CD_USER_SAVEDATA_PATH);
     int dos_used_slots = vm38cd_scan_savedata_slots_at(vm38cd_active_savedata_path(), dos_slots);
     {
         /* Prime 0xDE SWITCH_W + CFile::Open on startup so title telemetry shows live hit */
@@ -5876,13 +5898,20 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 exec_load = true;
             } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
                 exec_load = true;
+            } else if (inp.lbutton_pressed && inp.mouse_x >= 68 && inp.mouse_x < 278 &&
+                       inp.mouse_y >= 242 && inp.mouse_y < 262) {
+                exec_load = true;
+            } else if (inp.lbutton_pressed && inp.mouse_x >= 290 && inp.mouse_x < 572 &&
+                       inp.mouse_y >= 242 && inp.mouse_y < 262) {
+                exec_save = true;
             } else if ((inp.lbutton_pressed || inp.rbutton_pressed) && inp.mouse_x >= 68 && inp.mouse_x < 572 &&
                        inp.mouse_y >= 69 && inp.mouse_y < 69 + DOS_SLOT_COUNT * 17) {
                 int row = (inp.mouse_y - 69) / 17;
                 if (row >= 0 && row < DOS_SLOT_COUNT) {
                     slot_sel = row;
                     if (inp.rbutton_pressed) exec_save = true;
-                    else                     exec_load = true;
+                    else if (dos_slots[row].used) exec_load = true;
+                    else need_redraw = true;
                 }
             }
             if (exec_save) {
@@ -6340,7 +6369,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             } else if (faction_modal) {
                 vm38cd_draw_faction_modal(cur_sc_idx, fac_rows, fac_count, fac_sel, fac_scroll, last_ng_steps);
             } else if (savedata_modal) {
-                vm38cd_draw_savedata_modal(dos_slots, slot_sel);
+                vm38cd_draw_savedata_modal(dos_slots, slot_sel, vm38cd_active_savedata_path());
             } else if (battle_modal) {
                 vm38cd_draw_battle_modal(&sc, &vm, &vm_ks, &vm_gs, bat_cmd_sel, bat_att_form);
             } else if (officer_modal) {

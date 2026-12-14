@@ -448,7 +448,7 @@ check "VM38CD-SDL 4-Scenario & OPL2 BGM routing"   "\[VM38CD-SDL\] sc_bgm_switch
 check "VM38CD-SDL 0xDE SWITCH_W & CFile::Open"   "\[VM38CD-SDL\] title_savedata_switch ok=1 switch_hits=[1-9][0-9]* used_slots=[1-9][0-9]* loaded=1183/01 steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL DOS Savedata.gp slot import"   "\[DOS\] import slot=1 date=1183/1 scenario=0 leader=0 faction=0 castle=30" --vm38cd-sdl-selftest
 check "VM38CD-SDL 18A6:* New Game & Player Clan" "\[VM38CD-SDL\] newgame_18a6_faction ok=1 pcode=4/4 sc=2 yr=1183 fid=2 home=[0-9]+ plyr=1 steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
-check "VM38CD-SDL User Savedata.gp disk write"   "\[VM38CD-SDL\] user_savedata_write ok=1 slot=4 used=4/10 reload=1183/06 steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL User Savedata.gp disk write"   "\[VM38CD-SDL\] user_savedata_write ok=1 slot=4 used=4/10 reload=1183/06 cfile_hdr=1183/06 steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL AI monthly turn (player skip)" "\[VM38CD-SDL\] ai_turn_player_skip ok=1 fid=2 ai_clans=[2-9][0-9]* ai_acts=[2-9][0-9]* dom=[1-9][0-9]* atk=[0-9]+ cap=[0-9]+ date=1183/07 steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 

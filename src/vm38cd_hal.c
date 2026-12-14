@@ -1484,8 +1484,31 @@ typedef struct {
 static Vm38cdDosFile s_dos_files[8];
 static uint32_t      s_dos_lseek_pos = 0u;
 
+static bool vm38cd_is_savedata_name(const char *base) {
+    if (!base) return false;
+    const char *ref = "savedata.gp";
+    size_t i = 0;
+    for (; ref[i] && base[i]; i++) {
+        char c = base[i];
+        if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+        if (c != ref[i]) return false;
+    }
+    return (ref[i] == '\0' && base[i] == '\0');
+}
+
+static const char *vm38cd_resolve_savedata_path(const Vm38cd *vm) {
+    if (vm && vm->user_savedata_path[0] != '\0') {
+        FILE *fp = fopen(vm->user_savedata_path, "rb");
+        if (fp) {
+            fclose(fp);
+            return vm->user_savedata_path;
+        }
+    }
+    return "games/yphz/Savedata.gp";
+}
+
 static Vm38cdStatus th_1055_094a_dos_open(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
-    /* INT 21h AH=3Dh read-only open against games/yphz/ (case-insensitive, never modifies assets) */
+    /* INT 21h AH=3Dh read-only open (prefers user_savedata_path for SAVEDATA.GP; never modifies games/yphz/) */
     (void)u;
     if (n < 1) { *r = 0xFFFFu; return VM38CD_OK; }
     char raw[64];
@@ -1502,9 +1525,15 @@ static Vm38cdStatus th_1055_094a_dos_open(Vm38cd *vm, const uint16_t *a, uint8_t
     while (*base == '\\' || *base == '/') base++;
     if (base[0] == '\0') { *r = 0xFFFFu; return VM38CD_OK; }
 
+    FILE *fp = NULL;
+    if (vm38cd_is_savedata_name(base)) {
+        fp = fopen(vm38cd_resolve_savedata_path(vm), "rb");
+    }
     char path[128];
-    snprintf(path, sizeof(path), "games/yphz/%s", base);
-    FILE *fp = fopen(path, "rb");
+    if (!fp) {
+        snprintf(path, sizeof(path), "games/yphz/%s", base);
+        fp = fopen(path, "rb");
+    }
     if (!fp) {
         char alt[64];
         size_t i = 0;
@@ -1570,7 +1599,7 @@ static Vm38cdStatus th_1055_0983_dos_read_far(Vm38cd *vm, const uint16_t *a, uin
             }
         }
         if (cnt == 18u) {
-            FILE *fp = fopen("games/yphz/Savedata.gp", "rb");
+            FILE *fp = fopen(vm38cd_resolve_savedata_path(vm), "rb");
             if (fp) {
                 uint8_t hdr[18];
                 if (fseek(fp, (long)s_dos_lseek_pos, SEEK_SET) == 0 &&
@@ -1626,7 +1655,7 @@ static Vm38cdStatus th_544f_091c_cfile_read_at(Vm38cd *vm, const uint16_t *a, ui
         if (cnt > 4096u) cnt = 4096u;
         bool filled = false;
         if (cnt == 18u) {
-            FILE *fp = fopen("games/yphz/Savedata.gp", "rb");
+            FILE *fp = fopen(vm38cd_resolve_savedata_path(vm), "rb");
             if (fp) {
                 uint8_t hdr[18];
                 if (fseek(fp, (long)pos, SEEK_SET) == 0 &&

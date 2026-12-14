@@ -445,7 +445,8 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
 ### 28.1 Independent User `C:SAVEDATA.GP` Real Disk Write (`src/main.c`, `.gitignore`)
 - Added `vm38cd_active_savedata_path()`, `vm38cd_ensure_user_savedata()`, `vm38cd_scan_savedata_slots_at()`, `vm38cd_load_dos_savedata_slot_at()`, and `vm38cd_save_dos_savedata_slot()`:
   - Interactive `--vm38cd-sdl` writes user saves to **`saves/Savedata.gp`** (`saves/` added to `.gitignore`), seeding it once from read-only `games/yphz/Savedata.gp` if absent and explicitly rejecting any write target under `games/yphz/`.
-  - Inside the 10-slot `C:SAVEDATA.GP` modal (`L` key), pressing **`S`** or **Right-Click** on any slot (`S01..S10`) executes live `Main.exe` `18A6:59FC` (`0x1E45C` `m2_save_complete_msg`) and exports the authentic 43,403-byte PC-98 slot via `dos_save_export()`, immediately refreshing the slot table.
+  - Inside the 10-slot `C:SAVEDATA.GP` modal (`L` key or Title Menu item 2), header displays the active storage status (`saves/Savedata.gp RW` vs `games/yphz RO -> saves/`), and footer provides clickable **`[ENT] LOAD SLOT`** and **`[S] SAVE -> saves/Savedata`** buttons (plus `S` key / Right-Click) that execute live `Main.exe` `18A6:59FC` (`0x1E45C` `m2_save_complete_msg`) and export the 43,403-byte PC-98 slot via `dos_save_export()`.
+  - Added `Vm38cd::user_savedata_path` (`include/vm38cd.h`, `src/vm38cd_hal.c`): `1055:094A` (`dos_open`), `1055:0983` (`dos_read_far`), and `544F:091C` (`cfile_read_at`) prefer `user_savedata_path` when reading `C:SAVEDATA.GP`, so live `544F:082C` (`CFile::Open` via `0xDE SWITCH_W`) reads newly saved user slots directly from `saves/Savedata.gp` without touching `games/yphz/`.
 
 ### 28.2 Player-Faction-Aware Automatic AI Monthly Turn Advancement & Defense Siege (`src/main.c`)
 - Added `vm38cd_step_month_with_ai()`, wired into both the **`C` key** and the clickable **`[C] END TURN -> AI`** button on the `--vm38cd-sdl` Japan map command panel:
@@ -456,6 +457,6 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
 ### 28.3 Verification
 - `make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched.
 - `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./bin/yphz_engine --vm38cd-sdl-selftest`: **ALL PASS**, including:
-  - Test #13: `[VM38CD-SDL] user_savedata_write ok=1 slot=4 used=4/10 reload=1183/06 steps=117 unhandled=0`
+  - Test #13: `[VM38CD-SDL] user_savedata_write ok=1 slot=4 used=4/10 reload=1183/06 cfile_hdr=1183/06 steps=117 unhandled=0`
   - Test #14: `[VM38CD-SDL] ai_turn_player_skip ok=1 fid=2 ai_clans=8 ai_acts=8 dom=53 atk=0 cap=0 date=1183/07 steps=11349 unhandled=0`
 - `tools/run_regression.sh`: **238/238 PASS** (0 failed).

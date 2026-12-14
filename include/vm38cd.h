@@ -213,6 +213,7 @@ struct Vm38cd {
     bool             probe_mode;
     bool             enable_switch_w;
     uint32_t         switch_dispatches;
+    char             user_savedata_path[128];
     Vm38cdUnhandled  unhandled[VM38CD_MAX_UNHANDLED];
     int              unhandled_count;
 
