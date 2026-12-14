@@ -310,3 +310,17 @@ Connected `Main.exe`'s real-mode battle RAM (`0x5F81` units + `0x556F` officer r
   - Whenever `Main.exe` P-Code mutates unit troops or morale (`vm_def_loss > 0`, `vm_att_loss > 0`, or `vm_mor_drop > 0`), those live VM figures directly replace the C11 base casualty/morale exchange before applying Formation Counter (`GYORIN`/`KAKUYOKU`/`HOEN`) modifiers, tagged `[VM]` in the combat log.
 - **Verified Selftest & Regression**:
   - `./bin/yphz_engine --vm38cd-sdl-selftest`: `battle_vm_takeover ok=1 takeovers=1 vm_loss=439 vm_mor=200 unhandled=0`, `ALL PASS` (`233/233` regression PASS).
+
+## 21. Top-Level Battle Main Loop Expansion (`20/20` OK), `0xE6 ext=0x18`, & Wave 11 Thunks
+
+Expanded live `Main.exe` battle P-Code execution from 10 to **20** top-level `2078:*` battle command, tactical, and AI entries, and wired them directly into `--vm38cd-sdl`'s Battle Modal:
+
+- **10 Newly Taken-Over `2078:*` Top-Level Battle P-Code Entries (`src/main.c`)**:
+  - `0x26CEA` (`2078:656A` `kassen_cmd_assault_ex`), `0x26E84` (`2078:6704` `kassen_cmd_morale_clash`), `0x26F7C` (`2078:67FC` `kassen_cmd_raid_clash`), `0x2708A` (`2078:690A` `kassen_cmd_tactic_exec`), `0x271A2` (`2078:6A22` `kassen_cmd_flank_exec`), `0x27870` (`2078:70F0` `kassen_cmd_select_main` `"令  選  択"`), `0x27B00` (`2078:7380` `kassen_cmd_select_sub`), `0x27BD6` (`2078:7456` `kassen_ai_retreat_eval`), `0x27D28` (`2078:75A8` `kassen_ai_siege_attrit`), and `0x27E00` (`2078:7680` `kassen_ai_morale_rout`).
+- **38CD Extended Opcode `0xE6 ext=0x18` (`38CD:1612` `LDL_NEAR_IDX` in `src/vm38cd.c`)**:
+  - Disassembled directly from unpacked `Main.exe` (`pop cx; pop di; shl cx,1; add di,cx; push ss:[di+2]; push ss:[di]`): loads a 32-bit far pointer / dword from `DS:(base + idx * 2)` used by indirect command dispatch tables in `kassen_ai_morale_rout` (`0x25B85`).
+- **Wave 11 Native 8086 Thunks (`src/vm38cd_hal.c`)**:
+  - `43B3:1B26` (`clan_sub_dip`, 3 args), `43B3:3A8A` (`unit_add_mor12`, 2 args, clamped `0..100` on `0x5F81 +0x12`), `43B3:38B8` (`unit_add_trp2`, 2 args, clamped `0..20000` on `0x5F81 +0x0E`), `43B3:3994` (`unit_set_b10`, 2 args, clamped `0..100` on `0x5F81 +0x10`), and `43B3:3C60` (`unit_list_offs`, 2 args, walks `0x5F81 +0x08` -> `0x556F +0x23` linked list into `DS:out` terminated by `0xFFFF`).
+- **Verified Live Runs & Regression**:
+  - `./bin/yphz_engine --run-vm38cd-battle`: `summary ran=20 ok=20 total_steps=8754 native_calls=731 unhandled=0`.
+  - Wired `0x26CEA`/`0x27D28` (Charge), `0x2708A`/`0x271A2` (Volley), `0x26E84`/`0x27E00` (Agitate), and `0x27BD6`/`0x27E00` (Retreat) into `vm38cd_exec_battle_action()` in `--vm38cd-sdl`.

@@ -3626,17 +3626,27 @@ static void run_vm38cd_battle(void) {
     vm38cd_set_unit(&vm, 0, 40u, 0u, 450u, 90u, 1u); /* Minamoto: Nasu no Yoichi #40 */
     vm38cd_set_unit(&vm, 1,  1u, 1u, 500u, 75u, 1u); /* Taira: Officer #1 */
 
-    static const struct { const char *name; uint32_t lin; uint8_t nargs; uint16_t a0; uint16_t a1; } bat_fns[] = {
-        { "kassen_agitate_prob",      0x26FEEu, 2, 0, 1 },
-        { "kassen_field_recruit",     0x27766u, 2, 0, 1 },
-        { "kassen_supply_desertion",  0x27A0Au, 2, 0, 1 },
-        { "kassen_unit_turn_loop",    0x24CF6u, 0, 0, 0 },
-        { "kassen_unit_march_check",  0x24B98u, 1, 0, 0 },
-        { "kassen_ai_siege_supply",   0x27E9Cu, 1, 0, 0 },
-        { "kassen_ai_morale_loss",    0x27F6Cu, 1, 0, 0 },
-        { "kassen_siege_assault_eval",0x29C32u, 2, 0, 0 },
-        { "kassen_cmd_entice",        0x27226u, 1, 0, 0 },
-        { "kassen_cmd_scatter",       0x270F2u, 1, 0, 0 },
+    static const struct { const char *name; uint32_t lin; uint8_t nargs; uint16_t a[4]; } bat_fns[] = {
+        { "kassen_agitate_prob",      0x26FEEu, 2, { 0, 1, 0, 0 } },
+        { "kassen_field_recruit",     0x27766u, 2, { 0, 1, 0, 0 } },
+        { "kassen_supply_desertion",  0x27A0Au, 2, { 0, 1, 0, 0 } },
+        { "kassen_unit_turn_loop",    0x24CF6u, 0, { 0, 0, 0, 0 } },
+        { "kassen_unit_march_check",  0x24B98u, 1, { 0, 0, 0, 0 } },
+        { "kassen_ai_siege_supply",   0x27E9Cu, 1, { 0, 0, 0, 0 } },
+        { "kassen_ai_morale_loss",    0x27F6Cu, 1, { 0, 0, 0, 0 } },
+        { "kassen_siege_assault_eval",0x29C32u, 2, { 0, 0, 0, 0 } },
+        { "kassen_cmd_entice",        0x27226u, 1, { 0, 0, 0, 0 } },
+        { "kassen_cmd_scatter",       0x270F2u, 1, { 0, 0, 0, 0 } },
+        { "kassen_cmd_assault_ex",    0x26CEAu, 2, { 0, 1, 0, 0 } },
+        { "kassen_cmd_morale_clash",  0x26E84u, 2, { 0, 1, 0, 0 } },
+        { "kassen_cmd_raid_clash",    0x26F7Cu, 2, { 0, 1, 0, 0 } },
+        { "kassen_cmd_tactic_exec",   0x2708Au, 4, { 0, 1, 0, 1 } },
+        { "kassen_cmd_flank_exec",    0x271A2u, 3, { 0, 1, 0, 0 } },
+        { "kassen_cmd_select_main",   0x27870u, 1, { 0, 0, 0, 0 } },
+        { "kassen_cmd_select_sub",    0x27B00u, 1, { 0, 0, 0, 0 } },
+        { "kassen_ai_retreat_eval",   0x27BD6u, 1, { 0, 0, 0, 0 } },
+        { "kassen_ai_siege_attrit",   0x27D28u, 1, { 0, 0, 0, 0 } },
+        { "kassen_ai_morale_rout",    0x27E00u, 1, { 0, 0, 0, 0 } },
     };
 
     int ran = 0, ok_cnt = 0;
@@ -3645,7 +3655,7 @@ static void run_vm38cd_battle(void) {
     for (size_t i = 0; i < sizeof(bat_fns) / sizeof(bat_fns[0]); i++) {
         uint32_t prev_steps = vm.steps;
         uint32_t ret = 0u;
-        uint16_t args[2] = { bat_fns[i].a0, bat_fns[i].a1 };
+        const uint16_t *args = bat_fns[i].a;
         vm38cd_hal_push_key(&vm, 0x000Du);
         Vm38cdStatus st = vm38cd_call(&vm, bat_fns[i].lin, args, bat_fns[i].nargs, &ret);
         uint32_t used = vm.steps - prev_steps;
@@ -4148,7 +4158,10 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
         }
     } else if (act == VM38CD_BAT_AGITATE) {
         uint16_t a2[2] = { 0u, 1u };
+        uint16_t a1[1] = { 1u };
         vm38cd_call(vm, 0x26FEEu, a2, 2, &r0);
+        vm38cd_call(vm, 0x26E84u, a2, 2, &r1);
+        vm38cd_call(vm, 0x27E00u, a1, 1, &r1);
         vm38cd_call(vm, 0x27A0Au, a2, 2, &r1);
         vm38cd_measure_unit_delta(vm, 0, att_off, pre_att_trp, pre_att_mor, &bd.vm_att_loss, &bd.vm_att_mor_drop);
         vm38cd_measure_unit_delta(vm, 1, def_off, pre_def_trp, pre_def_mor, &bd.vm_def_loss, &bd.vm_def_mor_drop);
@@ -4183,16 +4196,23 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
     } else {
         KassenCommand kcmd = KASSEN_CMD_CHARGE;
         if (act == VM38CD_BAT_CHARGE) {
-            vm38cd_call(vm, 0x24CF6u, NULL, 0, &r0);
+            uint16_t a2[2] = { 0u, 1u };
             uint16_t a0[1] = { 0u };
             uint16_t a1[1] = { 1u };
+            vm38cd_call(vm, 0x24CF6u, NULL, 0, &r0);
+            vm38cd_call(vm, 0x26CEAu, a2, 2, &r0);
+            vm38cd_call(vm, 0x27D28u, a1, 1, &r1);
             vm38cd_call(vm, 0x27F6Cu, a0, 1, &r0);
             vm38cd_call(vm, 0x27F6Cu, a1, 1, &r1);
             kcmd = KASSEN_CMD_CHARGE;
         } else if (act == VM38CD_BAT_VOLLEY) {
             uint16_t a2[2] = { 0u, 1u };
+            uint16_t a3[3] = { 0u, 1u, 0u };
+            uint16_t a4[4] = { 0u, 1u, 0u, 1u };
             uint16_t a1[1] = { 1u };
             vm38cd_call(vm, 0x26FEEu, a2, 2, &r0);
+            vm38cd_call(vm, 0x2708Au, a4, 4, &r1);
+            vm38cd_call(vm, 0x271A2u, a3, 3, &r1);
             vm38cd_call(vm, 0x27E9Cu, a1, 1, &r0);
             vm38cd_call(vm, 0x27A0Au, a2, 2, &r1);
             kcmd = KASSEN_CMD_VOLLEY;
@@ -4201,8 +4221,10 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
             vm38cd_call(vm, 0x27226u, a1, 1, &r0);
             kcmd = KASSEN_CMD_DUEL;
         } else {
-            uint16_t a1[1] = { 0u };
-            vm38cd_call(vm, 0x270F2u, a1, 1, &r0);
+            uint16_t a0[1] = { 0u };
+            vm38cd_call(vm, 0x270F2u, a0, 1, &r0);
+            vm38cd_call(vm, 0x27BD6u, a0, 1, &r1);
+            vm38cd_call(vm, 0x27E00u, a0, 1, &r1);
             kcmd = KASSEN_CMD_RETREAT;
         }
 

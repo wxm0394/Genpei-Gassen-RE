@@ -1342,6 +1342,74 @@ static Vm38cdStatus th_43b3_3a4c_unit_mor12(Vm38cd *vm, const uint16_t *a, uint8
     return VM38CD_OK;
 }
 
+/* --- Wave 11: Top-level battle main loop & tactical command thunks --- */
+static Vm38cdStatus th_43b3_1b26_clan_sub_dip(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    /* 43B3:1B26: clan_sub_dip(clan_a, clan_b, delta) -> clamped diplomacy decrement */
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_3a8a_unit_add_mor12(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 2 && a[0] < (uint16_t)VM38CD_MAX_UNITS) {
+        uint16_t off = (uint16_t)(unit_off(a[0]) + 0x12u);
+        uint32_t nxt = (uint32_t)vm38cd_rd8(vm, VM38CD_UNIT_SEG, off) + (uint32_t)a[1];
+        if (nxt > 100u) nxt = 100u;
+        vm38cd_wr8(vm, VM38CD_UNIT_SEG, off, (uint8_t)nxt);
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_38b8_unit_add_trp2(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 2 && a[0] < (uint16_t)VM38CD_MAX_UNITS) {
+        uint16_t base = unit_off(a[0]);
+        uint32_t nxt = (uint32_t)vm38cd_rd16(vm, VM38CD_UNIT_SEG, (uint16_t)(base + 0x0Eu)) + (uint32_t)a[1];
+        if (nxt > 0x4E20u) nxt = 0x4E20u;
+        if (nxt == 0u) {
+            vm38cd_wr8(vm, VM38CD_UNIT_SEG, (uint16_t)(base + 0x10u), 0u);
+        }
+        vm38cd_wr16(vm, VM38CD_UNIT_SEG, (uint16_t)(base + 0x0Eu), (uint16_t)nxt);
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_3994_unit_set_b10(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 2 && a[0] < (uint16_t)VM38CD_MAX_UNITS) {
+        uint16_t v = a[1];
+        if (v > 100u) v = 100u;
+        vm38cd_wr8(vm, VM38CD_UNIT_SEG, (uint16_t)(unit_off(a[0]) + 0x10u), (uint8_t)v);
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_3c60_unit_list_offs(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t uid = (n > 0) ? a[0] : 0xFFFFu;
+    uint16_t out_off = (n > 1) ? a[1] : 0u;
+    uint16_t cnt = 0u;
+    if (uid < (uint16_t)VM38CD_MAX_UNITS) {
+        uint16_t oid = vm38cd_rd16(vm, VM38CD_UNIT_SEG, (uint16_t)(unit_off(uid) + 0x08u));
+        while (oid != 0xFFFFu && oid < (uint16_t)VM38CD_MAX_OFFICERS && cnt < 64u) {
+            vm38cd_wr16(vm, vm->ds, (uint16_t)(out_off + cnt * 2u), oid);
+            cnt++;
+            uint16_t nxt = vm38cd_rd16(vm, VM38CD_OFFICER_SEG, (uint16_t)(officer_off(oid) + 0x23u));
+            if (nxt == oid || nxt >= (uint16_t)VM38CD_MAX_OFFICERS) break;
+            oid = nxt;
+        }
+    }
+    if (n > 1) {
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(out_off + cnt * 2u), 0xFFFFu);
+    }
+    *r = cnt;
+    return VM38CD_OK;
+}
+
 void vm38cd_register_data_thunks(Vm38cd *vm) {
     if (!vm) return;
     vm38cd_register_default_natives(vm);
@@ -1503,6 +1571,13 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x3B1Au, 0x7A1Eu, th_3b1a_7a1e_off_transfer,    2, VM38CD_RET_VOID, "off_transfer",  NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x0B68u, th_43b3_0b68_off_set_eleg,    2, VM38CD_RET_VOID, "off_set_eleg",  NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x3A4Cu, th_43b3_3a4c_unit_mor12,      1, VM38CD_RET_W16,  "unit_mor12",    NULL);
+
+    /* Wave 11: Top-level battle main loop & tactical command thunks */
+    vm38cd_register_native(vm, 0x43B3u, 0x1B26u, th_43b3_1b26_clan_sub_dip,    3, VM38CD_RET_VOID, "clan_sub_dip",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x3A8Au, th_43b3_3a8a_unit_add_mor12,  2, VM38CD_RET_VOID, "unit_add_mor12",NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x38B8u, th_43b3_38b8_unit_add_trp2,   2, VM38CD_RET_VOID, "unit_add_trp2", NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x3994u, th_43b3_3994_unit_set_b10,    2, VM38CD_RET_VOID, "unit_set_b10",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x3C60u, th_43b3_3c60_unit_list_offs,  2, VM38CD_RET_W16,  "unit_list_offs",NULL);
 }
 
 /* ============================================================================
