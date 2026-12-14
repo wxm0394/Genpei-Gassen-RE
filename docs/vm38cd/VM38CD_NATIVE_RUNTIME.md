@@ -447,14 +447,15 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
   - Interactive `--vm38cd-sdl` writes user saves to **`saves/Savedata.gp`** (`saves/` added to `.gitignore`), seeding it once from read-only `games/yphz/Savedata.gp` if absent and explicitly rejecting any write target under `games/yphz/`.
   - Inside the 10-slot `C:SAVEDATA.GP` modal (`L` key), pressing **`S`** or **Right-Click** on any slot (`S01..S10`) executes live `Main.exe` `18A6:59FC` (`0x1E45C` `m2_save_complete_msg`) and exports the authentic 43,403-byte PC-98 slot via `dos_save_export()`, immediately refreshing the slot table.
 
-### 28.2 Player-Faction-Aware Automatic AI Monthly Turn Advancement (`src/main.c`)
-- Added `vm38cd_step_month_with_ai()`, wired into the `--vm38cd-sdl` monthly campaign step trigger:
+### 28.2 Player-Faction-Aware Automatic AI Monthly Turn Advancement & Defense Siege (`src/main.c`)
+- Added `vm38cd_step_month_with_ai()`, wired into both the **`C` key** and the clickable **`[C] END TURN -> AI`** button on the `--vm38cd-sdl` Japan map command panel:
   - Queries live `43B3:18BA` (`clan_is_ai`) for every active clan in `VM38CD_CLAN_SEG` (`0x5C5E:0000`), skipping the player's chosen clan (`player_fid`, `ctrl == 0`).
-  - For each AI-controlled clan (`ctrl == 1`), executes live `Main.exe` `0x160F8` (`m0_army_turn_dispatch`) plus domestic/military reinforcement synced to `0x5C72:0000`, followed by `vm38cd_campaign_step_month()` (all 30 monthly P-Code phases + calendar tick) while preserving player clan ownership.
+  - For each AI-controlled clan (`ctrl == 1`), executes live `Main.exe` `0x160F8` (`m0_army_turn_dispatch`) + the full original `Main.exe` strategic AI pipeline `ai_run_turn_original()` (`0x226E0` context → `0x22F60` offensive/reinforce gate → 6-way `0x2303C` domestic dispatch), re-syncs all AI builds/reinforcements/captures into `Vm38cd` RAM (`vm38cd_map_scenario`), and runs `vm38cd_campaign_step_month()` (30 monthly P-Code phases + calendar tick).
+  - If an AI clan attacks one of the player's castles (`ai_rep.pending_count > 0`), automatically launches the interactive **Player Defense Siege Modal** (`kassen_begin` with `player_defends = true`) focused on the threatened player castle.
 
 ### 28.3 Verification
 - `make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched.
 - `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./bin/yphz_engine --vm38cd-sdl-selftest`: **ALL PASS**, including:
   - Test #13: `[VM38CD-SDL] user_savedata_write ok=1 slot=4 used=4/10 reload=1183/06 steps=117 unhandled=0`
-  - Test #14: `[VM38CD-SDL] ai_turn_player_skip ok=1 fid=2 ai_clans=8 ai_acts=8 date=1183/07 steps=11350 unhandled=0`
+  - Test #14: `[VM38CD-SDL] ai_turn_player_skip ok=1 fid=2 ai_clans=8 ai_acts=8 dom=53 atk=0 cap=0 date=1183/07 steps=11349 unhandled=0`
 - `tools/run_regression.sh`: **238/238 PASS** (0 failed).

@@ -3977,7 +3977,9 @@ static void vm38cd_draw_castle_cmd_menu(const Scenario *sc, const Vm38cd *vm,
         }
         hal_video_draw_string_8x16(px + 10, ry, labels[i], (i == cmd_sel) ? 7u : 6u);
     }
-    hal_video_draw_string_8x16(px + 8, py + 206, "1-6 T:Tgt O:Off F5/9", 3u);
+    hal_video_fill_rect(px + 6, py + 204, pw - 12, 20, 4u);
+    hal_video_draw_rect(px + 6, py + 204, pw - 12, 20, 6u);
+    hal_video_draw_string_8x16(px + 12, py + 206, "[C] END TURN -> AI", 6u);
 }
 
 static Vm38cdStatus vm38cd_exec_castle_cmd(Vm38cd *vm, Scenario *sc, int cid, int tgt_cid,
@@ -5090,7 +5092,8 @@ static bool vm38cd_run_newgame_pcode_flow(Vm38cd *vm, Scenario *sc, Vm38cdCampai
 
 static bool vm38cd_step_month_with_ai(Vm38cd *vm, Scenario *sc, Vm38cdCampaign *camp,
                                       int player_fid, int *out_ai_clans,
-                                      int *out_ai_actions, uint32_t *out_steps) {
+                                      int *out_ai_actions, AiReport *out_report,
+                                      uint32_t *out_steps) {
     if (!vm || !sc || !camp) return false;
     vm38cd_set_player_faction(vm, sc, player_fid, NULL);
     bool prev_sw = vm->enable_switch_w;
@@ -5098,7 +5101,7 @@ static bool vm38cd_step_month_with_ai(Vm38cd *vm, Scenario *sc, Vm38cdCampaign *
     uint32_t prev_steps = vm->steps;
     int ai_clans = 0, ai_acts = 0;
 
-    /* Auto-advance every active AI-controlled clan (43B3:18BA clan_is_ai == 1), skipping player_fid */
+    /* 1. Run live Main.exe P-Code 0x160F8 (m0_army_turn_dispatch) for every active AI clan (43B3:18BA == 1) */
     for (int fid = 0; fid < MAX_FACTIONS; fid++) {
         int ccnt = 0;
         for (int ci = 0; ci < sc->num_castles; ci++) {
@@ -5111,26 +5114,29 @@ static bool vm38cd_step_month_with_ai(Vm38cd *vm, Scenario *sc, Vm38cdCampaign *
         if (is_ai == 0u) continue; /* Human-controlled player clan: skip AI auto-turn */
         ai_clans++;
         uint32_t rv = 0u;
-        if (vm38cd_call(vm, 0x160F8u, a_fid, 1, &rv) == VM38CD_OK) { /* m0_army_turn_dispatch */
+        if (vm38cd_call(vm, 0x160F8u, a_fid, 1, &rv) == VM38CD_OK) {
             ai_acts++;
-        }
-        for (int ci = 0; ci < sc->num_castles; ci++) {
-            if (sc->castles[ci].faction_id != fid) continue;
-            uint16_t coff = (uint16_t)((uint32_t)ci * VM38CD_CASTLE_STRIDE);
-            if (sc->castles[ci].gold >= 30 && sc->castles[ci].troops < 30000) {
-                sc->castles[ci].gold -= 30;
-                sc->castles[ci].troops += 100;
-                vm38cd_wr16(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + 0x2Cu), (uint16_t)sc->castles[ci].gold);
-                vm38cd_wr16(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + 0x2Eu), (uint16_t)sc->castles[ci].troops);
-            }
         }
     }
     vm->enable_switch_w = prev_sw;
 
+    /* 2. Run authentic Main.exe strategic AI pipeline (0x226E0 -> 0x22F60 -> 0x2303C/0x22D82) for non-player clans */
+    TurnState ts;
+    turn_init(&ts, sc, (player_fid >= 0 && player_fid < MAX_FACTIONS) ? player_fid : 0);
+    ts.year  = (int)camp->year;
+    ts.month = (int)camp->month;
+    AiReport rep;
+    memset(&rep, 0, sizeof(rep));
+    ai_run_turn_original(&ts, sc, &rep);
+
+    /* 3. Sync AI domestic builds, reinforcements & castle captures back into Vm38cd RAM before monthly 30-phase step */
+    vm38cd_map_scenario(vm, sc);
     bool ok_m = vm38cd_campaign_step_month(camp);
     vm38cd_set_player_faction(vm, sc, player_fid, NULL);
+
     if (out_ai_clans)   *out_ai_clans   = ai_clans;
     if (out_ai_actions) *out_ai_actions = ai_acts;
+    if (out_report)     *out_report     = rep;
     if (out_steps)      *out_steps      = vm->steps - prev_steps;
     return (ok_m && vm->unhandled_count == 0);
 }
@@ -5574,18 +5580,22 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         remove(tmp_usave);
         remove("/tmp/yphz_user_savedata_test.gp.bak");
 
-        /* 14. Player-Faction-Aware Automatic AI Monthly Turn Advancement */
+        /* 14. Player-Faction-Aware Automatic AI Monthly Turn Advancement (0x160F8 + ai_run_turn_original) */
         vm38cd_switch_scenario(&vm, &sc, &test_camp, 1);
         uint16_t pre_mo = test_camp.month;
         int ai_clans = 0, ai_acts = 0;
         uint32_t ai_steps = 0u;
-        bool ai_ran = vm38cd_step_month_with_ai(&vm, &sc, &test_camp, 2, &ai_clans, &ai_acts, &ai_steps);
+        AiReport ai_rep;
+        memset(&ai_rep, 0, sizeof(ai_rep));
+        bool ai_ran = vm38cd_step_month_with_ai(&vm, &sc, &test_camp, 2,
+                                                &ai_clans, &ai_acts, &ai_rep, &ai_steps);
         uint32_t post_p2 = 0u;
         vm38cd_call_native(&vm, 0x43B3u, 0x18A4u, a_p2, 1, &post_p2);
-        bool ai_turn_ok = (ai_ran && ai_clans >= 2 && ai_acts >= ai_clans &&
+        bool ai_turn_ok = (ai_ran && ai_clans >= 2 && ai_acts >= ai_clans && ai_rep.domestic > 0 &&
                            test_camp.month != pre_mo && post_p2 == 1u && vm.unhandled_count == 0);
-        printf("[VM38CD-SDL] ai_turn_player_skip ok=%d fid=2 ai_clans=%d ai_acts=%d date=%u/%02u steps=%u unhandled=%d\n",
+        printf("[VM38CD-SDL] ai_turn_player_skip ok=%d fid=2 ai_clans=%d ai_acts=%d dom=%d atk=%d cap=%d date=%u/%02u steps=%u unhandled=%d\n",
                ai_turn_ok ? 1 : 0, ai_clans, ai_acts,
+               ai_rep.domestic, ai_rep.attacks, ai_rep.captures,
                (unsigned)test_camp.year, (unsigned)test_camp.month,
                (unsigned)ai_steps, vm.unhandled_count);
 
@@ -6074,6 +6084,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 if (cmd_sel < 0) cmd_sel = 0;
                 if (cmd_sel > 5) cmd_sel = 5;
                 trigger_castle_cmd = true;
+            } else if (map_view && inp.mouse_x >= 438 && inp.mouse_x < 628 &&
+                       inp.mouse_y >= 240 && inp.mouse_y < 260) {
+                trigger_camp_step = true;
             } else if (map_view && inp.mouse_x < 432 && inp.mouse_y >= 32 && inp.mouse_y < 268) {
                 for (int cid = 0; cid < sc.num_castles; cid++) {
                     int sx = sc.castles[cid].map_x - map_scroll_x;
@@ -6284,14 +6297,30 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             } else if (trigger_camp_step) {
                 int ai_clans = 0, ai_acts = 0;
                 uint32_t ai_stp = 0u;
+                AiReport ai_rep;
+                memset(&ai_rep, 0, sizeof(ai_rep));
                 bool ok_m = vm38cd_step_month_with_ai(&vm, &sc, &camp, player_fid,
-                                                      &ai_clans, &ai_acts, &ai_stp);
+                                                      &ai_clans, &ai_acts, &ai_rep, &ai_stp);
                 last_steps = ai_stp;
                 last_st = ok_m ? VM38CD_OK : VM38CD_ERR_UNHANDLED_OP;
-                snprintf(last_log, sizeof(last_log),
-                         "MONTH %u/%02u: AI=%d clans (%d acts, P:F%02d kept, %u st)",
-                         (unsigned)camp.year, (unsigned)camp.month,
-                         ai_clans, ai_acts, player_fid, (unsigned)ai_stp);
+                if (ai_rep.pending_count > 0) {
+                    const AiPendingBattle *pb = &ai_rep.pending[0];
+                    kassen_begin(&vm_ks, &sc, pb->from, pb->to, pb->officer);
+                    vm_ks.player_defends = true;
+                    kassen_grid_init(&vm_gs, &vm_ks);
+                    bat_cmd_sel = 0;
+                    battle_modal = true;
+                    sel_castle = pb->to;
+                    snprintf(last_log, sizeof(last_log),
+                             "AI INVASION! C#%02d->YOUR C#%02d (DOM=%d ATK=%d CAP=%d)",
+                             pb->from, pb->to, ai_rep.domestic, ai_rep.attacks, ai_rep.captures);
+                } else {
+                    snprintf(last_log, sizeof(last_log),
+                             "%u/%02u AI:%d cln DOM=%d ATK=%d CAP=%d (P:F%02d %u st)",
+                             (unsigned)camp.year, (unsigned)camp.month,
+                             ai_clans, ai_rep.domestic, ai_rep.attacks, ai_rep.captures,
+                             player_fid, (unsigned)ai_stp);
+                }
                 hal_video_draw_string_8x16(34, 278, last_log, 6u);
             } else if (trigger_bat_all) {
                 int ok_c = 0;
