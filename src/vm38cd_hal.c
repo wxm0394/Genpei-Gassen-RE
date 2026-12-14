@@ -1062,10 +1062,11 @@ static Vm38cdStatus th_3b1a_0efc_event_poll(Vm38cd *vm, const uint16_t *a, uint8
         vm38cd_wr16(vm, vm->ds, 0x08ACu, (uint16_t)vm->hal.input->mouse_x);
         vm38cd_wr16(vm, vm->ds, 0x08AEu, (uint16_t)vm->hal.input->mouse_y);
     }
+    uint16_t ds_val = key; /* 0 (first menu/slot) in headless probe; exact PC-98 keycode when input present */
     if (key == 0u) key = 0x000Du; /* Default CR so P-Code dialogs advance cleanly */
     vm->last_key_code = key;
     vm38cd_wr16(vm, vm->ds, 0x08A8u, 1u);
-    vm38cd_wr16(vm, vm->ds, 0x08AAu, key);
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ds_val);
     *r = 0u;
     return VM38CD_OK;
 }
@@ -1474,15 +1475,35 @@ static Vm38cdStatus th_28fd_36b8_dos_flush_kbd(Vm38cd *vm, const uint16_t *a, ui
     return VM38CD_OK;
 }
 
+static uint32_t s_dos_lseek_pos = 0u;
+
 static Vm38cdStatus th_1055_0983_dos_read_far(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
-    /* INT 21h AH=3Fh far buffer read: zero-fill buffer safely when no open DOS handle */
+    /* INT 21h AH=3Fh far buffer read: serve real 18-byte SAVEDATA.GP slot headers read-only */
     (void)u;
     if (n >= 4) {
         uint16_t dseg = a[1], doff = a[2], cnt = a[3];
         if (cnt > 4096u) cnt = 4096u;
-        for (uint16_t i = 0; i < cnt; i++) {
-            vm38cd_wr8(vm, dseg, (uint16_t)(doff + i), 0u);
+        bool filled = false;
+        if (cnt == 18u) {
+            FILE *fp = fopen("games/yphz/Savedata.gp", "rb");
+            if (fp) {
+                uint8_t hdr[18];
+                if (fseek(fp, (long)s_dos_lseek_pos, SEEK_SET) == 0 &&
+                    fread(hdr, 1, 18, fp) == 18u) {
+                    for (uint16_t i = 0; i < 18u; i++) {
+                        vm38cd_wr8(vm, dseg, (uint16_t)(doff + i), hdr[i]);
+                    }
+                    filled = true;
+                }
+                fclose(fp);
+            }
         }
+        if (!filled) {
+            for (uint16_t i = 0; i < cnt; i++) {
+                vm38cd_wr8(vm, dseg, (uint16_t)(doff + i), 0u);
+            }
+        }
+        s_dos_lseek_pos += cnt;
         *r = cnt;
     } else {
         *r = 0u;
@@ -1491,8 +1512,50 @@ static Vm38cdStatus th_1055_0983_dos_read_far(Vm38cd *vm, const uint16_t *a, uin
 }
 
 static Vm38cdStatus th_1055_09c7_dos_lseek(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
-    (void)vm; (void)a; (void)n; (void)u;
-    *r = 0u;
+    (void)vm; (void)u;
+    if (n >= 4) {
+        /* 544F:09A3 LDL_IND pushes lo then hi, so pop order is a[0]=handle, a[1]=hi, a[2]=lo, a[3]=whence */
+        uint32_t off = ((uint32_t)a[1] << 16) | (uint32_t)a[2];
+        if ((a[3] & 0xFFu) == 0u) s_dos_lseek_pos = off;
+        else if ((a[3] & 0xFFu) == 1u) s_dos_lseek_pos += off;
+    }
+    *r = s_dos_lseek_pos;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_544f_091c_cfile_read_at(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    /* CFile::ReadAt(this=a[0], cnt=a[1], dseg=a[2], doff=a[3], off_hi=a[4], off_lo=a[5]) */
+    (void)u;
+    if (n >= 6) {
+        uint16_t cnt  = a[1];
+        uint16_t doff = a[2];
+        uint16_t dseg = a[3];
+        uint32_t pos  = ((uint32_t)a[4] << 16) | (uint32_t)a[5];
+        if (cnt > 4096u) cnt = 4096u;
+        bool filled = false;
+        if (cnt == 18u) {
+            FILE *fp = fopen("games/yphz/Savedata.gp", "rb");
+            if (fp) {
+                uint8_t hdr[18];
+                if (fseek(fp, (long)pos, SEEK_SET) == 0 &&
+                    fread(hdr, 1, 18, fp) == 18u) {
+                    for (uint16_t i = 0; i < 18u; i++) {
+                        vm38cd_wr8(vm, dseg, (uint16_t)(doff + i), hdr[i]);
+                    }
+                    filled = true;
+                }
+                fclose(fp);
+            }
+        }
+        if (!filled) {
+            for (uint16_t i = 0; i < cnt; i++) {
+                vm38cd_wr8(vm, dseg, (uint16_t)(doff + i), 0u);
+            }
+        }
+        *r = cnt;
+    } else {
+        *r = 0u;
+    }
     return VM38CD_OK;
 }
 
@@ -1804,6 +1867,119 @@ static Vm38cdStatus th_3b1a_308c_cwin_set_pos4(Vm38cd *vm, const uint16_t *a, ui
     return VM38CD_OK;
 }
 
+/* --- Wave 16: Outermost mod02/mod04/mod05 (18A6:*) title, scenario & SAVEDATA thunks --- */
+static Vm38cdStatus th_28fd_38fe_save_slot_sz(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0xA98Bu; /* exact Main.exe save slot record size (43,403 bytes) */
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_3b1a_2a4c_cwin_set_w02_pt(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 3) {
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 2u), a[2]);
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 4u), vm38cd_rd16(vm, vm->ds, a[1]));
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 6u), vm38cd_rd16(vm, vm->ds, (uint16_t)(a[1] + 2u)));
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_1055_1a68_disk_chk(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0u; /* disk OK */
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_3b1a_36f4_cwin_set_w04_w06(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 3) {
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 4u), a[2]);
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 6u), a[1]);
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_3b1a_70d6_off_copy_range(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 4) {
+        uint16_t doff = a[0], dseg = a[1], src_id = a[2], cnt = a[3];
+        uint32_t bytes = (uint32_t)cnt * (uint32_t)VM38CD_OFFICER_STRIDE;
+        if (bytes > 28400u) bytes = 28400u;
+        uint16_t soff = (uint16_t)((uint32_t)src_id * VM38CD_OFFICER_STRIDE);
+        for (uint32_t i = 0; i < bytes; i++) {
+            vm38cd_wr8(vm, dseg, (uint16_t)(doff + i),
+                       vm38cd_rd8(vm, VM38CD_OFFICER_SEG, (uint16_t)(soff + i)));
+        }
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_18ec_any_player_alive(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 1u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_28fd_36ac_kbd_hit(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 1u; /* headless key-ready so "no savedata" wait dialog exits cleanly */
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_28fd_3688_kbd_get(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)a; (void)n; (void)u;
+    vm->hal_input_ops++;
+    uint16_t key = 0x000Du; /* default CR confirm */
+    if (vm->key_head != vm->key_tail) {
+        key = vm->key_queue[vm->key_head];
+        vm->key_head = (vm->key_head + 1) % VM38CD_KEY_QUEUE_CAP;
+    }
+    vm->last_key_code = key;
+    *r = key;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_1055_0e74_dos_strcat(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 2) {
+        uint16_t dst = a[0], src = a[1];
+        uint16_t dlen = 0;
+        while (dlen < 255u && vm38cd_rd8(vm, vm->ds, (uint16_t)(dst + dlen)) != 0u) dlen++;
+        uint16_t i = 0;
+        while (dlen + i < 255u) {
+            uint8_t c = vm38cd_rd8(vm, vm->ds, (uint16_t)(src + i));
+            vm38cd_wr8(vm, vm->ds, (uint16_t)(dst + dlen + i), c);
+            if (c == 0u) break;
+            i++;
+        }
+        *r = dst;
+    } else {
+        *r = 0u;
+    }
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_far_table_copy(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    uint32_t packed = (uint32_t)(uintptr_t)u;
+    uint16_t sseg   = (uint16_t)(packed >> 16);
+    uint16_t stride = (uint16_t)(packed & 0xFFFFu);
+    if (n >= 4 && stride > 0u) {
+        uint16_t doff = a[0], dseg = a[1], idx = a[2], cnt = a[3];
+        uint32_t bytes = (uint32_t)cnt * (uint32_t)stride;
+        if (bytes > 32768u) bytes = 32768u;
+        uint16_t soff = (uint16_t)((uint32_t)idx * (uint32_t)stride);
+        for (uint32_t i = 0; i < bytes; i++) {
+            vm38cd_wr8(vm, dseg, (uint16_t)(doff + i),
+                       vm38cd_rd8(vm, sseg, (uint16_t)(soff + i)));
+        }
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
 static Vm38cdStatus th_28fd_5d8c_confirm_yesno(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
     (void)vm; (void)a; (void)n; (void)u;
     *r = 1u; /* headless auto-confirm "Yes" to avoid infinite picker re-prompt loops */
@@ -2002,7 +2178,7 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x3B1Au, 0x56EEu, th_3b1a_56ee_ui_sprite_box,    8, VM38CD_RET_VOID, "ui_sprite_box", NULL);
     vm38cd_register_native(vm, 0x28FDu, 0x36B8u, th_28fd_36b8_dos_flush_kbd,    0, VM38CD_RET_VOID, "dos_flush_kbd", NULL);
     vm38cd_register_native(vm, 0x1055u, 0x0983u, th_1055_0983_dos_read_far,     4, VM38CD_RET_W16,  "dos_read_far",  NULL);
-    vm38cd_register_native(vm, 0x1055u, 0x09C7u, th_1055_09c7_dos_lseek,        4, VM38CD_RET_W16,  "dos_lseek",     NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x09C7u, th_1055_09c7_dos_lseek,        4, VM38CD_RET_L32,  "dos_lseek",     NULL);
 
     /* Wave 13: DOS close, FMDRV cmd 08, UI rect box & palette fade thunks */
     vm38cd_register_native(vm, 0x1055u, 0x095Eu, th_1055_095e_dos_close,        1, VM38CD_RET_W16,  "dos_close",     NULL);
@@ -2062,6 +2238,35 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x18A6u, 0x1854u, th_ui_noop_void,               1, VM38CD_RET_VOID, "tile_clr_mark", NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x30DCu, th_ui_noop_void,               1, VM38CD_RET_VOID, "cwin_ctr_rect", NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x308Cu, th_3b1a_308c_cwin_set_pos4,    4, VM38CD_RET_VOID, "cwin_set_pos4", NULL);
+
+    /* Wave 16: Outermost mod02/mod04/mod05 (18A6:*) title, scenario & SAVEDATA thunks */
+    vm38cd_register_native(vm, 0x28FDu, 0x38FEu, th_28fd_38fe_save_slot_sz,     0, VM38CD_RET_W16,  "save_slot_sz",  NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x3748u, th_ui_noop_void,               0, VM38CD_RET_VOID, "ui_wait_rel",   NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x2A4Cu, th_3b1a_2a4c_cwin_set_w02_pt,  3, VM38CD_RET_VOID, "cwin_w02_pt",   NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x1A68u, th_1055_1a68_disk_chk,         2, VM38CD_RET_W16,  "dos_disk_chk",  NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x36F4u, th_3b1a_36f4_cwin_set_w04_w06, 3, VM38CD_RET_VOID, "cwin_w04_w06",  NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x49A0u, th_ui_noop_void,               3, VM38CD_RET_VOID, "cwin_draw_strn",NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x5EC6u, th_ui_noop_void,               0, VM38CD_RET_VOID, "pal_fade_wht",  NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x70D6u, th_3b1a_70d6_off_copy_range,   4, VM38CD_RET_VOID, "off_copy_rng",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x18ECu, th_43b3_18ec_any_player_alive, 0, VM38CD_RET_W16,  "any_plyr_alive",NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x36ACu, th_28fd_36ac_kbd_hit,          0, VM38CD_RET_W16,  "ui_kbd_hit",    NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x3688u, th_28fd_3688_kbd_get,          0, VM38CD_RET_W16,  "ui_kbd_get",    NULL);
+    vm38cd_register_native(vm, 0x544Fu, 0x091Cu, th_544f_091c_cfile_read_at,    6, VM38CD_RET_W16,  "cfile_read_at", NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x0E74u, th_1055_0e74_dos_strcat,       2, VM38CD_RET_W16,  "dos_strcat",    NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x3672u, th_ui_noop_void,               0, VM38CD_RET_VOID, "dos_disk_rst",  NULL);
+    vm38cd_register_native(vm, 0x18A6u, 0x26F0u, th_ui_noop_void,               1, VM38CD_RET_VOID, "tbl_5e51_load", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x70C0u, th_ui_noop_void,               1, VM38CD_RET_VOID, "off_556f_load", NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x16D8u, th_ui_noop_void,               1, VM38CD_RET_VOID, "clan_5c5e_load",NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x1F90u, th_ui_noop_void,               1, VM38CD_RET_VOID, "cas_5c72_load", NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x1FDCu, th_ui_noop_void,               1, VM38CD_RET_VOID, "tbl_5d2c_load", NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x3240u, th_ui_noop_void,               1, VM38CD_RET_VOID, "army_5f81_load",NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x420Au, th_ui_noop_void,               1, VM38CD_RET_VOID, "tbl_5d31_load", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x2746u, th_ui_noop_void,               4, VM38CD_RET_VOID, "cwin_clip_pt",  NULL);
+    vm38cd_register_native(vm, 0x18A6u, 0x2706u, th_far_table_copy,             4, VM38CD_RET_VOID, "tbl_5e51_cpy",  (void *)(uintptr_t)((0x5E51u << 16) | 0x13u));
+    vm38cd_register_native(vm, 0x43B3u, 0x16EEu, th_far_table_copy,             4, VM38CD_RET_VOID, "clan_5c5e_cpy", (void *)(uintptr_t)((0x5C5Eu << 16) | 0x14u));
+    vm38cd_register_native(vm, 0x43B3u, 0x1FA6u, th_far_table_copy,             4, VM38CD_RET_VOID, "cas_5c72_cpy",  (void *)(uintptr_t)((0x5C72u << 16) | 0x4Cu));
+    vm38cd_register_native(vm, 0x43B3u, 0x1FF2u, th_far_table_copy,             4, VM38CD_RET_VOID, "tbl_5d2c_cpy",  (void *)(uintptr_t)((0x5D2Cu << 16) | 0x09u));
+    vm38cd_register_native(vm, 0x43B3u, 0x4220u, th_far_table_copy,             4, VM38CD_RET_VOID, "tbl_5d31_cpy",  (void *)(uintptr_t)((0x5D31u << 16) | 0x12u));
 }
 
 /* ============================================================================

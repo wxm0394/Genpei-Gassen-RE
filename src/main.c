@@ -3595,6 +3595,17 @@ static void run_vm38cd_turn(void) {
         { "m0_power_map_view",        0x16286u, 1, { 0 } },
         { "m1_castle_select_ui",      0x17B8Au, 1, { 0x9000u } },
         { "m0_officer_inspect",       0x1774Eu, 2, { 0x9000u, 0 } },
+        /* Outermost mod02/mod04/mod05 (18A6:*) title menu, scenario init & C:SAVEDATA.GP UI */
+        { "m5_game_start_menu",       0x1E070u, 0, { 0 } },
+        { "m2_leader_select_ui",      0x1DB2Eu, 1, { 0 } },
+        { "m2_user_assign_menu",      0x1EC8Cu, 0, { 0 } },
+        { "m4_sndata_load_init",      0x1DE04u, 1, { 0 } },
+        { "m5_savedata_slot_ui",      0x1E4FEu, 2, { 0, 0x9000u } },
+        { "m4_savedata_check",        0x1E5B6u, 0, { 0 } },
+        { "m4_savedata_load_ui",      0x1E6AEu, 0, { 0 } },
+        { "m2_save_complete_msg",     0x1E45Cu, 0, { 0 } },
+        { "m5_mainpal_load",          0x1B884u, 0, { 0 } },
+        { "m2_clan_info_list",        0x18CDCu, 3, { 0x9000u, 0, 0 } },
     };
 
     int ran = 0, ok_cnt = 0;

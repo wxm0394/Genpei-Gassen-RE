@@ -879,6 +879,16 @@ static Vm38cdStatus exec_ext_e6(Vm38cd *vm, Vm38cdFrame *fr, uint8_t sub, uint32
             }
             break;
         }
+        case 0x80: { /* 38CD:1102: ADD_L_I16 (local_w += imm16; tmp = old) */
+            int loc = ((int)vm->ram[p++] - 256) * 2;
+            uint16_t imm = rd_le16(vm->ram + p);
+            p += 2u;
+            uint16_t addr = (uint16_t)((int)vm->bp + loc);
+            uint16_t old_v = vm38cd_rd16(vm, vm->ss, addr);
+            vm->tmp = old_v;
+            vm38cd_wr16(vm, vm->ss, addr, (uint16_t)(old_v + imm));
+            break;
+        }
     case 0x18: /* LDL_NEAR_IDX: pop idx, pop base; push_l(rd32(ds, base + idx*2)) */
             if ((st = pop_w(vm, &w2)) != VM38CD_OK || (st = pop_w(vm, &w1)) != VM38CD_OK) return st;
             st = push_l(vm, vm38cd_rd32(vm, vm->ds, (uint16_t)(w1 + w2 * 2u)));

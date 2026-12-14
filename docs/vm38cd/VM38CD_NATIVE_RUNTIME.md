@@ -375,3 +375,24 @@ Pushed live `Main.exe` 38CD P-Code coverage all the way to the outermost `mod00`
   - `./bin/yphz_engine --run-vm38cd-battle`: `summary ran=30 ok=30 total_steps=13188 native_calls=892 unhandled=0`.
   - `./bin/yphz_engine --run-vm38cd-campaign 6`: `summary months=6/6 end_date=1181/3 pcode_ok=180/180 total_steps=44976 native_calls=3684 sc_sync=1 unhandled=0`.
   - Full regression: `233/233` PASS (`0 failed`, zero compiler warnings).
+
+## 25. Outermost Mod 02 / Mod 04 / Mod 05 (`18A6:*`) Title Menu, Scenario Init & `C:SAVEDATA.GP` Save/Load UI Takeover (`50/50` Turn OK, `80/80` Total)
+
+Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn` (**80/80** combined with `--run-vm38cd-battle`, all `unhandled=0`), taking over 10 outermost `mod02`/`mod04`/`mod05` (`18A6:*`) title-menu, leader/user-assignment, scenario loader, palette loader, faction info list, and `C:SAVEDATA.GP` save/load UI orchestrators:
+
+- **10 Newly Taken-Over Outermost `mod02`/`mod04`/`mod05` (`18A6:*`) Entries (`src/main.c`)**:
+  - `0x1E070` (`m5_game_start_menu`, `"それではゲームを始めます"`), `0x1DB2E` (`m2_leader_select_ui`, `"棟梁を選択してください（最大２人）"`), `0x1EC8C` (`m2_user_assign_menu`, `"誰をユーザにしますか?"`), `0x1DE04` (`m4_sndata_load_init`, `"C:SNDATA.GP"`), `0x1E4FE` (`m5_savedata_slot_ui`, `"S%u %4u年%2u月 %s %s"` / `"セーブしますか"`), `0x1E5B6` (`m4_savedata_check`, `"C:SAVEDATA.GP"`), `0x1E6AE` (`m4_savedata_load_ui`, `"C:SAVEDATA.GP"` / `"セーブデータがありません"`), `0x1E45C` (`m2_save_complete_msg`, `"セーブが終了しました"`), `0x1B884` (`m5_mainpal_load`, `"C:MAINPAL.PLD"`), and `0x18CDC` (`m2_clan_info_list`, `" 勢力情報一覧 "`).
+- **38CD VM ISA & DOS/CFile Read-Only Slot Bridge (`src/vm38cd.c`, `src/vm38cd_hal.c`)**:
+  - `0xE6 ext=0x80` (`38CD:1102` `ADD_L_I16`): adds 16-bit signed immediate to `[bp + loc*2]` and saves previous value to `vm->tmp`.
+  - `544F:091C` (`cfile_read_at`, 6 args) & `1055:09C7` (`dos_lseek`, `VM38CD_RET_L32`) & `1055:0983` (`dos_read_far`): reads authentic 18-byte `SAVEDATA.GP` slot headers read-only from `games/yphz/Savedata.gp` (slots 0..2 occupied: 1180/10 平清盛, 1183/01 源頼朝, 1184/10 藤原秀衡; slots 3..9 empty) without modifying any original PC-98 asset.
+  - `3B1A:0EFC` (`ui_event_poll`): distinguishes headless probe mode (`DS:0x08AA = 0`, selecting first menu/save slot) from explicit `InputState`/key-queue input (preserving exact PC-98 keycodes `0x0D`/`0x1B`/`0x0B` for `--vm38cd-sdl`).
+  - Note: Disassembled `0xDE` (`38CD:0DE2`) and confirmed it is a compact range-table `SWITCH_W` opcode (`[switch_val, break_pc]`); kept probe-mode early-exit semantics on `0xDE` so headless `while(1) { switch(menu) }` loops terminate deterministically while preserving `233/233` regression.
+- **Wave 16 Native 8086 Thunks (27 thunks in `src/vm38cd_hal.c`)**:
+  - Save/Load & DOS: `28FD:38FE` (`save_slot_sz`, returns `0xA98B`), `1055:1A68` (`dos_disk_chk`), `1055:0E74` (`dos_strcat`), `28FD:3672` (`dos_disk_rst`), `544F:091C` (`cfile_read_at`), and 7 far-segment table loaders (`18A6:26F0`, `3B1A:70C0`, `43B3:16D8`, `43B3:1F90`, `43B3:1FDC`, `43B3:3240`, `43B3:420A`).
+  - Far-Table Copy & Officer Copy: `3B1A:70D6` (`off_copy_rng`), `18A6:2706` (`tbl_5e51_cpy`, 19B), `43B3:16EE` (`clan_5c5e_cpy`, 20B), `43B3:1FA6` (`cas_5c72_cpy`, 76B), `43B3:1FF2` (`tbl_5d2c_cpy`, 9B), `43B3:4220` (`tbl_5d31_cpy`, 18B), `43B3:18EC` (`any_plyr_alive`).
+  - UI & Keyboard: `28FD:36AC` (`ui_kbd_hit`), `28FD:3688` (`ui_kbd_get`), `28FD:3748` (`ui_wait_rel`), `3B1A:2A4C` (`cwin_w02_pt`), `3B1A:36F4` (`cwin_w04_w06`), `3B1A:49A0` (`cwin_draw_strn`), `3B1A:5EC6` (`pal_fade_wht`), `3B1A:2746` (`cwin_clip_pt`).
+- **Verified Live Runs & Regression**:
+  - `./bin/yphz_engine --run-vm38cd-turn`: `summary ran=50 ok=50 total_steps=25523 native_calls=1485 unhandled=0`.
+  - `./bin/yphz_engine --run-vm38cd-battle`: `summary ran=30 ok=30 total_steps=12648 native_calls=882 unhandled=0`.
+  - `./bin/yphz_engine --run-vm38cd-campaign 6`: `summary months=6/6 end_date=1181/3 pcode_ok=180/180 total_steps=44976 native_calls=3684 sc_sync=1 unhandled=0`.
+  - Full regression: `233/233` PASS (`0 failed`, zero compiler warnings).
