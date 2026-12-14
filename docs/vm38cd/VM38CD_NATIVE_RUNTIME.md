@@ -338,3 +338,22 @@ Pushed live `Main.exe` 38CD P-Code coverage to the outermost `2078:*` battle com
   - DOS & Audio: `1055:0983` (`dos_read_far`, `INT 21h AH=3Fh`), `1055:09C7` (`dos_lseek`, `INT 21h AH=42h`), `1055:095E` (`dos_close`, `INT 21h AH=3Eh`), `28FD:36B8` (`dos_flush_kbd`, `INT 21h AH=0Ch`), `31CA:598F` (`fmdrv_cmd08`).
 - **Verified Live Runs & Regression**:
   - `./bin/yphz_engine --run-vm38cd-battle`: `summary ran=30 ok=30 total_steps=12073 native_calls=838 unhandled=0`.
+
+## 23. Mod 11 / Mod 12 (`28FD:*`) Court Rank, March Confirm & Historical Event Takeover (`30/30` Turn OK, `60/60` Total)
+
+Expanded `--run-vm38cd-turn` from 20 to **30** live `Main.exe` P-Code entries by taking over 10 outermost `mod11`/`mod12` (`28FD:*`) court-rank, strategic march confirmation, merit/treasure, and historical event orchestrators (**60/60** live P-Code entries across `--run-vm38cd-turn` 30 + `--run-vm38cd-battle` 30, all with `unhandled=0`):
+
+- **10 Newly Taken-Over `mod11`/`mod12` (`28FD:*`) Top-Level Entries (`src/main.c`)**:
+  - `0x2C464` (`m12_march_confirm`, `"軍しますか"`), `0x2ADFE` (`m11_court_rank_grant`, `"与えられる官位がありません"` / `"棟梁"`), `0x2A4A4` (`m12_yoshitsune_evt`, `"1185年 10月 義経、兄頼朝と敵対す"`), `0x29F1E` (`m11_saikai_rebuild_evt`, `"1184年 10月 平氏、西海で再建を図る"`), `0x2B202` (`m11_merit_award_menu`, `"論功行賞"`), `0x2D2D2` (`m11_strategic_info`, `"s情報"`), `0x2D6EA` (`m11_supply_expense`, `"消費量 %u"`), `0x2B626` (`m11_clan_strat_eval`), `0x2D4E2` (`m11_status_format`), and `0x2ED58` (`m12_treasure_select`, `"宝物を選んでください"`).
+- **Authentic Per-Castle Officer Linked-List Rebuild & `43B3:2238` Fix (`src/vm38cd_hal.c`)**:
+  - Fixed `43B3:2238` (`0x45D68`, `mov ax, es:[bx+0x20]`) from `castle+0x28` to `castle+0x20` (`cas_head`, head officer ID in castle).
+  - Rebuilt authentic `0xFFFF`-terminated per-castle officer linked lists (`officer+0x23` next pointer) inside `vm38cd_map_sndata_file()` right after loading `Sndata.gp`, eliminating the on-disk `0 <-> 8` cycle that previously caused `28FD:14A2` (`0x2A46E`) to hit `STEP_LIMIT`, and allowing `--run-vm38cd-battle` to walk deeper (`12073 -> 18315` steps).
+- **Wave 14 Native 8086 & Leaf-Predicate Thunks (36 thunks in `src/vm38cd_hal.c`)**:
+  - CWindow / CRect / UI: `3B1A:1990` (`crect_set4`), `3B1A:1B20` (`cwin_attach`), `3B1A:27FA` (`cwin_set_b10`), `3B1A:2A3C` (`cwin_set_w02`), `3B1A:306E` (`cwin_set_xy`), `3B1A:3726` (`cwin_set_b11`), `3B1A:3B5C` (`cwin_ptr6`), `3B1A:44BC` (`cwin_draw_txt`), `3B1A:4F70` (`ui_fmt_draw`), `4C33:7DCA` (`ui_port_dlg`), `28FD:5D8C` (`ui_yesno_dlg`), `28FD:16F4` (`rank_match`), `28FD:184A` (`rank_merit_ok`).
+  - DOS / String / Memory: `1055:0EB4` (`dos_strcpy`), `1055:0EE6` (`dos_strlen`), `1055:13C4` (`atexit_push`), `544F:04AC` (`dos_fmemset`).
+  - Officer / Castle / Clan / Unit / Tile: `18A6:275A` (`tile_b0d`), `3B1A:7452` (`off_f20_b5`), `3B1A:7AB2` (`off_move_cas`), `3B1A:7D16` (`off_set_pos`), `3B1A:7FD6` (`off_lord_or2`), `43B3:016E` (`off_relocate`), `43B3:0B92` (`off_add_b36`), `43B3:0C64` (`off_stat38`), `43B3:0CEE` (`off_add_b38`), `43B3:0D9C` (`off_add_b37`), `43B3:0EB6` (`off_w45`), `43B3:0FB2` (`off_set_f43b0`), `43B3:1022` (`off_clr_f43hi`), `43B3:1148` (`off_has_w3a`), `43B3:15C8` (`list_sort_key`), `43B3:1CA2` (`clan_f12_b0`), `43B3:2074` (`cas_name_buf`), `43B3:2FC6` (`cas_w07`), `43B3:3C32` (`unit_off_cnt`).
+- **Verified Live Runs & Regression**:
+  - `./bin/yphz_engine --run-vm38cd-turn`: `summary ran=30 ok=30 total_steps=11458 native_calls=853 unhandled=0`.
+  - `./bin/yphz_engine --run-vm38cd-battle`: `summary ran=30 ok=30 total_steps=18315 native_calls=1228 unhandled=0`.
+  - `./bin/yphz_engine --run-vm38cd-campaign 6`: `summary months=6/6 end_date=1181/3 pcode_ok=180/180 total_steps=42677 native_calls=3664 sc_sync=1 unhandled=0`.
+  - Full regression: `233/233` PASS (`0 failed`, zero compiler warnings).

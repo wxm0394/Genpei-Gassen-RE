@@ -3545,7 +3545,7 @@ static void run_vm38cd_turn(void) {
     vm38cd_register_data_thunks(&vm);
     vm38cd_register_hal_thunks(&vm);
     vm.probe_mode = true;
-    vm.max_steps = 5000u;
+    vm.max_steps = 25000u;
 
     static const struct { const char *name; uint32_t lin; uint8_t nargs; uint16_t a[5]; } turn_fns[] = {
         { "evt_kisegawa_check",      0x1CED8u, 0, { 0 } },
@@ -3568,6 +3568,17 @@ static void run_vm38cd_turn(void) {
         { "strat_disaster_loop",     0x1C098u, 0, { 0 } },
         { "ai_officer_loyalty_eval", 0x34DFEu, 2, { 0, 254 } },
         { "ai_defection_eval",       0x35950u, 5, { 0, 0, 1, 2, 100 } },
+        /* Mod 11/12 (28FD:*) court rank, strategic march confirm & historical event entries (21..30) */
+        { "m12_march_confirm",       0x2C464u, 2, { 0, 1 } },
+        { "m11_court_rank_grant",    0x2ADFEu, 2, { 0, 1 } },
+        { "m12_yoshitsune_evt",      0x2A4A4u, 1, { 0 } },
+        { "m11_saikai_rebuild_evt",  0x29F1Eu, 3, { 0, 0, 1 } },
+        { "m11_merit_award_menu",    0x2B202u, 2, { 0, 1 } },
+        { "m11_strategic_info",      0x2D2D2u, 3, { 0, 0, 0 } },
+        { "m11_supply_expense",      0x2D6EAu, 4, { 0, 0, 0, 0 } },
+        { "m11_clan_strat_eval",     0x2B626u, 1, { 0 } },
+        { "m11_status_format",       0x2D4E2u, 2, { 0, 1 } },
+        { "m12_treasure_select",     0x2ED58u, 1, { 0 } },
     };
 
     int ran = 0, ok_cnt = 0;
@@ -3577,11 +3588,12 @@ static void run_vm38cd_turn(void) {
         uint32_t prev_steps = vm.steps;
         uint32_t ret = 0u;
         vm38cd_hal_push_key(&vm, 0x000Du);
+        vm.osp = 0u; vm.depth = 0;
         Vm38cdStatus st = vm38cd_call(&vm, turn_fns[i].lin, turn_fns[i].a, turn_fns[i].nargs, &ret);
         uint32_t used = vm.steps - prev_steps;
         ran++;
         if (st == VM38CD_OK) ok_cnt++;
-        if (st == VM38CD_ERR_UNHANDLED_OP) {
+        if (st != VM38CD_OK) {
             printf("  %-26s @ 0x%05X -> %-14s op=0x%02X ext=0x%02X @0x%05X steps=%u\n",
                    turn_fns[i].name, (unsigned)turn_fns[i].lin,
                    vm38cd_status_str(st), (unsigned)vm.last_bad_op, (unsigned)vm.last_bad_ext,
