@@ -396,3 +396,33 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
   - `./bin/yphz_engine --run-vm38cd-battle`: `summary ran=30 ok=30 total_steps=12648 native_calls=882 unhandled=0`.
   - `./bin/yphz_engine --run-vm38cd-campaign 6`: `summary months=6/6 end_date=1181/3 pcode_ok=180/180 total_steps=44976 native_calls=3684 sc_sync=1 unhandled=0`.
   - Full regression: `233/233` PASS (`0 failed`, zero compiler warnings).
+
+## 26. Authentic `0xDE` (`SWITCH_W`), Real Read-Only DOS `CFile` I/O & Interactive SDL2 Title/`SAVEDATA.GP` Modals
+
+### 26.1 Authentic `0xDE` (`38CD:0DE2` `SWITCH_W`) & `0x18` (`38CD:105B` `LEA_L16`)
+- **`0xDE` (`SWITCH_W`, `src/vm38cd.c`)**: Added `bool enable_switch_w` and `uint32_t switch_dispatches` to `Vm38cd` (`include/vm38cd.h`). When `vm->enable_switch_w == true`, opcode `0xDE` executes the real `38CD:0DE2` compact range-table dispatch (popping `break_pc` and `sw_val`, restoring `break_pc` for `0xEF JMP_IND`, walking multi-block `hdr` descriptors with 8-bit/16-bit base & displacement tables, and jumping to `base_si + disp`). When `enable_switch_w == false`, probe-mode early-exit `RET_W` behavior is preserved for all 80 existing single-entry runners.
+- **`0x18` (`LEA_L16`, `src/vm38cd.c`)**: Verified `38CD:105B` in unpacked `Main.exe` (`AD EB 04 ... D1 E0 03 C5 50` = `lodsw; shl ax,1; add ax,bp; push ax`). Fixed `op == 0x18` to compute `bp + v * 2` so `544F:082C` (`CFile::Open`) resolves `[bp+6]=this`, `[bp+8]=mode`, `[bp+10]=fname_off` accurately.
+
+### 26.2 Real Read-Only DOS File Handle Table (`src/vm38cd_hal.c`)
+- Backed DOS INT 21h thunks with an 8-slot strictly read-only (`"rb"`) handle table `s_dos_files[8]` targeting `games/yphz/` (case-insensitive fallback, never modifying original PC-98 assets):
+  - `1055:094A` (`dos_open`): opens `C:SAVEDATA.GP` -> `games/yphz/Savedata.gp` read-only and returns handle `1..7` (`0xFFFF` on failure).
+  - `1055:095E` (`dos_close`): closes handle and clears slot.
+  - `1055:0983` (`dos_read_far`): reads from open handle's tracked offset into VM far memory (`dseg:doff`).
+  - `1055:09C7` (`dos_lseek`): updates per-handle `pos` (`SEEK_SET` / `SEEK_CUR`) and returns 32-bit offset.
+  - `1055:09DE` (`dos_creat`) & `1055:09AE` (`dos_write_far`): virtual write handle (`0x0080`) / no-op byte count return to keep `games/yphz/` immutable.
+
+### 26.3 Interactive `--vm38cd-sdl` Title Menu & 10-Slot `C:SAVEDATA.GP` Loader (`src/main.c`)
+- **Title Menu Modal (`G` key / startup overlay)**: Clickable and keyboard-navigable (`Up/Down` + `Enter` or mouse click) 4-item overlay:
+  1. New Game (cycles Scenarios 1–4 and enters the live Japan map)
+  2. Load `C:SAVEDATA.GP` (opens the 10-slot DOS save browser)
+  3. Continue Current Map
+  4. Quit
+- **10-Slot `C:SAVEDATA.GP` Modal (`L` key or Title Menu item 2)**: Scans all 10 slots (`S01..S10`, `43,403` bytes/slot) and highlights occupied slots (`S01 1180/10`, `S02 1183/01`, `S03 1184/10`). Selecting an occupied slot runs live `Main.exe` P-Code `544F:082C` (`CFile::Open`) through real `0xDE SWITCH_W` -> `1055:094A` (`dos_open`) + `544F:091C` (`cfile_read_at`), imports the slot via `dos_save_apply()` into `Scenario`, re-syncs `Vm38cd` RAM + `Vm38cdCampaign`, and jumps directly into the live strategic map.
+
+### 26.4 Verification
+- `make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged.
+- `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./bin/yphz_engine --vm38cd-sdl-selftest`: **ALL PASS**, including Test #11 `[VM38CD-SDL] title_savedata_switch ok=1 switch_hits=1 used_slots=3 loaded=1183/01 steps=58 unhandled=0`.
+- `--run-vm38cd-turn`: `50/50 OK`, `unhandled=0`.
+- `--run-vm38cd-battle`: `30/30 OK`, `unhandled=0`.
+- `--run-vm38cd-campaign 6`: `180/180 OK`, `unhandled=0`.
+- `tools/run_regression.sh`: **235/235 PASS** (0 failed).

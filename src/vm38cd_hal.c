@@ -1475,15 +1475,100 @@ static Vm38cdStatus th_28fd_36b8_dos_flush_kbd(Vm38cd *vm, const uint16_t *a, ui
     return VM38CD_OK;
 }
 
-static uint32_t s_dos_lseek_pos = 0u;
+typedef struct {
+    FILE    *fp;
+    uint32_t pos;
+    bool     in_use;
+} Vm38cdDosFile;
+
+static Vm38cdDosFile s_dos_files[8];
+static uint32_t      s_dos_lseek_pos = 0u;
+
+static Vm38cdStatus th_1055_094a_dos_open(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    /* INT 21h AH=3Dh read-only open against games/yphz/ (case-insensitive, never modifies assets) */
+    (void)u;
+    if (n < 1) { *r = 0xFFFFu; return VM38CD_OK; }
+    char raw[64];
+    size_t k = 0;
+    uint16_t off = a[0];
+    while (k + 1 < sizeof(raw)) {
+        uint8_t c = vm38cd_rd8(vm, vm->ds, (uint16_t)(off + k));
+        if (c == 0u) break;
+        raw[k++] = (char)c;
+    }
+    raw[k] = '\0';
+    const char *base = raw;
+    if (k >= 2 && raw[1] == ':') base = raw + 2;
+    while (*base == '\\' || *base == '/') base++;
+    if (base[0] == '\0') { *r = 0xFFFFu; return VM38CD_OK; }
+
+    char path[128];
+    snprintf(path, sizeof(path), "games/yphz/%s", base);
+    FILE *fp = fopen(path, "rb");
+    if (!fp) {
+        char alt[64];
+        size_t i = 0;
+        for (; base[i] && i + 1 < sizeof(alt); i++) {
+            char c = base[i];
+            if (i > 0 && c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+            alt[i] = c;
+        }
+        alt[i] = '\0';
+        snprintf(path, sizeof(path), "games/yphz/%s", alt);
+        fp = fopen(path, "rb");
+        if (!fp) {
+            if (alt[0] >= 'A' && alt[0] <= 'Z') alt[0] = (char)(alt[0] - 'A' + 'a');
+            snprintf(path, sizeof(path), "games/yphz/%s", alt);
+            fp = fopen(path, "rb");
+        }
+    }
+    if (!fp) { *r = 0xFFFFu; return VM38CD_OK; }
+    for (int h = 1; h < 8; h++) {
+        if (!s_dos_files[h].in_use) {
+            s_dos_files[h].fp = fp;
+            s_dos_files[h].pos = 0u;
+            s_dos_files[h].in_use = true;
+            *r = (uint32_t)h;
+            return VM38CD_OK;
+        }
+    }
+    fclose(fp);
+    *r = 0xFFFFu;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_1055_09de_dos_creat(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0x0080u; /* virtual write handle; never touches games/yphz/ */
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_1055_09ae_dos_write_far(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)u;
+    *r = (n >= 4) ? a[3] : 0u;
+    return VM38CD_OK;
+}
 
 static Vm38cdStatus th_1055_0983_dos_read_far(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
-    /* INT 21h AH=3Fh far buffer read: serve real 18-byte SAVEDATA.GP slot headers read-only */
+    /* INT 21h AH=3Fh far buffer read: real read from open handle, or read-only Savedata.gp 18B header */
     (void)u;
     if (n >= 4) {
-        uint16_t dseg = a[1], doff = a[2], cnt = a[3];
+        uint16_t h = a[0], dseg = a[1], doff = a[2], cnt = a[3];
         if (cnt > 4096u) cnt = 4096u;
         bool filled = false;
+        if (h >= 1u && h < 8u && s_dos_files[h].in_use && s_dos_files[h].fp) {
+            uint8_t buf[4096];
+            if (fseek(s_dos_files[h].fp, (long)s_dos_files[h].pos, SEEK_SET) == 0) {
+                size_t got = fread(buf, 1, cnt, s_dos_files[h].fp);
+                for (size_t i = 0; i < got; i++) {
+                    vm38cd_wr8(vm, dseg, (uint16_t)(doff + i), buf[i]);
+                }
+                s_dos_files[h].pos += (uint32_t)got;
+                s_dos_lseek_pos = s_dos_files[h].pos;
+                *r = (uint32_t)got;
+                return VM38CD_OK;
+            }
+        }
         if (cnt == 18u) {
             FILE *fp = fopen("games/yphz/Savedata.gp", "rb");
             if (fp) {
@@ -1514,10 +1599,17 @@ static Vm38cdStatus th_1055_0983_dos_read_far(Vm38cd *vm, const uint16_t *a, uin
 static Vm38cdStatus th_1055_09c7_dos_lseek(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
     (void)vm; (void)u;
     if (n >= 4) {
-        /* 544F:09A3 LDL_IND pushes lo then hi, so pop order is a[0]=handle, a[1]=hi, a[2]=lo, a[3]=whence */
+        uint16_t h = a[0];
         uint32_t off = ((uint32_t)a[1] << 16) | (uint32_t)a[2];
-        if ((a[3] & 0xFFu) == 0u) s_dos_lseek_pos = off;
-        else if ((a[3] & 0xFFu) == 1u) s_dos_lseek_pos += off;
+        uint8_t whence = (uint8_t)(a[3] & 0xFFu);
+        if (h >= 1u && h < 8u && s_dos_files[h].in_use) {
+            if (whence == 0u) s_dos_files[h].pos = off;
+            else if (whence == 1u) s_dos_files[h].pos += off;
+            s_dos_lseek_pos = s_dos_files[h].pos;
+        } else {
+            if (whence == 0u) s_dos_lseek_pos = off;
+            else if (whence == 1u) s_dos_lseek_pos += off;
+        }
     }
     *r = s_dos_lseek_pos;
     return VM38CD_OK;
@@ -1561,7 +1653,13 @@ static Vm38cdStatus th_544f_091c_cfile_read_at(Vm38cd *vm, const uint16_t *a, ui
 
 /* --- Wave 13: DOS close, FMDRV cmd 08, UI rect box & palette fade thunks --- */
 static Vm38cdStatus th_1055_095e_dos_close(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
-    (void)vm; (void)a; (void)n; (void)u;
+    (void)vm; (void)u;
+    if (n >= 1 && a[0] >= 1u && a[0] < 8u && s_dos_files[a[0]].in_use) {
+        if (s_dos_files[a[0]].fp) fclose(s_dos_files[a[0]].fp);
+        s_dos_files[a[0]].fp = NULL;
+        s_dos_files[a[0]].pos = 0u;
+        s_dos_files[a[0]].in_use = false;
+    }
     *r = 0u;
     return VM38CD_OK;
 }
@@ -2182,6 +2280,9 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
 
     /* Wave 13: DOS close, FMDRV cmd 08, UI rect box & palette fade thunks */
     vm38cd_register_native(vm, 0x1055u, 0x095Eu, th_1055_095e_dos_close,        1, VM38CD_RET_W16,  "dos_close",     NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x094Au, th_1055_094a_dos_open,         2, VM38CD_RET_W16,  "dos_open",      NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x09DEu, th_1055_09de_dos_creat,        1, VM38CD_RET_W16,  "dos_creat",     NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x09AEu, th_1055_09ae_dos_write_far,    4, VM38CD_RET_W16,  "dos_write_far", NULL);
     vm38cd_register_native(vm, 0x28FDu, 0x36D0u, th_28fd_36d0_ui_delay,         1, VM38CD_RET_VOID, "ui_delay",      NULL);
     vm38cd_register_native(vm, 0x31CAu, 0x598Fu, th_31ca_598f_fmdrv_cmd08,      3, VM38CD_RET_VOID, "fmdrv_cmd08",   NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x57E4u, th_3b1a_57e4_ui_rect_box,      6, VM38CD_RET_VOID, "ui_rect_box",   NULL);

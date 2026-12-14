@@ -445,6 +445,8 @@ check "VM38CD-SDL Officer Personnel/Reward 3/3"    "\[VM38CD-SDL\] officer_panel
 check "VM38CD-SDL 72076B VM Save/Load round-trip"  "\[VM38CD-SDL\] vm_saveload ok=1 bytes=72076 hash=0x[0-9A-F]{8} match=1" --vm38cd-sdl-selftest
 check "VM38CD-SDL Kaodata.gp 128x160 portrait"     "\[VM38CD-SDL\] kao_portrait ok=1 oid=[0-9]+ size=128x160 px=[1-9][0-9]*" --vm38cd-sdl-selftest
 check "VM38CD-SDL 4-Scenario & OPL2 BGM routing"   "\[VM38CD-SDL\] sc_bgm_switch ok=1 scenarios=4/4 bgm_tracks=26 scenes=3/3" --vm38cd-sdl-selftest
+check "VM38CD-SDL 0xDE SWITCH_W & CFile::Open"   "\[VM38CD-SDL\] title_savedata_switch ok=1 switch_hits=[1-9][0-9]* used_slots=[1-9][0-9]* loaded=1183/01 steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL DOS Savedata.gp slot import"   "\[DOS\] import slot=1 date=1183/1 scenario=0 leader=0 faction=0 castle=30" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

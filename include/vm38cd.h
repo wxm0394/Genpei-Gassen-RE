@@ -211,6 +211,8 @@ struct Vm38cd {
     uint32_t       last_ip_lin;
     /* Unhandled native CS:IP probe log (for incremental thunk discovery) */
     bool             probe_mode;
+    bool             enable_switch_w;
+    uint32_t         switch_dispatches;
     Vm38cdUnhandled  unhandled[VM38CD_MAX_UNHANDLED];
     int              unhandled_count;
 

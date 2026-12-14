@@ -1271,10 +1271,10 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
             int loc = (int)op * 2 - 0x44;
             st = push_w(vm, vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + loc)));
         } else if (op == 0x18u) {
-            /* LEA_L16 */
+            /* LEA_L16 (38CD:105B): lodsw; shl ax,1; add ax,bp; push ax */
             int16_t v = (int16_t)rd_le16(vm->ram + p);
             p += 2u;
-            st = push_w(vm, (uint16_t)((int)vm->bp + (int)v));
+            st = push_w(vm, (uint16_t)((int)vm->bp + (int)v * 2));
         } else if (op >= 0x19u && op <= 0x22u) {
             /* LEA_L */
             int loc = (int)op * 2 - 0x5A;
@@ -1871,8 +1871,53 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
                 (st = pop_w(vm, &val)) == VM38CD_OK) {
                 vm38cd_wr16(vm, w2, (uint16_t)(w1 + fld), val);
             }
+        } else if (op == 0xDEu && vm->enable_switch_w) {
+            /* SWITCH_W (38CD:0DE2): compact range-table switch on 16-bit value.
+             * Stack on entry: [..., switch_val, break_pc]; break_pc stays on stack. */
+            uint16_t brk_pc = 0, sw_val = 0;
+            if ((st = pop_w(vm, &brk_pc)) == VM38CD_OK &&
+                (st = pop_w(vm, &sw_val)) == VM38CD_OK &&
+                (st = push_w(vm, brk_pc)) == VM38CD_OK) {
+                uint16_t base_si = (uint16_t)(p - mod->seg_base);
+                vm->switch_dispatches++;
+                for (int blk = 0; blk < 64; blk++) {
+                    if (p >= VM38CD_RAM_SIZE) { st = VM38CD_ERR_MEM_OOB; break; }
+                    uint8_t hdr = vm->ram[p++];
+                    uint16_t cnt_raw = (uint16_t)(hdr & 0x1Fu);
+                    if (cnt_raw == 0x1Fu) {
+                        if (p >= VM38CD_RAM_SIZE) { st = VM38CD_ERR_MEM_OOB; break; }
+                        cnt_raw = vm->ram[p++];
+                    }
+                    uint16_t max_delta = (uint16_t)(cnt_raw & 0x7Fu);
+                    uint16_t base_lo = 0, base_hi = 0;
+                    if (cnt_raw & 0x80u) {
+                        base_lo = rd_le16(vm->ram + p); p += 2;
+                        base_hi = rd_le16(vm->ram + p); p += 2;
+                    } else if (hdr & 0x40u) {
+                        base_lo = rd_le16(vm->ram + p); p += 2;
+                    } else {
+                        base_lo = vm->ram[p++];
+                    }
+                    uint16_t delta = (uint16_t)(sw_val - base_lo);
+                    if (base_hi == 0u && sw_val >= base_lo && delta <= max_delta) {
+                        uint16_t disp;
+                        if (hdr & 0x20u) {
+                            disp = rd_le16(vm->ram + p + (uint32_t)delta * 2u);
+                        } else {
+                            disp = (uint16_t)(0xFF00u | (uint16_t)vm->ram[p + delta]);
+                        }
+                        uint16_t tgt_off = (uint16_t)(base_si + disp);
+                        p = mod->seg_base + (uint32_t)tgt_off;
+                        break;
+                    }
+                    uint32_t skip = (uint32_t)(max_delta + 1u);
+                    if (hdr & 0x20u) skip <<= 1;
+                    p += skip;
+                    if (hdr & 0x80u) break;
+                }
+            }
         } else if (op == 0xDDu || op == 0xDEu) {
-            /* RET / RET_W */
+            /* RET / probe-mode early-exit RET_W */
             bool has_ret = (vm->osp > fr->saved_osp);
             uint16_t rv = 0;
             if (op == 0xDEu || has_ret) {

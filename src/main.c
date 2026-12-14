@@ -4720,6 +4720,184 @@ static bool vm38cd_quickload(Vm38cd *vm, Scenario *sc, Vm38cdCampaign *camp,
     return true;
 }
 
+
+static int vm38cd_scan_savedata_slots(DosSaveInfo out_slots[DOS_SLOT_COUNT]) {
+    int used_cnt = 0;
+    for (int i = 0; i < DOS_SLOT_COUNT; i++) {
+        memset(&out_slots[i], 0, sizeof(out_slots[i]));
+        out_slots[i].slot = i;
+        out_slots[i].player_faction = -1;
+        if (dos_save_read_info("games/yphz/Savedata.gp", i, "games/yphz/Sndata.gp", &out_slots[i]) &&
+            out_slots[i].used) {
+            used_cnt++;
+        }
+    }
+    return used_cnt;
+}
+
+static bool vm38cd_probe_cfile_switch_savedata(Vm38cd *vm, int slot,
+                                               uint8_t out_hdr[18],
+                                               uint32_t *out_steps,
+                                               uint32_t *out_switches) {
+    if (!vm || slot < 0 || slot >= DOS_SLOT_COUNT) return false;
+    const char *fname = "C:SAVEDATA.GP";
+    const uint16_t fname_off = 0x9200u;
+    const uint16_t cfile_off = 0x9240u;
+    const uint16_t hdr_off   = 0x9260u;
+    for (size_t i = 0; i <= strlen(fname); i++) {
+        vm38cd_wr8(vm, vm->ds, (uint16_t)(fname_off + i), (uint8_t)fname[i]);
+    }
+    for (uint16_t i = 0; i < 16u; i++) {
+        vm38cd_wr8(vm, vm->ds, (uint16_t)(cfile_off + i), 0u);
+    }
+
+    bool prev_sw = vm->enable_switch_w;
+    uint32_t prev_steps = vm->steps;
+    uint32_t prev_sw_cnt = vm->switch_dispatches;
+    vm->enable_switch_w = true;
+
+    /* Run live Main.exe P-Code 544F:082C (CFile::Open) through real 0xDE SWITCH_W -> 1055:094A dos_open */
+    uint16_t open_args[3] = { cfile_off, 0x0100u, fname_off };
+    uint32_t open_ret = 0u;
+    Vm38cdStatus st = vm38cd_call(vm, 0x54D1Cu, open_args, 3, &open_ret);
+    vm->enable_switch_w = prev_sw;
+
+    uint16_t dos_h = vm38cd_rd16(vm, vm->ds, (uint16_t)(cfile_off + 4u));
+    uint32_t slot_pos = (uint32_t)slot * (uint32_t)DOS_SLOT_SIZE;
+    /* Read 18-byte slot header via live 544F:091C cfile_read_at */
+    uint16_t rd_args[6] = {
+        cfile_off,
+        18u,
+        hdr_off,
+        vm->ds,
+        (uint16_t)((slot_pos >> 16) & 0xFFFFu),
+        (uint16_t)(slot_pos & 0xFFFFu)
+    };
+    uint32_t rd_ret = 0u;
+    vm38cd_call_native(vm, 0x544Fu, 0x091Cu, rd_args, 6, &rd_ret);
+    if (out_hdr) {
+        for (int i = 0; i < 18; i++) {
+            out_hdr[i] = vm38cd_rd8(vm, vm->ds, (uint16_t)(hdr_off + (uint16_t)i));
+        }
+    }
+    if (dos_h != 0u && dos_h != 0xFFFFu) {
+        uint16_t cl_args[1] = { dos_h };
+        uint32_t cl_ret = 0u;
+        vm38cd_call_native(vm, 0x1055u, 0x095Eu, cl_args, 1, &cl_ret);
+    }
+
+    if (out_steps)    *out_steps    = vm->steps - prev_steps;
+    if (out_switches) *out_switches = vm->switch_dispatches - prev_sw_cnt;
+    return (st == VM38CD_OK && (open_ret & 0xFFFFu) == 1u && rd_ret == 18u);
+}
+
+static bool vm38cd_load_dos_savedata_slot(Vm38cd *vm, Scenario *sc, Vm38cdCampaign *camp,
+                                          int slot, DosSaveInfo *out_info,
+                                          uint32_t *out_steps, uint32_t *out_switches) {
+    if (!vm || !sc || !camp || slot < 0 || slot >= DOS_SLOT_COUNT) return false;
+    uint8_t hdr[18];
+    if (!vm38cd_probe_cfile_switch_savedata(vm, slot, hdr, out_steps, out_switches)) {
+        return false;
+    }
+    DosSaveInfo info;
+    memset(&info, 0, sizeof(info));
+    if (!dos_save_read_info("games/yphz/Savedata.gp", slot, "games/yphz/Sndata.gp", &info) || !info.used) {
+        return false;
+    }
+    int sc_idx = (info.scenario_idx >= 0 && info.scenario_idx < MAX_SCENARIOS) ? info.scenario_idx : 0;
+    if (!scenario_load("games/yphz/Sndata.gp", sc_idx, sc)) return false;
+    if (!vm38cd_map_sndata_file(vm, "games/yphz/Sndata.gp", sc_idx)) return false;
+    if (!dos_save_apply("games/yphz/Savedata.gp", slot, sc, &info)) return false;
+    vm38cd_map_scenario(vm, sc);
+    vm38cd_wr16(vm, vm->ds, 0x396Au, (uint16_t)sc->year);
+    vm38cd_wr16(vm, vm->ds, 0x3968u, (uint16_t)sc->month);
+    vm38cd_wr16(vm, vm->ds, 0x1A28u, (uint16_t)sc->year);
+    vm38cd_wr16(vm, vm->ds, 0x1A2Au, (uint16_t)sc->month);
+    camp->year  = (uint16_t)sc->year;
+    camp->month = (uint16_t)sc->month;
+    uint32_t tot_trp = 0u;
+    bool fac_seen[MAX_FACTIONS] = {false};
+    uint16_t clans = 0u;
+    for (int ci = 0; ci < sc->num_castles; ci++) {
+        tot_trp += (uint32_t)(sc->castles[ci].troops > 0 ? sc->castles[ci].troops : 0);
+        int fid = sc->castles[ci].faction_id;
+        if (fid >= 0 && fid < MAX_FACTIONS && !fac_seen[fid]) { fac_seen[fid] = true; clans++; }
+    }
+    camp->active_clans = clans;
+    camp->total_troops = tot_trp;
+    if (out_info) *out_info = info;
+    return true;
+}
+
+static void vm38cd_draw_title_modal(int title_sel, int cur_sc_idx, int used_slots, uint32_t sw_hits) {
+    static const char *sc_names[4] = {
+        "S1 1180/10 Genpei Rising",
+        "S2 1183/01 Yoshinaka Kyoto",
+        "S3 1184/10 Ichinotani",
+        "S4 1185/03 Dan-no-ura"
+    };
+    const int mx = 96, my = 52, mw = 448, mh = 198;
+    hal_video_fill_rect(mx, my, mw, mh, 1u);
+    hal_video_draw_rect(mx, my, mw, mh, 7u);
+    hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 6u);
+
+    hal_video_draw_string_8x16(mx + 22, my + 12, "GENPEI GASSEN - 38CD TITLE MENU", 6u);
+    char sub[64];
+    snprintf(sub, sizeof(sub), "Main.exe 18A6:*  0xDE SWITCH_W=%u  C:SAVEDATA.GP=%d/10",
+             (unsigned)sw_hits, used_slots);
+    hal_video_draw_string_8x16(mx + 14, my + 32, sub, 3u);
+    hal_video_draw_rect(mx + 12, my + 52, mw - 24, 1, 7u);
+
+    char item0[64], item1[64];
+    snprintf(item0, sizeof(item0), "1. NEW GAME  <%s>", sc_names[cur_sc_idx & 3]);
+    snprintf(item1, sizeof(item1), "2. LOAD C:SAVEDATA.GP  (%d/10 Used Slots)", used_slots);
+    const char *items[4] = {
+        item0,
+        item1,
+        "3. CONTINUE CURRENT CAMPAIGN MAP",
+        "4. QUIT TO DESKTOP"
+    };
+    for (int i = 0; i < 4; i++) {
+        int ry = my + 64 + i * 26;
+        if (i == title_sel) {
+            hal_video_fill_rect(mx + 14, ry - 2, mw - 28, 22, 3u);
+        }
+        hal_video_draw_string_8x16(mx + 22, ry, items[i], (i == title_sel) ? 0u : 7u);
+    }
+    hal_video_draw_string_8x16(mx + 14, my + 174, "CLK/UP/DN/1-4:Select  L/R:Scenario  ESC:Map", 5u);
+}
+
+static void vm38cd_draw_savedata_modal(const DosSaveInfo slots[DOS_SLOT_COUNT], int slot_sel) {
+    const int mx = 56, my = 38, mw = 528, mh = 224;
+    hal_video_fill_rect(mx, my, mw, mh, 1u);
+    hal_video_draw_rect(mx, my, mw, mh, 7u);
+    hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 3u);
+
+    hal_video_draw_string_8x16(mx + 16, my + 8, "C:SAVEDATA.GP - PC-98 10-SLOT LOADER (0xDE + CFile)", 6u);
+    hal_video_fill_rect(mx + 10, my + 28, mw - 20, 174, 0u);
+    hal_video_draw_rect(mx + 10, my + 28, mw - 20, 174, 7u);
+
+    for (int i = 0; i < DOS_SLOT_COUNT; i++) {
+        int ry = my + 32 + i * 17;
+        if (i == slot_sel) {
+            hal_video_fill_rect(mx + 13, ry - 1, mw - 26, 16, slots[i].used ? 3u : 2u);
+        }
+        char row[80];
+        if (slots[i].used) {
+            snprintf(row, sizeof(row), "S%02d  %4d/%02d  Scenario %d  Fac#%02d  Leader#%03d  [READY]",
+                     i + 1, slots[i].year, slots[i].month,
+                     slots[i].scenario_idx + 1,
+                     (slots[i].player_faction >= 0) ? slots[i].player_faction : 0,
+                     (slots[i].leader_officer >= 0) ? slots[i].leader_officer : 0);
+        } else {
+            snprintf(row, sizeof(row), "S%02d  ---  EMPTY SLOT  ---", i + 1);
+        }
+        uint8_t col = (i == slot_sel) ? (slots[i].used ? 0u : 7u) : (slots[i].used ? 6u : 4u);
+        hal_video_draw_string_8x16(mx + 18, ry, row, col);
+    }
+    hal_video_draw_string_8x16(mx + 16, my + 204, "CLK/ENTER/1-9:Load Slot  UP/DN:Move  ESC:Back", 5u);
+}
+
 static void run_vm38cd_sdl(bool selftest_mode) {
     if (!hal_video_init("《源平合戦》 - 38CD Native P-Code VM (SDL2/PC-98)", 2)) {
         printf("[VM38CD-SDL] FAIL (hal_video_init)\n");
@@ -5053,8 +5231,29 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         printf("[VM38CD-SDL] sc_bgm_switch ok=%d scenarios=%d/4 bgm_tracks=%d scenes=%d/3\n",
                sc_bgm_ok ? 1 : 0, sc_ok_cnt, fmbank.num_tracks, bgm_ok_cnt);
 
+        /* 11. Live 0xDE SWITCH_W + CFile::Open("C:SAVEDATA.GP") + Title/10-Slot Modal Load */
+        DosSaveInfo test_slots[DOS_SLOT_COUNT];
+        int used_slots = vm38cd_scan_savedata_slots(test_slots);
+        vm38cd_draw_title_modal(1, 0, used_slots, vm.switch_dispatches);
+        vm38cd_draw_savedata_modal(test_slots, 1);
+        DosSaveInfo loaded_info;
+        memset(&loaded_info, 0, sizeof(loaded_info));
+        uint32_t sw_steps = 0u, sw_hits = 0u;
+        bool sv_loaded = vm38cd_load_dos_savedata_slot(&vm, &sc, &test_camp, 1,
+                                                       &loaded_info, &sw_steps, &sw_hits);
+        uint16_t ds_yr = vm38cd_rd16(&vm, vm.ds, 0x396Au);
+        uint16_t ds_mo = vm38cd_rd16(&vm, vm.ds, 0x3968u);
+        bool title_sv_ok = (sv_loaded && sw_hits >= 1u && used_slots == 3 &&
+                            test_camp.year == 1183u && test_camp.month == 1u &&
+                            ds_yr == 1183u && ds_mo == 1u && vm.unhandled_count == 0);
+        printf("[VM38CD-SDL] title_savedata_switch ok=%d switch_hits=%u used_slots=%d loaded=%u/%02u steps=%u unhandled=%d\n",
+               title_sv_ok ? 1 : 0, (unsigned)sw_hits, used_slots,
+               (unsigned)test_camp.year, (unsigned)test_camp.month,
+               (unsigned)sw_steps, vm.unhandled_count);
+        vm38cd_switch_scenario(&vm, &sc, &test_camp, 0);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -5087,6 +5286,18 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     bool officer_modal = false;
     int off_sel = 0;
     int off_act_sel = 0;
+    bool title_modal = true;
+    int title_sel = 0;
+    bool savedata_modal = false;
+    int slot_sel = 0;
+    DosSaveInfo dos_slots[DOS_SLOT_COUNT];
+    int dos_used_slots = vm38cd_scan_savedata_slots(dos_slots);
+    {
+        /* Prime 0xDE SWITCH_W + CFile::Open on startup so title telemetry shows live hit */
+        uint8_t init_hdr[18];
+        uint32_t init_st = 0u, init_sw = 0u;
+        (void)vm38cd_probe_cfile_switch_savedata(&vm, 0, init_hdr, &init_st, &init_sw);
+    }
     KassenState vm_ks;
     KassenGridState vm_gs;
     memset(&vm_ks, 0, sizeof(vm_ks));
@@ -5144,6 +5355,130 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             fmdrv_set_muted(&fmdrv, bgm_muted);
             snprintf(last_log, sizeof(last_log), "PC-98 OPL2 BGM: %s", bgm_muted ? "MUTED" : "PLAYING");
             need_redraw = true;
+        } else if (inp.key == YPHZ_KEY_G && !savedata_modal) {
+            title_modal = !title_modal;
+            battle_modal = false;
+            officer_modal = false;
+            dos_used_slots = vm38cd_scan_savedata_slots(dos_slots);
+            snprintf(last_log, sizeof(last_log), "TITLE MENU (0xDE SWITCH_W=%u): 1:New 2:Savedata 3:Map",
+                     (unsigned)vm.switch_dispatches);
+            need_redraw = true;
+        } else if (inp.key == YPHZ_KEY_L && !battle_modal && !officer_modal) {
+            savedata_modal = !savedata_modal;
+            if (savedata_modal) {
+                title_modal = false;
+                dos_used_slots = vm38cd_scan_savedata_slots(dos_slots);
+                snprintf(last_log, sizeof(last_log), "C:SAVEDATA.GP (%d/10 Used): Click/Enter S01-S03 to Load",
+                         dos_used_slots);
+            }
+            need_redraw = true;
+        } else if (title_modal) {
+            bool exec_title = false;
+            if (inp.key == YPHZ_KEY_ESCAPE) {
+                title_modal = false;
+                snprintf(last_log, sizeof(last_log), "MAP: Click/TAB castle, G:Title, L:Savedata, 1-6 Cmd");
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
+                title_sel = (title_sel + 3) % 4;
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_DOWN || inp.key == YPHZ_KEY_S) {
+                title_sel = (title_sel + 1) % 4;
+                need_redraw = true;
+            } else if (title_sel == 0 && (inp.key == YPHZ_KEY_LEFT || inp.key == YPHZ_KEY_A)) {
+                cur_sc_idx = (cur_sc_idx + MAX_SCENARIOS - 1) % MAX_SCENARIOS;
+                need_redraw = true;
+            } else if (title_sel == 0 && (inp.key == YPHZ_KEY_RIGHT || inp.key == YPHZ_KEY_D)) {
+                cur_sc_idx = (cur_sc_idx + 1) % MAX_SCENARIOS;
+                need_redraw = true;
+            } else if (inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_4) {
+                title_sel = (int)(inp.key - YPHZ_KEY_1);
+                exec_title = true;
+            } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
+                exec_title = true;
+            } else if (inp.lbutton_pressed && inp.mouse_x >= 110 && inp.mouse_x < 530 &&
+                       inp.mouse_y >= 114 && inp.mouse_y < 218) {
+                int row = (inp.mouse_y - 114) / 26;
+                if (row >= 0 && row < 4) {
+                    title_sel = row;
+                    exec_title = true;
+                }
+            }
+            if (exec_title) {
+                if (title_sel == 0) {
+                    if (vm38cd_switch_scenario(&vm, &sc, &camp, cur_sc_idx)) {
+                        title_modal = false;
+                        sel_castle = 0; tgt_idx = 0; cur_portrait_oid = -1;
+                        snprintf(last_log, sizeof(last_log), "NEW GAME S%d (%u/%02u): CLANS=%u TRP=%u",
+                                 cur_sc_idx + 1, (unsigned)camp.year, (unsigned)camp.month,
+                                 (unsigned)camp.active_clans, (unsigned)camp.total_troops);
+                    }
+                } else if (title_sel == 1) {
+                    title_modal = false;
+                    savedata_modal = true;
+                    dos_used_slots = vm38cd_scan_savedata_slots(dos_slots);
+                    snprintf(last_log, sizeof(last_log), "C:SAVEDATA.GP (%d/10 Used): Click/Enter S01-S03 to Load",
+                             dos_used_slots);
+                } else if (title_sel == 2) {
+                    title_modal = false;
+                    snprintf(last_log, sizeof(last_log), "MAP: Click/TAB castle, G:Title, L:Savedata, 1-6 Cmd");
+                } else if (title_sel == 3) {
+                    inp.quit = true;
+                }
+                need_redraw = true;
+            }
+        } else if (savedata_modal) {
+            bool exec_load = false;
+            if (inp.key == YPHZ_KEY_ESCAPE) {
+                savedata_modal = false;
+                title_modal = true;
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
+                slot_sel = (slot_sel + DOS_SLOT_COUNT - 1) % DOS_SLOT_COUNT;
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_DOWN || inp.key == YPHZ_KEY_S) {
+                slot_sel = (slot_sel + 1) % DOS_SLOT_COUNT;
+                need_redraw = true;
+            } else if (inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_8) {
+                slot_sel = (int)(inp.key - YPHZ_KEY_1);
+                exec_load = true;
+            } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
+                exec_load = true;
+            } else if (inp.lbutton_pressed && inp.mouse_x >= 68 && inp.mouse_x < 572 &&
+                       inp.mouse_y >= 69 && inp.mouse_y < 69 + DOS_SLOT_COUNT * 17) {
+                int row = (inp.mouse_y - 69) / 17;
+                if (row >= 0 && row < DOS_SLOT_COUNT) {
+                    slot_sel = row;
+                    exec_load = true;
+                }
+            }
+            if (exec_load) {
+                if (!dos_slots[slot_sel].used) {
+                    snprintf(last_log, sizeof(last_log), "SLOT S%02d EMPTY: select occupied slot S01-S03",
+                             slot_sel + 1);
+                } else {
+                    DosSaveInfo linfo;
+                    uint32_t lstp = 0u, lsw = 0u;
+                    if (vm38cd_load_dos_savedata_slot(&vm, &sc, &camp, slot_sel, &linfo, &lstp, &lsw)) {
+                        cur_sc_idx = (linfo.scenario_idx >= 0 && linfo.scenario_idx < MAX_SCENARIOS)
+                                     ? linfo.scenario_idx : 0;
+                        savedata_modal = false;
+                        title_modal = false;
+                        battle_modal = false;
+                        officer_modal = false;
+                        sel_castle = (linfo.leader_castle >= 0 && linfo.leader_castle < sc.num_castles)
+                                     ? linfo.leader_castle : 0;
+                        tgt_idx = 0; cur_portrait_oid = -1;
+                        snprintf(last_log, sizeof(last_log),
+                                 "LOADED S%02d (%u/%02u, 0xDE sw=%u, %u st): CLANS=%u TRP=%u",
+                                 slot_sel + 1, (unsigned)camp.year, (unsigned)camp.month,
+                                 (unsigned)lsw, (unsigned)lstp,
+                                 (unsigned)camp.active_clans, (unsigned)camp.total_troops);
+                    } else {
+                        snprintf(last_log, sizeof(last_log), "LOAD S%02d FAILED (C:SAVEDATA.GP)", slot_sel + 1);
+                    }
+                }
+                need_redraw = true;
+            }
         } else if (officer_modal) {
             if (inp.key == YPHZ_KEY_ESCAPE || inp.key == YPHZ_KEY_O) {
                 officer_modal = false;
@@ -5333,10 +5668,10 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_fill_rect(0, 0, PC98_WIDTH, 32, 1u);
             hal_video_draw_rect(0, 0, PC98_WIDTH, 32, 7u);
             char hdr[96];
-            snprintf(hdr, sizeof(hdr), "S%d %u/%02u CLANS=%u TRP=%u UNH=%d F1/2:Sc F12:%s [%s]",
+            snprintf(hdr, sizeof(hdr), "S%d %u/%02u CLN=%u TRP=%u G:Title L:Save F12:%s [%s]",
                      cur_sc_idx + 1, (unsigned)camp.year, (unsigned)camp.month,
                      (unsigned)camp.active_clans, (unsigned)camp.total_troops,
-                     vm.unhandled_count, bgm_muted ? "OFF" : "BGM",
+                     bgm_muted ? "OFF" : "BGM",
                      map_view ? "M:List" : "M:Map");
             hal_video_draw_string_8x16(10, 8, hdr, 7u);
 
@@ -5523,7 +5858,11 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 hal_video_draw_string_8x16(34, 278, last_log, 6u);
             }
 
-            if (battle_modal) {
+            if (title_modal) {
+                vm38cd_draw_title_modal(title_sel, cur_sc_idx, dos_used_slots, vm.switch_dispatches);
+            } else if (savedata_modal) {
+                vm38cd_draw_savedata_modal(dos_slots, slot_sel);
+            } else if (battle_modal) {
                 vm38cd_draw_battle_modal(&sc, &vm, &vm_ks, &vm_gs, bat_cmd_sel, bat_att_form);
             } else if (officer_modal) {
                 if (kao_data && cur_noff > 0 && cur_oids[off_sel] != cur_portrait_oid) {
