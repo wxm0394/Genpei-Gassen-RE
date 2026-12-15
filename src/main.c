@@ -3929,6 +3929,54 @@ static void vm38cd_draw_march_link(int x0, int y0, int x1, int y1,
     }
 }
 
+/* Native JIS.FNT + zh_hans_table bilingual text renderer for --vm38cd-sdl */
+static void vm38cd_draw_ui_text(int x, int y, const char *ja_utf8, const char *zh_utf8, uint8_t color_idx) {
+    const char *u8 = (encoding_is_zh() && zh_utf8 && zh_utf8[0] != '\0') ? zh_utf8 : ja_utf8;
+    if (!u8 || u8[0] == '\0') return;
+    char sjis[256];
+    if (encoding_utf8_to_sjis(u8, sjis, sizeof(sjis)) > 0u) {
+        hal_video_draw_text_sjis(x, y, sjis, color_idx);
+    } else if (ja_utf8 && encoding_utf8_to_sjis(ja_utf8, sjis, sizeof(sjis)) > 0u) {
+        hal_video_draw_text_sjis(x, y, sjis, color_idx);
+    } else {
+        hal_video_draw_string_8x16(x, y, u8, color_idx);
+    }
+}
+
+static const char *vm38cd_faction_kanji(int fid) {
+    static const char *const k_names[] = {
+        "平家", "源頼朝", "木曾義仲", "奥州藤原",
+        "佐竹", "武田", "新田", "北条",
+        "三浦", "千葉", "上総", "河野",
+        "菊池", "緒方", "山名", "足利"
+    };
+    int n = (int)(sizeof(k_names) / sizeof(k_names[0]));
+    if (fid >= 0 && fid < n) return k_names[fid];
+    return "諸侯";
+}
+
+static const char *vm38cd_scenario_kanji(int sc_idx) {
+    static const char *const k_sc[4] = {
+        "S1 1180/10 源平挙兵",
+        "S2 1183/01 義仲上洛",
+        "S3 1184/10 一ノ谷",
+        "S4 1185/03 壇ノ浦"
+    };
+    return k_sc[sc_idx & 3];
+}
+
+static const char *vm38cd_court_rank_kanji(int rank) {
+    static const char *const k_ranks[] = {
+        "無位", "従五位下", "正五位下", "従四位下", "正四位下",
+        "従三位", "正三位", "中納言", "大納言", "右大臣",
+        "左大臣", "太政大臣", "征夷大将軍"
+    };
+    int n = (int)(sizeof(k_ranks) / sizeof(k_ranks[0]));
+    if (rank < 0) rank = 0;
+    if (rank >= n) rank = n - 1;
+    return k_ranks[rank];
+}
+
 static void vm38cd_draw_castle_cmd_menu(const Scenario *sc, const Vm38cd *vm,
                                         int cid, int tgt_cid, int tgt_idx, int tgt_cnt,
                                         int cmd_sel) {
@@ -3952,22 +4000,22 @@ static void vm38cd_draw_castle_cmd_menu(const Scenario *sc, const Vm38cd *vm,
     if (c->name_sjis[0] != '\0') {
         hal_video_draw_text_sjis(px + 48, py + 6, c->name_sjis, 7u);
     }
-    snprintf(stat1, sizeof(stat1), "FAC:%02u TRP:%u", (unsigned)fac, (unsigned)trp);
-    snprintf(stat2, sizeof(stat2), "GLD:%-5u DEF:%u", (unsigned)gld, (unsigned)def);
-    hal_video_draw_string_8x16(px + 8, py + 26, stat1, 7u);
-    hal_video_draw_string_8x16(px + 8, py + 44, stat2, 5u);
+    snprintf(stat1, sizeof(stat1), "勢:%02u 兵:%u", (unsigned)fac, (unsigned)trp);
+    snprintf(stat2, sizeof(stat2), "金:%-5u 防:%u", (unsigned)gld, (unsigned)def);
+    vm38cd_draw_ui_text(px + 8, py + 26, stat1, stat1, 7u);
+    vm38cd_draw_ui_text(px + 8, py + 44, stat2, stat2, 5u);
 
     hal_video_draw_rect(px + 6, py + 64, pw - 12, 1, 3u);
 
     char march_lbl[64];
-    snprintf(march_lbl, sizeof(march_lbl), "6:March->C#%02d %d/%d",
+    snprintf(march_lbl, sizeof(march_lbl), "6:出陣->C#%02d %d/%d",
              tgt_cid, (tgt_cnt > 0) ? (tgt_idx + 1) : 1, (tgt_cnt > 0) ? tgt_cnt : 1);
-    const char *labels[6] = {
-        "1:Kaikon     [DOM]",
-        "2:Yabusame   [DOM]",
-        "3:Shrine     [DOM]",
-        "4:Waka       [DOM]",
-        "5:TaxEval    [DOM]",
+    const char *labels_ja[6] = {
+        "1:開墾 [内政]",
+        "2:流鏑馬 [訓練]",
+        "3:社寺参詣",
+        "4:和歌宴",
+        "5:徴税評価",
         march_lbl
     };
     for (int i = 0; i < 6; i++) {
@@ -3975,11 +4023,11 @@ static void vm38cd_draw_castle_cmd_menu(const Scenario *sc, const Vm38cd *vm,
         if (i == cmd_sel) {
             hal_video_fill_rect(px + 6, ry - 2, pw - 12, 20, (i == 5) ? 2u : 3u);
         }
-        hal_video_draw_string_8x16(px + 10, ry, labels[i], (i == cmd_sel) ? 7u : 6u);
+        vm38cd_draw_ui_text(px + 10, ry, labels_ja[i], labels_ja[i], (i == cmd_sel) ? 7u : 6u);
     }
     hal_video_fill_rect(px + 6, py + 204, pw - 12, 20, 4u);
     hal_video_draw_rect(px + 6, py + 204, pw - 12, 20, 6u);
-    hal_video_draw_string_8x16(px + 12, py + 206, "[C] END TURN -> AI", 6u);
+    vm38cd_draw_ui_text(px + 12, py + 206, "[C] 月末進行->AI", "[C] 結束回合->AI", 6u);
 }
 
 static Vm38cdStatus vm38cd_exec_castle_cmd(Vm38cd *vm, Scenario *sc, int cid, int tgt_cid,
@@ -4417,7 +4465,7 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
             hal_video_draw_rect(ux - 1, uy - 1, 6, 6, 7u);
         }
     }
-    hal_video_draw_string_8x16(tx, my + 8, "KASSEN MAP", 6u);
+    vm38cd_draw_ui_text(tx, my + 8, "合戦図", "合戦図", 6u);
     char m_sub[28], m_skl[28];
     snprintf(m_sub, sizeof(m_sub), "TURN:%d STP:%u", ks->turn, (unsigned)vm->steps);
     snprintf(m_skl, sizeof(m_skl), "SKILLS:%d", gs ? gs->skill_uses : 0);
@@ -4426,19 +4474,19 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
 
     /* Center: Siege status, formation counter matchup, troop/defense gauges, log */
     const int cx = tx + tw + 14;
-    const char *stg = (ks->siege_stage == 0) ? "OUTER" : ((ks->siege_stage == 1) ? "GATE" : "KEEP");
+    const char *stg = (ks->siege_stage == 0) ? "外曲輪" : ((ks->siege_stage == 1) ? "城門" : "本丸");
     int def_form = vm38cd_defender_formation(ks);
     int f_adv = vm38cd_formation_counter(att_form, def_form);
     const char *adv_s = (f_adv > 0) ? "ADV+25%" : ((f_adv < 0) ? "DIS-16%" : "EVEN");
 
-    char b_hdr[48], b_frm[48], b_att[48], b_def[48];
-    snprintf(b_hdr, sizeof(b_hdr), "SIEGE C#%02d->C#%02d [%s]",
+    char b_hdr[64], b_frm[48], b_att[48], b_def[48];
+    snprintf(b_hdr, sizeof(b_hdr), "攻城戦 C#%02d->C#%02d [%s]",
              ks->from_castle, ks->to_castle, stg);
     snprintf(b_frm, sizeof(b_frm), "F:%s vs %s [%s]",
              kassen_formation_ascii(att_form), kassen_formation_ascii(def_form), adv_s);
     snprintf(b_att, sizeof(b_att), "ATT TRP:%-4d MOR:%-3d", ks->att_troops, ks->att_morale);
     snprintf(b_def, sizeof(b_def), "DEF TRP:%-4d DEF:%-3d", ks->def_troops, ks->defense);
-    hal_video_draw_string_8x16(cx, my + 6,  b_hdr, 6u);
+    vm38cd_draw_ui_text(cx, my + 6, b_hdr, b_hdr, 6u);
     hal_video_draw_string_8x16(cx, my + 24, b_frm, (f_adv > 0) ? 4u : ((f_adv < 0) ? 2u : 7u));
     hal_video_draw_string_8x16(cx, my + 44, b_att, 3u);
     hal_video_draw_string_8x16(cx, my + 62, b_def, 2u);
@@ -4462,13 +4510,13 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
     }
 
     if (ks->finished) {
-        const char *res_txt = ks->victory ? "VICTORY: CASTLE CAPTURED!"
-                             : (ks->retreated ? "RETREATED TO HOME CASTLE"
-                                              : "DEFEAT: ASSAULT REPELLED");
+        const char *res_txt = ks->victory ? "勝利: 落城!"
+                             : (ks->retreated ? "撤退: 本城帰還"
+                                              : "敗北: 撃退");
         uint8_t rcol = ks->victory ? 6u : 2u;
         hal_video_fill_rect(cx, my + 168, 286, 46, 0u);
         hal_video_draw_rect(cx, my + 168, 286, 46, rcol);
-        hal_video_draw_string_8x16(cx + 8, my + 174, res_txt, rcol);
+        vm38cd_draw_ui_text(cx + 8, my + 174, res_txt, res_txt, rcol);
         hal_video_draw_string_8x16(cx + 8, my + 194, "ENTER/ESC: Return to Map", 7u);
     }
 
@@ -4476,23 +4524,23 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
     const int rx = mx + mw - 156;
     hal_video_fill_rect(rx, my + 8, 146, mh - 16, 0u);
     hal_video_draw_rect(rx, my + 8, 146, mh - 16, 7u);
-    hal_video_draw_string_8x16(rx + 8, my + 12, "TACTICAL CMD", 6u);
+    vm38cd_draw_ui_text(rx + 8, my + 12, "戦術命令", "戦術命令", 6u);
     const char *bcmds[7] = {
-        "1:Charge",
-        "2:Volley",
-        "3:Duel",
-        "4:Fire   [SKL]",
-        "5:Agitate[SKL]",
-        "6:Retreat",
-        "7:AutoSiege"
+        "1:突撃",
+        "2:斉射",
+        "3:一騎討",
+        "4:火計[計]",
+        "5:扇動[計]",
+        "6:退却",
+        "7:自動攻城"
     };
     for (int i = 0; i < 7; i++) {
         int ry = my + 34 + i * 23;
         if (i == bat_cmd_sel && !ks->finished) {
             hal_video_fill_rect(rx + 4, ry - 2, 138, 20, (i == 3 || i == 4) ? 5u : ((i == 6) ? 2u : 3u));
         }
-        hal_video_draw_string_8x16(rx + 8, ry, bcmds[i],
-                                   (i == bat_cmd_sel && !ks->finished) ? 7u : 6u);
+        vm38cd_draw_ui_text(rx + 8, ry, bcmds[i], bcmds[i],
+                            (i == bat_cmd_sel && !ks->finished) ? 7u : 6u);
     }
     hal_video_draw_string_8x16(rx + 8, my + 198, "1-7 F:Form A:Au", 3u);
 }
@@ -4535,9 +4583,9 @@ static void vm38cd_draw_officer_modal(const Scenario *sc, const Vm38cd *vm,
     uint16_t coff = (uint16_t)((uint32_t)cid * VM38CD_CASTLE_STRIDE);
     uint16_t cgld = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + 0x2Cu));
     uint16_t ctrp = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + 0x2Eu));
-    snprintf(hdr, sizeof(hdr), "OFFICERS C#%02d (%d)  GLD:%u TRP:%u",
+    snprintf(hdr, sizeof(hdr), "武将一覧 C#%02d (%d)  金:%u 兵:%u",
              cid, noff, (unsigned)cgld, (unsigned)ctrp);
-    hal_video_draw_string_8x16(mx + 12, my + 8, hdr, 6u);
+    vm38cd_draw_ui_text(mx + 12, my + 8, hdr, hdr, 6u);
 
     /* Left list: up to 9 stationed officers */
     hal_video_fill_rect(mx + 10, my + 30, 336, 174, 0u);
@@ -4600,12 +4648,12 @@ static void vm38cd_draw_officer_modal(const Scenario *sc, const Vm38cd *vm,
     const int rx = mx + 426;
     hal_video_fill_rect(rx, my + 30, 176, 174, 0u);
     hal_video_draw_rect(rx, my + 30, 176, 174, 7u);
-    hal_video_draw_string_8x16(rx + 8, my + 36, "PERSONNEL CMD", 6u);
-    char mv_lbl[32];
-    snprintf(mv_lbl, sizeof(mv_lbl), "3:Move->C#%02d", tgt_cid);
+    vm38cd_draw_ui_text(rx + 8, my + 36, "人事命令", "人事命令", 6u);
+    char mv_lbl[40];
+    snprintf(mv_lbl, sizeof(mv_lbl), "3:移動->C#%02d", tgt_cid);
     const char *acts[3] = {
-        "1:Reward (+LOY)",
-        "2:Draft  (+TRP)",
+        "1:褒美(+忠)",
+        "2:徴兵(+兵)",
         mv_lbl
     };
     for (int i = 0; i < 3; i++) {
@@ -4613,7 +4661,7 @@ static void vm38cd_draw_officer_modal(const Scenario *sc, const Vm38cd *vm,
         if (i == act_sel) {
             hal_video_fill_rect(rx + 6, ry - 3, 164, 24, 3u);
         }
-        hal_video_draw_string_8x16(rx + 10, ry, acts[i], (i == act_sel) ? 0u : 7u);
+        vm38cd_draw_ui_text(rx + 10, ry, acts[i], acts[i], (i == act_sel) ? 0u : 7u);
     }
     hal_video_draw_string_8x16(rx + 8, my + 168, "1-3/ENT:Run", 5u);
     hal_video_draw_string_8x16(rx + 8, my + 184, "UP/DN:Off O/ESC", 3u);
@@ -4917,41 +4965,33 @@ static bool vm38cd_save_dos_savedata_slot(Vm38cd *vm, const Scenario *sc, const 
 }
 
 static void vm38cd_draw_title_modal(int title_sel, int cur_sc_idx, int used_slots, uint32_t sw_hits) {
-    static const char *sc_names[4] = {
-        "S1 1180/10 Genpei Rising",
-        "S2 1183/01 Yoshinaka Kyoto",
-        "S3 1184/10 Ichinotani",
-        "S4 1185/03 Dan-no-ura"
-    };
     const int mx = 96, my = 52, mw = 448, mh = 198;
     hal_video_fill_rect(mx, my, mw, mh, 1u);
     hal_video_draw_rect(mx, my, mw, mh, 7u);
     hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 6u);
 
-    hal_video_draw_string_8x16(mx + 22, my + 12, "GENPEI GASSEN - 38CD TITLE MENU", 6u);
+    vm38cd_draw_ui_text(mx + 22, my + 12, "源平合戦 38CD 標題", "源平合戦 38CD 主選単", 6u);
     char sub[64];
-    snprintf(sub, sizeof(sub), "Main.exe 18A6:*  0xDE SWITCH_W=%u  C:SAVEDATA.GP=%d/10",
-             (unsigned)sw_hits, used_slots);
+    snprintf(sub, sizeof(sub), "Main.exe 18A6:*  0xDE SW=%u  SAVEDATA=%d/10 [%s]",
+             (unsigned)sw_hits, used_slots, encoding_is_zh() ? "ZH" : "JA");
     hal_video_draw_string_8x16(mx + 14, my + 32, sub, 3u);
     hal_video_draw_rect(mx + 12, my + 52, mw - 24, 1, 7u);
 
-    char item0[64], item1[64];
-    snprintf(item0, sizeof(item0), "1. NEW GAME  <%s>", sc_names[cur_sc_idx & 3]);
-    snprintf(item1, sizeof(item1), "2. SAVE / LOAD C:SAVEDATA.GP  (%d/10 Used)", used_slots);
-    const char *items[4] = {
-        item0,
-        item1,
-        "3. CONTINUE CURRENT CAMPAIGN MAP",
-        "4. QUIT TO DESKTOP"
-    };
+    char item0_ja[96], item0_zh[96], item1_ja[96], item1_zh[96];
+    snprintf(item0_ja, sizeof(item0_ja), "1. 新規開始 <%s>", vm38cd_scenario_kanji(cur_sc_idx));
+    snprintf(item0_zh, sizeof(item0_zh), "1. 新開劇本 <%s>", vm38cd_scenario_kanji(cur_sc_idx));
+    snprintf(item1_ja, sizeof(item1_ja), "2. 読込/保存 C:SAVEDATA.GP (%d/10)", used_slots);
+    snprintf(item1_zh, sizeof(item1_zh), "2. 存読 C:SAVEDATA.GP (%d/10)", used_slots);
+    const char *items_ja[4] = { item0_ja, item1_ja, "3. 戦略地図へ戻る", "4. 終了" };
+    const char *items_zh[4] = { item0_zh, item1_zh, "3. 継続戦略地図", "4. 退出遊戲" };
     for (int i = 0; i < 4; i++) {
         int ry = my + 64 + i * 26;
         if (i == title_sel) {
             hal_video_fill_rect(mx + 14, ry - 2, mw - 28, 22, 3u);
         }
-        hal_video_draw_string_8x16(mx + 22, ry, items[i], (i == title_sel) ? 0u : 7u);
+        vm38cd_draw_ui_text(mx + 22, ry, items_ja[i], items_zh[i], (i == title_sel) ? 0u : 7u);
     }
-    hal_video_draw_string_8x16(mx + 14, my + 174, "CLK/UP/DN/1-4:Select  L/R:Scenario  ESC:Map", 5u);
+    hal_video_draw_string_8x16(mx + 14, my + 174, "CLK/1-4:Select  L/R:Scenario  F11:JA/ZH  ESC:Map", 5u);
 }
 
 static void vm38cd_draw_savedata_modal(const DosSaveInfo slots[DOS_SLOT_COUNT], int slot_sel,
@@ -4963,9 +5003,9 @@ static void vm38cd_draw_savedata_modal(const DosSaveInfo slots[DOS_SLOT_COUNT], 
 
     bool is_user = (active_path && strncmp(active_path, "saves/", 6) == 0);
     char title[80];
-    snprintf(title, sizeof(title), "C:SAVEDATA.GP 10-SLOT [%s]",
-             is_user ? "saves/Savedata.gp RW" : "games/yphz RO -> saves/");
-    hal_video_draw_string_8x16(mx + 14, my + 8, title, 6u);
+    snprintf(title, sizeof(title), "C:SAVEDATA.GP 存読一覧 [%s]",
+             is_user ? "saves/ RW" : "games/yphz RO");
+    vm38cd_draw_ui_text(mx + 14, my + 8, title, title, 6u);
     hal_video_fill_rect(mx + 10, my + 28, mw - 20, 174, 0u);
     hal_video_draw_rect(mx + 10, my + 28, mw - 20, 174, 7u);
 
@@ -4976,25 +5016,25 @@ static void vm38cd_draw_savedata_modal(const DosSaveInfo slots[DOS_SLOT_COUNT], 
         }
         char row[80];
         if (slots[i].used) {
-            snprintf(row, sizeof(row), "S%02d  %4d/%02d  Scenario %d  Fac#%02d  Leader#%03d  [READY]",
+            int pf = (slots[i].player_faction >= 0) ? slots[i].player_faction : 0;
+            snprintf(row, sizeof(row), "S%02d %4d年%02d月 S%d %-8s 棟梁#%03d",
                      i + 1, slots[i].year, slots[i].month,
-                     slots[i].scenario_idx + 1,
-                     (slots[i].player_faction >= 0) ? slots[i].player_faction : 0,
+                     slots[i].scenario_idx + 1, vm38cd_faction_kanji(pf),
                      (slots[i].leader_officer >= 0) ? slots[i].leader_officer : 0);
         } else {
-            snprintf(row, sizeof(row), "S%02d  ---  EMPTY SLOT (Click SAVE -> saves/)  ---", i + 1);
+            snprintf(row, sizeof(row), "S%02d --- 空欄 (S保存可) ---", i + 1);
         }
         uint8_t col = (i == slot_sel) ? (slots[i].used ? 0u : 7u) : (slots[i].used ? 6u : 4u);
-        hal_video_draw_string_8x16(mx + 18, ry, row, col);
+        vm38cd_draw_ui_text(mx + 18, ry, row, row, col);
     }
     /* Clickable LOAD and SAVE action buttons in footer */
     hal_video_fill_rect(mx + 12, my + 204, 210, 19, 3u);
     hal_video_draw_rect(mx + 12, my + 204, 210, 19, 7u);
-    hal_video_draw_string_8x16(mx + 20, my + 206, "[ENT] LOAD SLOT", 0u);
+    vm38cd_draw_ui_text(mx + 20, my + 206, "[ENT] 読込", "[ENT] 読込", 0u);
 
     hal_video_fill_rect(mx + 234, my + 204, 282, 19, 6u);
     hal_video_draw_rect(mx + 234, my + 204, 282, 19, 7u);
-    hal_video_draw_string_8x16(mx + 242, my + 206, "[S] SAVE -> saves/Savedata", 0u);
+    vm38cd_draw_ui_text(mx + 242, my + 206, "[S] 保存->saves/", "[S] 保存->saves/", 0u);
 }
 
 typedef struct {
@@ -5160,23 +5200,18 @@ static bool vm38cd_step_month_with_ai(Vm38cd *vm, Scenario *sc, Vm38cdCampaign *
 
 static void vm38cd_draw_faction_modal(int sc_idx, const Vm38cdFactionRow *rows, int nrows,
                                       int fac_sel, int fac_scroll, uint32_t ng_steps) {
-    static const char *sc_names[4] = {
-        "S1 1180/10 Genpei Rising",
-        "S2 1183/01 Yoshinaka Kyoto",
-        "S3 1184/10 Ichinotani",
-        "S4 1185/03 Dan-no-ura"
-    };
     const int mx = 48, my = 32, mw = 544, mh = 236;
     hal_video_fill_rect(mx, my, mw, mh, 1u);
     hal_video_draw_rect(mx, my, mw, mh, 7u);
     hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 6u);
 
-    char hdr[80];
-    snprintf(hdr, sizeof(hdr), "18A6:* NEW GAME - <%s>  (L/R:Scen)", sc_names[sc_idx & 3]);
-    hal_video_draw_string_8x16(mx + 14, my + 8, hdr, 6u);
+    char hdr_ja[96], hdr_zh[96];
+    snprintf(hdr_ja, sizeof(hdr_ja), "18A6:* 棟梁選択 <%s> (L/R)", vm38cd_scenario_kanji(sc_idx));
+    snprintf(hdr_zh, sizeof(hdr_zh), "18A6:* 勢力選択 <%s> (L/R)", vm38cd_scenario_kanji(sc_idx));
+    vm38cd_draw_ui_text(mx + 14, my + 8, hdr_ja, hdr_zh, 6u);
 
     char sub[80];
-    snprintf(sub, sizeof(sub), "SELECT PLAYER CLAN (%d Active)  18A6:1E070/1DE04/1DB2E/1EC8C (%u st)",
+    snprintf(sub, sizeof(sub), "18A6:1E070/1DE04/1DB2E/1EC8C (%d Clans, %u st)",
              nrows, (unsigned)ng_steps);
     hal_video_draw_string_8x16(mx + 14, my + 26, sub, 3u);
 
@@ -5192,14 +5227,14 @@ static void vm38cd_draw_faction_modal(int sc_idx, const Vm38cdFactionRow *rows, 
             hal_video_fill_rect(mx + 13, ry - 1, mw - 26, 15, 3u);
         }
         char line[96];
-        snprintf(line, sizeof(line), "F#%02d %-16s  CAS:%2d  TRP:%6u  CAP:C#%02d  LDR:#%03d",
-                 rows[idx].fid, vm38cd_faction_ascii(rows[idx].fid),
+        snprintf(line, sizeof(line), "F#%02d %-8s 城:%2d 兵:%6u 本城:C#%02d 棟梁:#%03d",
+                 rows[idx].fid, vm38cd_faction_kanji(rows[idx].fid),
                  rows[idx].castles, (unsigned)rows[idx].troops,
                  rows[idx].home_castle,
                  (rows[idx].leader_oid >= 0) ? rows[idx].leader_oid : 0);
-        hal_video_draw_string_8x16(mx + 18, ry, line, (idx == fac_sel) ? 0u : 7u);
+        vm38cd_draw_ui_text(mx + 18, ry, line, line, (idx == fac_sel) ? 0u : 7u);
     }
-    hal_video_draw_string_8x16(mx + 14, my + 214, "CLK/ENTER:Start Campaign  UP/DN:Clan  L/R:Scenario  ESC:Title", 5u);
+    hal_video_draw_string_8x16(mx + 14, my + 214, "CLK/ENTER:Start  UP/DN:Clan  L/R:Scenario  ESC:Title", 5u);
 }
 
 static bool vm38cd_trigger_historical_event(Vm38cd *vm, Scenario *sc, int player_fid,
@@ -5237,9 +5272,9 @@ static void vm38cd_draw_event_modal(int evt_idx, const ImageDecoded *cg,
     hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 6u);
 
     char hdr[96];
-    snprintf(hdr, sizeof(hdr), "HISTORICAL EVENT %d/%d  (%d/%02d)  Mainevt.gp #%d",
+    snprintf(hdr, sizeof(hdr), "歴史事件 %d/%d (%d年%02d月) Mainevt.gp #%d",
              evt_idx + 1, event_count(), e ? e->year : 1180, e ? e->month : 9, e ? e->block : 0);
-    hal_video_draw_string_8x16(mx + 14, my + 8, hdr, 6u);
+    vm38cd_draw_ui_text(mx + 14, my + 8, hdr, hdr, 6u);
 
     char name_line[96];
     snprintf(name_line, sizeof(name_line), "%s  [18A6:* P-Code %u st]",
@@ -5266,12 +5301,12 @@ static void vm38cd_draw_event_modal(int evt_idx, const ImageDecoded *cg,
     char cg_info[64], eff1[64], eff2[64];
     snprintf(cg_info, sizeof(cg_info), "CG: Mainevt.gp blk#%d (%dx%d)",
              e ? e->block : 0, cg ? cg->width : 0, cg ? cg->height : 0);
-    snprintf(eff1, sizeof(eff1), "Gold:%+d  Morale:%+d  Prestige:%+d",
+    snprintf(eff1, sizeof(eff1), "金:%+d 士気:%+d 威信:%+d",
              eff ? eff->d_gold : 0, eff ? eff->d_morale : 0, eff ? eff->d_prestige : 0);
-    snprintf(eff2, sizeof(eff2), "Affected Castles: %d", eff ? eff->affected_castles : 0);
+    snprintf(eff2, sizeof(eff2), "影響城数: %d", eff ? eff->affected_castles : 0);
     hal_video_draw_string_8x16(mx + 214, my + 84, cg_info, 7u);
-    hal_video_draw_string_8x16(mx + 214, my + 112, eff1, 3u);
-    hal_video_draw_string_8x16(mx + 214, my + 136, eff2, 5u);
+    vm38cd_draw_ui_text(mx + 214, my + 112, eff1, eff1, 3u);
+    vm38cd_draw_ui_text(mx + 214, my + 136, eff2, eff2, 5u);
 
     hal_video_draw_string_8x16(mx + 14, my + 220, "L/R:Browse Events  ENTER:Trigger P-Code  ESC/H:Close", 5u);
 }
@@ -5375,31 +5410,33 @@ static void vm38cd_draw_court_modal(int player_fid, int cid, int castle_gold,
     hal_video_draw_rect(mx, my, mw, mh, 7u);
     hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 6u);
 
-    hal_video_draw_string_8x16(mx + 14, my + 8, "IMPERIAL COURT & DIPLOMACY (28FD:2ADFE / 21E34 / 18CDC)", 6u);
+    vm38cd_draw_ui_text(mx + 14, my + 8,
+                        "朝廷・外交 (28FD:2ADFE / 21E34)",
+                        "朝廷与外交 (28FD:2ADFE / 21E34)", 6u);
     char st1[96], st2[96];
-    snprintf(st1, sizeof(st1), "PLAYER: F#%02d %-14s  RANK: %-14s  PREST:%d",
-             player_fid, vm38cd_faction_ascii(player_fid),
-             turn_court_rank_ascii(court_rank), prestige);
-    const char *rel_tag = (target_rel >= 80) ? "ALLY" : ((target_rel <= 35) ? "HOSTILE" : "NEUTRAL");
-    snprintf(st2, sizeof(st2), "TARGET: <F#%02d %-14s>  REL:%3u/100 [%s]  C#%02d G:%d",
-             target_fid, vm38cd_faction_ascii(target_fid),
+    snprintf(st1, sizeof(st1), "勢:F#%02d %s  官位:%s  威信:%d",
+             player_fid, vm38cd_faction_kanji(player_fid),
+             vm38cd_court_rank_kanji(court_rank), prestige);
+    const char *rel_tag = (target_rel >= 80) ? "同盟" : ((target_rel <= 35) ? "敵対" : "中立");
+    snprintf(st2, sizeof(st2), "相手:<F#%02d %s> 友好:%3u [%s] C#%02d 金:%d",
+             target_fid, vm38cd_faction_kanji(target_fid),
              (unsigned)target_rel, rel_tag, cid, castle_gold);
-    hal_video_draw_string_8x16(mx + 14, my + 28, st1, 3u);
-    hal_video_draw_string_8x16(mx + 14, my + 48, st2, 7u);
+    vm38cd_draw_ui_text(mx + 14, my + 28, st1, st1, 3u);
+    vm38cd_draw_ui_text(mx + 14, my + 48, st2, st2, 7u);
     hal_video_draw_rect(mx + 12, my + 68, mw - 24, 1, 7u);
 
     const char *acts[4] = {
-        "1. IMPERIAL COURT TRIBUTE   (-200G)  [0x21E34 Prestige+]",
-        "2. PETITION COURT RANK      (-300G)  [28FD:2ADFE Rank Up]",
-        "3. DIPLOMATIC GOODWILL GIFT (-150G)  [18A6:18CDC Rel+]",
-        "4. PROPOSE FORMAL ALLIANCE  (-250G)  [18CDC+21E34 Ally]"
+        "1. 朝廷献金 (-200G) [威信+]",
+        "2. 官位請願 (-300G) [昇進]",
+        "3. 親善贈物 (-150G) [友好+]",
+        "4. 同盟締結 (-250G) [同盟]"
     };
     for (int i = 0; i < 4; i++) {
         int ry = my + 80 + i * 28;
         if (i == court_sel) {
             hal_video_fill_rect(mx + 14, ry - 2, mw - 28, 22, 3u);
         }
-        hal_video_draw_string_8x16(mx + 20, ry, acts[i], (i == court_sel) ? 0u : 7u);
+        vm38cd_draw_ui_text(mx + 20, ry, acts[i], acts[i], (i == court_sel) ? 0u : 7u);
     }
     hal_video_draw_string_8x16(mx + 14, my + 202, "CLK/ENT/1-4:Exec  UP/DN:Action  L/R:Target Clan  ESC/I:Close", 5u);
 }
@@ -5440,8 +5477,9 @@ static void vm38cd_draw_resident_modal(const Vm38cd *vm,
     hal_video_draw_rect(mx, my, mw, mh, 7u);
     hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 6u);
 
-    hal_video_draw_string_8x16(mx + 14, my + 8,
-                               "MAIN.EXE RESIDENT LOOP (3B1A:0EFC YIELD + 0xDE SWITCH_W)", 6u);
+    vm38cd_draw_ui_text(mx + 14, my + 8,
+                        "Main.exe 常駐主循環 (3B1A:0EFC + 0xDE)",
+                        "Main.exe 常駐主循環 (3B1A:0EFC + 0xDE)", 6u);
     char l1[96], l2[96], l3[96];
     snprintf(l1, sizeof(l1), "ENTRY [%d/%d]: %s", entry_idx + 1, VM38CD_RES_ENTRY_COUNT, e->label);
     const char *st_lbl = (last_st == VM38CD_YIELD) ? "YIELD @ 3B1A:0EFC" : vm38cd_status_str(last_st);
@@ -5456,7 +5494,7 @@ static void vm38cd_draw_resident_modal(const Vm38cd *vm,
     hal_video_draw_string_8x16(mx + 14, my + 68, l3, 7u);
     hal_video_draw_rect(mx + 12, my + 88, mw - 24, 1, 7u);
 
-    hal_video_draw_string_8x16(mx + 14, my + 94, "LIVE 38CD CALL STACK:", 3u);
+    vm38cd_draw_ui_text(mx + 14, my + 94, "活動調用桟:", "活動調用桟:", 3u);
     if (vm->depth > 0) {
         int show = (vm->depth > 4) ? 4 : vm->depth;
         int start = vm->depth - show;
@@ -5479,13 +5517,13 @@ static void vm38cd_draw_resident_modal(const Vm38cd *vm,
     }
 
     /* Clickable PC-98 key pad for driving suspended 3B1A:0EFC loop */
-    const char *btns[7] = { "[UP]", "[DN]", "[LF]", "[RT]", "[ENT]", "[NEXT]", "[EXIT]" };
+    const char *btns[7] = { "上", "下", "左", "右", "決定", "次", "終了" };
     for (int b = 0; b < 7; b++) {
         int bx = mx + 14 + b * 76;
         int by = my + 194;
         hal_video_fill_rect(bx, by, 70, 22, (b == 6) ? 2u : 3u);
         hal_video_draw_rect(bx, by, 70, 22, 7u);
-        hal_video_draw_string_8x16(bx + 8, by + 3, btns[b], 0u);
+        vm38cd_draw_ui_text(bx + 18, by + 3, btns[b], btns[b], 0u);
     }
     hal_video_draw_string_8x16(mx + 14, my + 218, "Arrows/ENT/1-8:Send PC-98 Key  TAB:Switch Entry  ESC/F:Exit", 5u);
 }
@@ -5993,8 +6031,39 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                res_loop_ok ? 1 : 0, res_depth, (unsigned)res_yields, (unsigned)res_resumes,
                (unsigned)idle_delta, (unsigned)res_sw, (unsigned)res_steps, res_unh);
 
+        /* 18. Native JIS.FNT + zh_hans_table Bilingual UI Rendering (JA <-> ZH) */
+        EncodingLang prev_lang = encoding_get_lang();
+        const char *bi_samples[6] = {
+            "源平合戦 38CD 標題",
+            "C:SAVEDATA.GP 存読一覧",
+            "18A6:* 棟梁選択",
+            "歴史事件",
+            "朝廷・外交 (28FD:2ADFE / 21E34)",
+            "Main.exe 常駐主循環 (3B1A:0EFC + 0xDE)"
+        };
+        int bi_enc_ok = 0;
+        int bi_zh_diff = 0;
+        for (int bi = 0; bi < 6; bi++) {
+            char sj_ja[128], sj_zh[128];
+            encoding_set_lang(ENCODING_LANG_JA);
+            size_t lj = encoding_utf8_to_sjis(bi_samples[bi], sj_ja, sizeof(sj_ja));
+            encoding_set_lang(ENCODING_LANG_ZH);
+            size_t lz = encoding_sjis_to_screen(sj_ja, sj_zh, sizeof(sj_zh));
+            if (lj > 0u && lz > 0u) bi_enc_ok++;
+            if (lj > 0u && lz > 0u && strcmp(sj_ja, sj_zh) != 0) bi_zh_diff++;
+        }
+        encoding_set_lang(ENCODING_LANG_JA);
+        vm38cd_draw_title_modal(0, 0, 3, 1);
+        encoding_set_lang(ENCODING_LANG_ZH);
+        vm38cd_draw_title_modal(0, 0, 3, 1);
+        vm38cd_draw_court_modal(0, 0, 1200, 154, 2, 1, 85, 0);
+        encoding_set_lang(prev_lang);
+        bool bi_ok = (jis_data != NULL && bi_enc_ok == 6 && encoding_zh_hans_count() >= 2000);
+        printf("[VM38CD-SDL] bilingual_jis_zh ok=%d enc=%d/6 zh_map=%d zh_tbl=%d\n",
+               bi_ok ? 1 : 0, bi_enc_ok, bi_zh_diff, encoding_zh_hans_count());
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -6117,6 +6186,11 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                          (unsigned)camp.active_clans, (unsigned)camp.total_troops);
                 need_redraw = true;
             }
+        } else if (inp.key == YPHZ_KEY_F11 || (inp.lbutton_pressed && inp.mouse_y < 28 && inp.mouse_x >= 588)) {
+            encoding_set_lang(encoding_is_zh() ? ENCODING_LANG_JA : ENCODING_LANG_ZH);
+            snprintf(last_log, sizeof(last_log), "UI LANG: %s (JIS.FNT + zh_hans_table)",
+                     encoding_is_zh() ? "ZH (Simplified)" : "JA (Original)");
+            need_redraw = true;
         } else if (inp.key == YPHZ_KEY_F12) {
             bgm_muted = !bgm_muted;
             fmdrv_set_muted(&fmdrv, bgm_muted);
@@ -6713,12 +6787,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_fill_rect(0, 0, PC98_WIDTH, 32, 1u);
             hal_video_draw_rect(0, 0, PC98_WIDTH, 32, 7u);
             char hdr[96];
-            snprintf(hdr, sizeof(hdr), "S%d %u/%02u P:F%02d C=%u T=%u G:Tit L:Sav H:Ev I:Crt F:Res F12:%s [%s]",
+            snprintf(hdr, sizeof(hdr), "S%d %u年%02u月 勢:%02d 兵:%u G:題 L:存 H:史 I:朝 F:常 %s",
                      cur_sc_idx + 1, (unsigned)camp.year, (unsigned)camp.month, player_fid,
-                     (unsigned)camp.active_clans, (unsigned)camp.total_troops,
-                     bgm_muted ? "OFF" : "BGM",
-                     map_view ? "M:List" : "M:Map");
-            hal_video_draw_string_8x16(10, 8, hdr, 7u);
+                     (unsigned)camp.total_troops, bgm_muted ? "MUTE" : "BGM");
+            vm38cd_draw_ui_text(10, 8, hdr, hdr, 7u);
+            hal_video_fill_rect(588, 6, 46, 20, encoding_is_zh() ? 3u : 4u);
+            hal_video_draw_rect(588, 6, 46, 20, 7u);
+            vm38cd_draw_ui_text(595, 8, "[日]", "[中]", 0u);
 
             if (map_view && japan_map) {
                 (void)vm38cd_draw_japan_map_overlay(japan_map, map_w, map_h, &sc, &vm,

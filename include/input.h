@@ -42,6 +42,7 @@ typedef enum {
     YPHZ_KEY_F2,
     YPHZ_KEY_F5,
     YPHZ_KEY_F9,
+    YPHZ_KEY_F11,
     YPHZ_KEY_F12,
     YPHZ_KEY_R,
     YPHZ_KEY_W,

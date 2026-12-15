@@ -502,3 +502,26 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
 - `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./bin/yphz_engine --vm38cd-sdl-selftest`: **ALL PASS** (17/17), including strict `probe_mode=false` Test #17:
   - `[VM38CD-SDL] resident_0efc_switch ok=1 entry=0x1E070 depth=4 yields=5 resumes=4 idle_d=0 sw=6 steps=1520 unhandled=0`
 - `tools/run_regression.sh`: **241/241 PASS** (0 failed).
+
+## 31. Native `JIS.FNT` + `zh_hans_table` Bilingual (JA/ZH) UI Rendering in `--vm38cd-sdl`
+
+### 31.1 Bilingual PC-98 Rendering Pipeline (`src/main.c`, `include/input.h`, `src/input.c`)
+- Added `vm38cd_draw_ui_text()`, `vm38cd_faction_kanji()`, `vm38cd_scenario_kanji()`, and `vm38cd_court_rank_kanji()` in `src/main.c`, routing all `--vm38cd-sdl` modal and HUD copy through `encoding_utf8_to_sjis()` → `hal_video_draw_text_sjis()` (`JIS.FNT` 16x16 Kanji/Kana + `CHR.FNT` 8x16 ASCII + automatic `zh_hans_table` 2,097-entry simplification in `ZH` mode).
+- Upgraded all **9 interactive `--vm38cd-sdl` modals + Top HUD bar** from ASCII placeholders to native `JIS.FNT` Japanese/Chinese UI:
+  1. Top HUD bar (`S%d %u年%02u月 勢:%02d 兵:%u G:題 L:存 H:史 I:朝 F:常`) + live clickable **`[日]`/`[中]`** language badge (`x=588..634, y=6..26`).
+  2. Title Menu (`源平合戦 38CD 標題` / `主選単`, scenario titles `源平挙兵`/`義仲上洛`/`一ノ谷`/`壇ノ浦`).
+  3. 10-slot `C:SAVEDATA.GP` modal (`存読一覧`, Kanji clan names, `[ENT] 読込`, `[S] 保存->saves/`).
+  4. New Game Clan Selection modal (`18A6:* 棟梁選択`/`勢力選択`, Kanji clan names, `城`/`兵`/`本城`/`棟梁`).
+  5. Japan Map Castle Command Panel (`1:開墾`..`6:出陣`, `[C] 月末進行->AI` / `結束回合->AI`).
+  6. Battle / Siege Modal (`合戦図`, `攻城戦` `外曲輪`/`城門`/`本丸`, `戦術命令` `1:突撃`..`7:自動攻城`).
+  7. Officer Personnel Modal (`武将一覧`, `人事命令` `1:褒美(+忠)` `2:徴兵(+兵)` `3:移動`).
+  8. Historical Event CG Modal (`歴史事件`, `金`/`士気`/`威信`/`影響城数` alongside `Mainevt.gp` CG and `e->name_sjis`).
+  9. Imperial Court & Diplomacy Modal (`朝廷・外交`/`朝廷与外交`, Kanji court ranks `無位`..`征夷大将軍`, `1. 朝廷献金`..`4. 同盟締結`).
+  10. Resident `Main.exe` Loop Modal (`Main.exe 常駐主循環`, `活動調用桟`, clickable `[上][下][左][右][決定][次][終了]`).
+- Added **`YPHZ_KEY_F11`** (`SDLK_F11` in `include/input.h`, `src/input.c`) and clickable HUD `[日]`/`[中]` toggle for instant live `JA <-> ZH` switching alongside `--lang ja` / `--lang zh` startup flags.
+
+### 31.2 Verification
+- `make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched.
+- `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./bin/yphz_engine --vm38cd-sdl-selftest`: **ALL PASS** (18/18), including Test #18:
+  - `[VM38CD-SDL] bilingual_jis_zh ok=1 enc=6/6 zh_map=0 zh_tbl=2097`
+- `tools/run_regression.sh`: **242/242 PASS** (0 failed).
