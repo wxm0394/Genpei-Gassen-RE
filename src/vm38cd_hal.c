@@ -1047,27 +1047,43 @@ static Vm38cdStatus th_3b1a_598e_measure_str(Vm38cd *vm, const uint16_t *a, uint
     return VM38CD_OK;
 }
 
-static Vm38cdStatus th_3b1a_0efc_event_poll(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
-    (void)a; (void)n; (void)u;
-    vm->hal_input_ops++;
+bool vm38cd_hal_try_consume_0efc_input(Vm38cd *vm) {
+    if (!vm) return false;
     uint16_t key = 0u;
     if (vm->key_head != vm->key_tail) {
         key = vm->key_queue[vm->key_head];
         vm->key_head = (vm->key_head + 1) % VM38CD_KEY_QUEUE_CAP;
     } else if (vm->hal.input) {
-        if (!vm->hal.input->synthetic) {
+        if (!vm->hal.input->synthetic && !vm->yield_on_event_poll) {
             input_poll(vm->hal.input);
         }
         key = vm38cd_input_to_pc98_key(vm->hal.input);
         vm38cd_wr16(vm, vm->ds, 0x08ACu, (uint16_t)vm->hal.input->mouse_x);
         vm38cd_wr16(vm, vm->ds, 0x08AEu, (uint16_t)vm->hal.input->mouse_y);
     }
-    uint16_t ds_val = key; /* 0 (first menu/slot) in headless probe; exact PC-98 keycode when input present */
-    if (key == 0u) key = 0x000Du; /* Default CR so P-Code dialogs advance cleanly */
+    if (key == 0u) return false;
     vm->last_key_code = key;
     vm38cd_wr16(vm, vm->ds, 0x08A8u, 1u);
-    vm38cd_wr16(vm, vm->ds, 0x08AAu, ds_val);
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, key);
+    return true;
+}
+
+static Vm38cdStatus th_3b1a_0efc_event_poll(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)a; (void)n; (void)u;
+    vm->hal_input_ops++;
     *r = 0u;
+    if (vm38cd_hal_try_consume_0efc_input(vm)) {
+        return VM38CD_OK;
+    }
+    if (vm->yield_on_event_poll) {
+        vm->yielded_at_0efc = true;
+        vm->yield_count++;
+        return VM38CD_YIELD;
+    }
+    /* Headless one-shot probe fallback: DS:0x08AA=0 (first menu/slot), CR advance */
+    vm->last_key_code = 0x000Du;
+    vm38cd_wr16(vm, vm->ds, 0x08A8u, 1u);
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, 0u);
     return VM38CD_OK;
 }
 

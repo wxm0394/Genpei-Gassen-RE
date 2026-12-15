@@ -1213,23 +1213,11 @@ static Vm38cdStatus exec_ext_e6(Vm38cd *vm, Vm38cdFrame *fr, uint8_t sub, uint32
  * 6. Main 38CD Primary Bytecode Execution Loop
  * ============================================================================ */
 
-Vm38cdStatus vm38cd_call(Vm38cd *vm,
-                         uint32_t func_lin,
-                         const uint16_t *args,
-                         uint8_t nargs,
-                         uint32_t *out_ret) {
-    if (!vm || !vm->loaded) return VM38CD_ERR_BAD_IMAGE;
-
-    const Vm38cdFunc *entry = vm38cd_find_func(vm, func_lin);
-    if (!entry) return VM38CD_ERR_FUNC_NOT_FOUND;
-
-    int start_depth = vm->depth;
-    int start_osp = vm->osp;
-    vm->cmp_valid = false;
-
-    Vm38cdStatus st = push_pcode_frame(vm, entry, args, nargs);
-    if (st != VM38CD_OK) return st;
-
+static Vm38cdStatus vm38cd_run_loop(Vm38cd *vm,
+                                   int start_depth,
+                                   int start_osp,
+                                   uint32_t *out_ret) {
+    Vm38cdStatus st = VM38CD_OK;
     uint32_t steps = 0;
     uint32_t limit = vm->max_steps ? vm->max_steps : VM38CD_DEFAULT_STEPS;
 
@@ -1237,9 +1225,11 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
         if (++steps > limit) {
             vm->depth = start_depth;
             vm->osp = start_osp;
+            if (vm->depth > 0) vm->bp = vm->frames[vm->depth - 1].bp;
             return VM38CD_ERR_STEP_LIMIT;
         }
         vm->steps++;
+        if (vm->res_active) vm->res_total_steps++;
 
         Vm38cdFrame *fr = &vm->frames[vm->depth - 1];
         const Vm38cdFunc *fn = fr->fn;
@@ -1980,6 +1970,10 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
             uint8_t sub = vm->ram[p++];
             int cur_depth = vm->depth;
             st = exec_ext_e6(vm, fr, sub, &p);
+            if (st == VM38CD_YIELD) {
+                fr->ip_lin = p;
+                return VM38CD_YIELD;
+            }
             if (st != VM38CD_OK) return st;
             if (vm->depth != cur_depth) {
                 /* Frame pushed (CALLF_N/CALLN_N) or popped (RET_L):
@@ -2112,6 +2106,107 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
     return VM38CD_OK;
 }
 
+Vm38cdStatus vm38cd_call(Vm38cd *vm,
+                         uint32_t func_lin,
+                         const uint16_t *args,
+                         uint8_t nargs,
+                         uint32_t *out_ret) {
+    if (!vm || !vm->loaded) return VM38CD_ERR_BAD_IMAGE;
+
+    const Vm38cdFunc *entry = vm38cd_find_func(vm, func_lin);
+    if (!entry) return VM38CD_ERR_FUNC_NOT_FOUND;
+
+    int start_depth = vm->depth;
+    int start_osp = vm->osp;
+    vm->cmp_valid = false;
+
+    Vm38cdStatus st = push_pcode_frame(vm, entry, args, nargs);
+    if (st != VM38CD_OK) return st;
+
+    return vm38cd_run_loop(vm, start_depth, start_osp, out_ret);
+}
+
+Vm38cdStatus vm38cd_start_resident(Vm38cd *vm,
+                                   uint32_t func_lin,
+                                   const uint16_t *args,
+                                   uint8_t nargs,
+                                   uint32_t *out_ret) {
+    if (!vm || !vm->loaded) return VM38CD_ERR_BAD_IMAGE;
+    if (vm->res_active) vm38cd_abort_resident(vm);
+
+    const Vm38cdFunc *entry = vm38cd_find_func(vm, func_lin);
+    if (!entry) return VM38CD_ERR_FUNC_NOT_FOUND;
+
+    vm->res_entry_lin = func_lin;
+    vm->res_base_depth = vm->depth;
+    vm->res_base_osp = vm->osp;
+    vm->res_active = true;
+    vm->yielded_at_0efc = false;
+    vm->yield_on_event_poll = true;
+    vm->enable_switch_w = true;
+    vm->yield_count = 0u;
+    vm->res_resume_count = 0u;
+    vm->res_total_steps = 0u;
+    vm->cmp_valid = false;
+
+    Vm38cdStatus st = push_pcode_frame(vm, entry, args, nargs);
+    if (st != VM38CD_OK) {
+        vm->res_active = false;
+        vm->yield_on_event_poll = false;
+        vm->enable_switch_w = false;
+        return st;
+    }
+
+    st = vm38cd_run_loop(vm, vm->res_base_depth, vm->res_base_osp, out_ret);
+    if (st != VM38CD_YIELD) {
+        vm->res_active = false;
+        vm->yielded_at_0efc = false;
+        vm->yield_on_event_poll = false;
+        vm->enable_switch_w = false;
+    }
+    return st;
+}
+
+Vm38cdStatus vm38cd_resume_resident(Vm38cd *vm, uint32_t *out_ret) {
+    if (!vm || !vm->loaded) return VM38CD_ERR_BAD_IMAGE;
+    if (!vm->res_active || vm->depth <= vm->res_base_depth) {
+        if (vm) vm->res_active = false;
+        return VM38CD_OK;
+    }
+    if (vm->yielded_at_0efc) {
+        if (!vm38cd_hal_try_consume_0efc_input(vm)) {
+            return VM38CD_YIELD;
+        }
+        vm->yielded_at_0efc = false;
+        vm->res_resume_count++;
+    }
+    Vm38cdStatus st = vm38cd_run_loop(vm, vm->res_base_depth, vm->res_base_osp, out_ret);
+    if (st != VM38CD_YIELD) {
+        vm->res_active = false;
+        vm->yielded_at_0efc = false;
+        vm->yield_on_event_poll = false;
+        vm->enable_switch_w = false;
+    }
+    return st;
+}
+
+void vm38cd_abort_resident(Vm38cd *vm) {
+    if (!vm) return;
+    if (vm->res_active) {
+        vm->depth = vm->res_base_depth;
+        vm->osp = vm->res_base_osp;
+        if (vm->depth > 0) vm->bp = vm->frames[vm->depth - 1].bp;
+    }
+    vm->res_active = false;
+    vm->yielded_at_0efc = false;
+    vm->yield_on_event_poll = false;
+    vm->enable_switch_w = false;
+}
+
+bool vm38cd_is_resident_active(const Vm38cd *vm) {
+    return (vm && vm->res_active && vm->depth > vm->res_base_depth);
+}
+
 Vm38cdStatus vm38cd_call_native(Vm38cd *vm,
                                 uint16_t cs,
                                 uint16_t ip,
@@ -2146,6 +2241,7 @@ const char *vm38cd_status_str(Vm38cdStatus st) {
         case VM38CD_ERR_STEP_LIMIT:       return "STEP_LIMIT";
         case VM38CD_ERR_DIV_ZERO:         return "DIV_ZERO";
         case VM38CD_ERR_MEM_OOB:          return "MEM_OOB";
+        case VM38CD_YIELD:                return "YIELD";
         default:                          return "UNKNOWN";
     }
 }

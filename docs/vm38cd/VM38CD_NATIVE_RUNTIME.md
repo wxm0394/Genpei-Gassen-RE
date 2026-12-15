@@ -482,3 +482,23 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
   - Test #15: `[VM38CD-SDL] event_cg_pcode ok=1 ev=0 blk=0 cg=160x128 eff_p=20 steps=11 unhandled=0`
   - Test #16: `[VM38CD-SDL] court_diplo_pcode ok=1 actions=4/4 prest=154 rank=2 rel=85 steps=8580 unhandled=0`
 - `tools/run_regression.sh`: **240/240 PASS** (0 failed).
+
+## 30. Cooperative Resident `Main.exe` Main-Loop Takeover (`3B1A:0EFC` Yield + `0xDE SWITCH_W`)
+
+### 30.1 Coroutine Yield / Resume Engine (`include/vm38cd.h`, `src/vm38cd.c`, `src/vm38cd_hal.c`)
+- Added `VM38CD_YIELD` status and cooperative resident execution APIs to `Vm38cd`:
+  - `vm38cd_start_resident(vm, func_lin, args, nargs, &ret)`: enables authentic `0xDE SWITCH_W` (`enable_switch_w = true`) and non-blocking `3B1A:0EFC` yielding (`yield_on_event_poll = true`), starts the target `Main.exe` entry point, and preserves the entire call stack (`frames[0..depth-1]`), operand stack (`ostk`), `bp`, `sp`, and `ip_lin` across yields.
+  - `vm38cd_resume_resident(vm, &ret)`: checks `vm38cd_hal_try_consume_0efc_input(vm)`; when no PC-98 key/mouse input is pending, immediately returns `VM38CD_YIELD` in **0 VM steps** so the SDL2 loop runs at 60 FPS without spinning; when input arrives, writes `DS:0x08A8..0x08AE` and resumes execution right after `3B1A:0EFC`.
+  - `vm38cd_abort_resident(vm)` & `vm38cd_is_resident_active(vm)`: cleanly unwinds coroutine stack depth and resets `enable_switch_w` / `yield_on_event_poll` without disturbing Scenario or RAM state.
+  - Preserved exact `fr->ip_lin = p` save on `0xE6` extended calls returning `VM38CD_YIELD` alongside `0x01..0x06`, `0x8B..0x90`, `0x91`, and `0x92`.
+
+### 30.2 Interactive Resident `Main.exe` Loop Modal (`F` key in `--vm38cd-sdl`, `src/main.c`)
+- Added `vm38cd_start_resident_entry()` and `vm38cd_draw_resident_modal()` (toggled via **`F`** key, shown as `F:Res` in the top HUD bar):
+  - Runs live `Main.exe` resident entry points (`0x1E070` `m5_game_start_menu` → 4-frame nested `1055:5DF8` `0x16365` loop, `0x17B8A` `m1_castle_select_ui`, `0x1774E` `m0_officer_inspect`, switchable via `TAB` or `[NEXT]`).
+  - Displays live 38CD call stack (`FN`, `IP`, `BP`), `YIELD`/`RESUME`/`0xDE SWITCH_W`/`STEPS` counters, `DS:0x08AA` key register, and a clickable PC-98 key strip (`[UP] [DN] [LF] [RT] [ENT] [NEXT] [EXIT]`) alongside direct keyboard forwarding.
+
+### 30.3 Verification
+- `make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched.
+- `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./bin/yphz_engine --vm38cd-sdl-selftest`: **ALL PASS** (17/17), including strict `probe_mode=false` Test #17:
+  - `[VM38CD-SDL] resident_0efc_switch ok=1 entry=0x1E070 depth=4 yields=5 resumes=4 idle_d=0 sw=6 steps=1520 unhandled=0`
+- `tools/run_regression.sh`: **241/241 PASS** (0 failed).

@@ -72,7 +72,8 @@ typedef enum {
     VM38CD_ERR_CALL_DEPTH,
     VM38CD_ERR_STEP_LIMIT,
     VM38CD_ERR_DIV_ZERO,
-    VM38CD_ERR_MEM_OOB
+    VM38CD_ERR_MEM_OOB,
+    VM38CD_YIELD
 } Vm38cdStatus;
 
 typedef enum {
@@ -213,6 +214,16 @@ struct Vm38cd {
     bool             probe_mode;
     bool             enable_switch_w;
     uint32_t         switch_dispatches;
+    /* Cooperative resident Main.exe coroutine state (3B1A:0EFC yield + 0xDE SWITCH_W) */
+    bool             yield_on_event_poll;
+    bool             res_active;
+    bool             yielded_at_0efc;
+    uint32_t         res_entry_lin;
+    int              res_base_depth;
+    int              res_base_osp;
+    uint32_t         yield_count;
+    uint32_t         res_resume_count;
+    uint32_t         res_total_steps;
     char             user_savedata_path[128];
     Vm38cdUnhandled  unhandled[VM38CD_MAX_UNHANDLED];
     int              unhandled_count;
@@ -285,6 +296,17 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
                          const uint16_t *args,
                          uint8_t nargs,
                          uint32_t *out_ret);
+
+/* Cooperative resident Main.exe main loop (3B1A:0EFC yield + 0xDE SWITCH_W) */
+Vm38cdStatus vm38cd_start_resident(Vm38cd *vm,
+                                   uint32_t func_lin,
+                                   const uint16_t *args,
+                                   uint8_t nargs,
+                                   uint32_t *out_ret);
+Vm38cdStatus vm38cd_resume_resident(Vm38cd *vm, uint32_t *out_ret);
+void         vm38cd_abort_resident(Vm38cd *vm);
+bool         vm38cd_is_resident_active(const Vm38cd *vm);
+bool         vm38cd_hal_try_consume_0efc_input(Vm38cd *vm);
 
 Vm38cdStatus vm38cd_call_native(Vm38cd *vm,
                                 uint16_t cs,
