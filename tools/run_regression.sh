@@ -450,6 +450,8 @@ check "VM38CD-SDL DOS Savedata.gp slot import"   "\[DOS\] import slot=1 date=118
 check "VM38CD-SDL 18A6:* New Game & Player Clan" "\[VM38CD-SDL\] newgame_18a6_faction ok=1 pcode=4/4 sc=2 yr=1183 fid=2 home=[0-9]+ plyr=1 steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL User Savedata.gp disk write"   "\[VM38CD-SDL\] user_savedata_write ok=1 slot=4 used=4/10 reload=1183/06 cfile_hdr=1183/06 steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL AI monthly turn (player skip)" "\[VM38CD-SDL\] ai_turn_player_skip ok=1 fid=2 ai_clans=[2-9][0-9]* ai_acts=[2-9][0-9]* dom=[1-9][0-9]* atk=[0-9]+ cap=[0-9]+ date=1183/07 steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL Historical Event Mainevt.gp CG" "\[VM38CD-SDL\] event_cg_pcode ok=1 ev=0 blk=0 cg=160x128 eff_p=[0-9]+ steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL Imperial Court & Diplomacy 4/4" "\[VM38CD-SDL\] court_diplo_pcode ok=1 actions=4/4 prest=[1-9][0-9]* rank=[1-9][0-9]* rel=([6-9][0-9]|100) steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

@@ -5202,6 +5202,208 @@ static void vm38cd_draw_faction_modal(int sc_idx, const Vm38cdFactionRow *rows, 
     hal_video_draw_string_8x16(mx + 14, my + 214, "CLK/ENTER:Start Campaign  UP/DN:Clan  L/R:Scenario  ESC:Title", 5u);
 }
 
+static bool vm38cd_trigger_historical_event(Vm38cd *vm, Scenario *sc, int player_fid,
+                                            int evt_idx, int *prestige_io,
+                                            EventEffectResult *out_eff, uint32_t *out_steps) {
+    static const uint32_t evt_pcode[9] = {
+        0x1CED8u, 0x1D04Cu, 0x1D150u, 0x1D366u, 0x1D4EEu,
+        0x1D58Cu, 0x1D61Cu, 0x1D752u, 0x1D832u
+    };
+    const HistoricalEvent *e = event_at(evt_idx);
+    if (!vm || !sc || !e) return false;
+    bool prev_sw = vm->enable_switch_w;
+    vm->enable_switch_w = false;
+    uint32_t prev_steps = vm->steps;
+    uint32_t rv = 0u;
+    Vm38cdStatus st = vm38cd_call(vm, evt_pcode[(unsigned)evt_idx % 9u], NULL, 0, &rv);
+    vm->enable_switch_w = prev_sw;
+    if (out_steps) *out_steps = vm->steps - prev_steps;
+
+    EventEffectResult eff;
+    memset(&eff, 0, sizeof(eff));
+    event_apply_effect(evt_idx, sc, (player_fid >= 0 && player_fid < MAX_FACTIONS) ? player_fid : 0,
+                       prestige_io, &eff);
+    vm38cd_map_scenario(vm, sc);
+    if (out_eff) *out_eff = eff;
+    return (st == VM38CD_OK && vm->unhandled_count == 0);
+}
+
+static void vm38cd_draw_event_modal(int evt_idx, const ImageDecoded *cg,
+                                    const EventEffectResult *eff, uint32_t evt_steps) {
+    const HistoricalEvent *e = event_at(evt_idx);
+    const int mx = 48, my = 28, mw = 544, mh = 244;
+    hal_video_fill_rect(mx, my, mw, mh, 1u);
+    hal_video_draw_rect(mx, my, mw, mh, 7u);
+    hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 6u);
+
+    char hdr[96];
+    snprintf(hdr, sizeof(hdr), "HISTORICAL EVENT %d/%d  (%d/%02d)  Mainevt.gp #%d",
+             evt_idx + 1, event_count(), e ? e->year : 1180, e ? e->month : 9, e ? e->block : 0);
+    hal_video_draw_string_8x16(mx + 14, my + 8, hdr, 6u);
+
+    char name_line[96];
+    snprintf(name_line, sizeof(name_line), "%s  [18A6:* P-Code %u st]",
+             (e && e->name_ascii) ? e->name_ascii : "EVENT", (unsigned)evt_steps);
+    hal_video_draw_string_8x16(mx + 14, my + 26, name_line, 3u);
+
+    /* Centered Mainevt.gp PC-98 CG frame */
+    hal_video_fill_rect(mx + 16, my + 46, 176, 140, 0u);
+    hal_video_draw_rect(mx + 16, my + 46, 176, 140, 6u);
+    if (cg && cg->pixels && cg->width > 0 && cg->height > 0) {
+        int dw = cg->width > 168 ? 168 : cg->width;
+        int dh = cg->height > 132 ? 132 : cg->height;
+        int dx = mx + 16 + (176 - dw) / 2;
+        int dy = my + 46 + (140 - dh) / 2;
+        hal_video_blit_indexed(dx, dy, dw, dh, cg->pixels, cg->width);
+    }
+
+    /* Right-side narration & gameplay effect summary */
+    hal_video_fill_rect(mx + 204, my + 46, 326, 140, 0u);
+    hal_video_draw_rect(mx + 204, my + 46, 326, 140, 7u);
+    if (e && e->name_sjis) {
+        hal_video_draw_text_sjis(mx + 214, my + 56, e->name_sjis, 6u);
+    }
+    char cg_info[64], eff1[64], eff2[64];
+    snprintf(cg_info, sizeof(cg_info), "CG: Mainevt.gp blk#%d (%dx%d)",
+             e ? e->block : 0, cg ? cg->width : 0, cg ? cg->height : 0);
+    snprintf(eff1, sizeof(eff1), "Gold:%+d  Morale:%+d  Prestige:%+d",
+             eff ? eff->d_gold : 0, eff ? eff->d_morale : 0, eff ? eff->d_prestige : 0);
+    snprintf(eff2, sizeof(eff2), "Affected Castles: %d", eff ? eff->affected_castles : 0);
+    hal_video_draw_string_8x16(mx + 214, my + 84, cg_info, 7u);
+    hal_video_draw_string_8x16(mx + 214, my + 112, eff1, 3u);
+    hal_video_draw_string_8x16(mx + 214, my + 136, eff2, 5u);
+
+    hal_video_draw_string_8x16(mx + 14, my + 220, "L/R:Browse Events  ENTER:Trigger P-Code  ESC/H:Close", 5u);
+}
+
+static bool vm38cd_exec_court_diplomacy(Vm38cd *vm, Scenario *sc, int player_fid, int cid,
+                                        int target_fid, int action_idx,
+                                        int *prestige_io, int *rank_io,
+                                        uint8_t diplo_rel[MAX_FACTIONS],
+                                        uint32_t *out_steps, char *out_log, size_t log_sz) {
+    if (!vm || !sc || !prestige_io || !rank_io || !diplo_rel) return false;
+    if (cid < 0 || cid >= sc->num_castles) cid = 0;
+    if (target_fid < 0 || target_fid >= MAX_FACTIONS) target_fid = (player_fid == 0) ? 1 : 0;
+
+    int lord = sc->castles[cid].lord_officer_id;
+    int pol = (lord >= 0 && lord < sc->num_officers) ? sc->officers[lord].politics : 75;
+    int chm = (lord >= 0 && lord < sc->num_officers) ? sc->officers[lord].charm : 75;
+
+    bool prev_sw = vm->enable_switch_w;
+    vm->enable_switch_w = false;
+    uint32_t prev_steps = vm->steps;
+    uint32_t rv = 0u;
+    Vm38cdStatus st = VM38CD_OK;
+    int cost = 0;
+
+    if (action_idx == 0) {
+        /* 1. Imperial Court Tribute (0x21E34 strat_imperial_court) */
+        cost = 200;
+        st = vm38cd_call(vm, 0x21E34u, NULL, 0, &rv);
+        if (sc->castles[cid].gold >= cost) sc->castles[cid].gold -= cost;
+        int new_rank = *rank_io;
+        *prestige_io = turn_court_eval(pol, cost, *prestige_io, &new_rank);
+        if (new_rank > *rank_io) {
+            uint16_t a_rk[2] = { (uint16_t)player_fid, (uint16_t)new_rank };
+            vm38cd_call(vm, 0x2ADFEu, a_rk, 2, &rv); /* m11_court_rank_grant */
+            *rank_io = new_rank;
+        }
+        if (out_log) {
+            snprintf(out_log, log_sz, "COURT TRIBUTE (-%dG): PREST=%d RANK=%s (0x21E34)",
+                     cost, *prestige_io, turn_court_rank_ascii(*rank_io));
+        }
+    } else if (action_idx == 1) {
+        /* 2. Petition Imperial Court Rank Grant (28FD:* 0x2ADFE + 0x21E34) */
+        cost = 300;
+        int want_rank = (*rank_io + 1 < TURN_COURT_RANK_COUNT) ? (*rank_io + 1) : (TURN_COURT_RANK_COUNT - 1);
+        uint16_t a_rk[2] = { (uint16_t)player_fid, (uint16_t)want_rank };
+        st = vm38cd_call(vm, 0x2ADFEu, a_rk, 2, &rv);
+        if (st == VM38CD_OK) st = vm38cd_call(vm, 0x21E34u, NULL, 0, &rv);
+        if (sc->castles[cid].gold >= cost) sc->castles[cid].gold -= cost;
+        int new_rank = *rank_io;
+        *prestige_io = turn_court_eval(pol, cost, *prestige_io, &new_rank);
+        if (new_rank < want_rank && *prestige_io >= 100) new_rank = want_rank;
+        *rank_io = new_rank;
+        if (out_log) {
+            snprintf(out_log, log_sz, "IMPERIAL RANK GRANT (-%dG): %s PREST=%d (0x2ADFE)",
+                     cost, turn_court_rank_ascii(*rank_io), *prestige_io);
+        }
+    } else if (action_idx == 2) {
+        /* 3. Diplomatic Goodwill Gift (18A6:* 0x18CDC m2_clan_info_list) */
+        cost = 150;
+        uint16_t a_ci[3] = { 0x9000u, 0u, 0u };
+        st = vm38cd_call(vm, 0x18CDCu, a_ci, 3, &rv);
+        if (sc->castles[cid].gold >= cost) sc->castles[cid].gold -= cost;
+        int old_rel = (int)diplo_rel[target_fid];
+        int new_rel = turn_diplomacy_eval(pol, chm, cost, old_rel);
+        diplo_rel[target_fid] = (uint8_t)new_rel;
+        if (out_log) {
+            snprintf(out_log, log_sz, "DIPLO GIFT -> F#%02d %s: REL %d->%d (0x18CDC)",
+                     target_fid, vm38cd_faction_ascii(target_fid), old_rel, new_rel);
+        }
+    } else {
+        /* 4. Formal Alliance Proposal (0x18CDC + 0x21E34) */
+        cost = 250;
+        uint16_t a_ci[3] = { 0x9000u, 0u, 0u };
+        st = vm38cd_call(vm, 0x18CDCu, a_ci, 3, &rv);
+        if (st == VM38CD_OK) st = vm38cd_call(vm, 0x21E34u, NULL, 0, &rv);
+        if (sc->castles[cid].gold >= cost) sc->castles[cid].gold -= cost;
+        int old_rel = (int)diplo_rel[target_fid];
+        int new_rel = turn_diplomacy_eval(pol, chm, cost, old_rel);
+        if (new_rel < 85 && old_rel >= 55) new_rel = 85;
+        diplo_rel[target_fid] = (uint8_t)new_rel;
+        if (out_log) {
+            snprintf(out_log, log_sz, "ALLIANCE -> F#%02d %s: REL %d->%d [%s]",
+                     target_fid, vm38cd_faction_ascii(target_fid), old_rel, new_rel,
+                     (new_rel >= 80) ? "ALLIED" : "FRIENDLY");
+        }
+    }
+
+    uint16_t coff = (uint16_t)((uint32_t)cid * VM38CD_CASTLE_STRIDE);
+    vm38cd_wr16(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + 0x2Cu), (uint16_t)sc->castles[cid].gold);
+    vm->enable_switch_w = prev_sw;
+    if (out_steps) *out_steps = vm->steps - prev_steps;
+    return (st == VM38CD_OK && vm->unhandled_count == 0);
+}
+
+static void vm38cd_draw_court_modal(int player_fid, int cid, int castle_gold,
+                                    int prestige, int court_rank,
+                                    int target_fid, uint8_t target_rel,
+                                    int court_sel) {
+    const int mx = 52, my = 36, mw = 536, mh = 228;
+    hal_video_fill_rect(mx, my, mw, mh, 1u);
+    hal_video_draw_rect(mx, my, mw, mh, 7u);
+    hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 6u);
+
+    hal_video_draw_string_8x16(mx + 14, my + 8, "IMPERIAL COURT & DIPLOMACY (28FD:2ADFE / 21E34 / 18CDC)", 6u);
+    char st1[96], st2[96];
+    snprintf(st1, sizeof(st1), "PLAYER: F#%02d %-14s  RANK: %-14s  PREST:%d",
+             player_fid, vm38cd_faction_ascii(player_fid),
+             turn_court_rank_ascii(court_rank), prestige);
+    const char *rel_tag = (target_rel >= 80) ? "ALLY" : ((target_rel <= 35) ? "HOSTILE" : "NEUTRAL");
+    snprintf(st2, sizeof(st2), "TARGET: <F#%02d %-14s>  REL:%3u/100 [%s]  C#%02d G:%d",
+             target_fid, vm38cd_faction_ascii(target_fid),
+             (unsigned)target_rel, rel_tag, cid, castle_gold);
+    hal_video_draw_string_8x16(mx + 14, my + 28, st1, 3u);
+    hal_video_draw_string_8x16(mx + 14, my + 48, st2, 7u);
+    hal_video_draw_rect(mx + 12, my + 68, mw - 24, 1, 7u);
+
+    const char *acts[4] = {
+        "1. IMPERIAL COURT TRIBUTE   (-200G)  [0x21E34 Prestige+]",
+        "2. PETITION COURT RANK      (-300G)  [28FD:2ADFE Rank Up]",
+        "3. DIPLOMATIC GOODWILL GIFT (-150G)  [18A6:18CDC Rel+]",
+        "4. PROPOSE FORMAL ALLIANCE  (-250G)  [18CDC+21E34 Ally]"
+    };
+    for (int i = 0; i < 4; i++) {
+        int ry = my + 80 + i * 28;
+        if (i == court_sel) {
+            hal_video_fill_rect(mx + 14, ry - 2, mw - 28, 22, 3u);
+        }
+        hal_video_draw_string_8x16(mx + 20, ry, acts[i], (i == court_sel) ? 0u : 7u);
+    }
+    hal_video_draw_string_8x16(mx + 14, my + 202, "CLK/ENT/1-4:Exec  UP/DN:Action  L/R:Target Clan  ESC/I:Close", 5u);
+}
+
 static void run_vm38cd_sdl(bool selftest_mode) {
     if (!hal_video_init("《源平合戦》 - 38CD Native P-Code VM (SDL2/PC-98)", 2)) {
         printf("[VM38CD-SDL] FAIL (hal_video_init)\n");
@@ -5218,6 +5420,12 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     uint8_t *japan_map = vm38cd_load_japan_map(&map_w, &map_h);
     size_t kao_size = 0, exe_kao_sz = 0;
     uint8_t *kao_data = load_file("Kaodata.gp", &kao_size);
+    NpkFile evt_pack;
+    memset(&evt_pack, 0, sizeof(evt_pack));
+    npk_load(&evt_pack, "games/yphz", "Mainevt.gp");
+    ImageDecoded cur_evt_cg;
+    memset(&cur_evt_cg, 0, sizeof(cur_evt_cg));
+    int cur_evt_cg_blk = -1;
     uint8_t *exe_kao = load_file("Main.exe", &exe_kao_sz);
     uint32_t officer_offsets[90] = {0};
     if (exe_kao && exe_kao_sz >= 0x4D3BB + 89 * 4) {
@@ -5252,7 +5460,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         !vm38cd_map_sndata_file(&vm, "games/yphz/Sndata.gp", 0)) {
         printf("[VM38CD-SDL] FAIL (vm/sndata load)\n");
         vm38cd_destroy(&vm);
-        free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
+        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack);
+    free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
         hal_video_shutdown();
         return;
     }
@@ -5620,13 +5829,57 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                (unsigned)test_camp.year, (unsigned)test_camp.month,
                (unsigned)ai_steps, vm.unhandled_count);
 
+        /* 15. Historical Event Mainevt.gp CG + Live 18A6:* Event P-Code Modal */
+        vm38cd_switch_scenario(&vm, &sc, &test_camp, 0);
+        const HistoricalEvent *ev0 = event_at(0);
+        ImageDecoded ev_cg;
+        memset(&ev_cg, 0, sizeof(ev_cg));
+        bool cg_ok = (ev0 != NULL && evt_pack.data != NULL && npk_decode(&evt_pack, ev0->block, &ev_cg) &&
+                      ev_cg.pixels != NULL && ev_cg.width >= 128 && ev_cg.height >= 128);
+        int ev_prest = 50;
+        EventEffectResult ev_eff;
+        memset(&ev_eff, 0, sizeof(ev_eff));
+        uint32_t ev_steps = 0u;
+        bool ev_ran = vm38cd_trigger_historical_event(&vm, &sc, 0, 0, &ev_prest, &ev_eff, &ev_steps);
+        vm38cd_draw_event_modal(0, &ev_cg, &ev_eff, ev_steps);
+        bool evt_cg_ok = (cg_ok && ev_ran && ev_steps > 0u && vm.unhandled_count == 0);
+        printf("[VM38CD-SDL] event_cg_pcode ok=%d ev=0 blk=%d cg=%dx%d eff_p=%d steps=%u unhandled=%d\n",
+               evt_cg_ok ? 1 : 0, ev0 ? ev0->block : -1, ev_cg.width, ev_cg.height,
+               ev_eff.d_prestige, (unsigned)ev_steps, vm.unhandled_count);
+        free_decoded_image(&ev_cg);
+
+        /* 16. Imperial Court & Diplomacy Modal (28FD:2ADFE / 21E34 / 18A6:18CDC) */
+        int cd_prest = 50, cd_rank = turn_court_rank_for_prestige(cd_prest);
+        uint8_t cd_rel[MAX_FACTIONS];
+        for (int i = 0; i < MAX_FACTIONS; i++) cd_rel[i] = 50u;
+        int cd_ok_cnt = 0;
+        uint32_t cd_steps_tot = 0u;
+        char cd_log[96];
+        sc.castles[0].gold = 2000;
+        for (int act = 0; act < 4; act++) {
+            uint32_t stp = 0u;
+            if (vm38cd_exec_court_diplomacy(&vm, &sc, 0, 0, 1, act,
+                                            &cd_prest, &cd_rank, cd_rel,
+                                            &stp, cd_log, sizeof(cd_log))) {
+                cd_ok_cnt++;
+            }
+            cd_steps_tot += stp;
+        }
+        vm38cd_draw_court_modal(0, 0, sc.castles[0].gold, cd_prest, cd_rank, 1, cd_rel[1], 1);
+        bool court_diplo_ok = (cd_ok_cnt == 4 && cd_prest > 50 && cd_rel[1] > 50u &&
+                               cd_steps_tot > 0u && vm.unhandled_count == 0);
+        printf("[VM38CD-SDL] court_diplo_pcode ok=%d actions=%d/4 prest=%d rank=%d rel=%u steps=%u unhandled=%d\n",
+               court_diplo_ok ? 1 : 0, cd_ok_cnt, cd_prest, cd_rank,
+               (unsigned)cd_rel[1], (unsigned)cd_steps_tot, vm.unhandled_count);
+
         vm38cd_switch_scenario(&vm, &sc, &test_camp, 0);
 
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
+        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack);
         free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
         hal_video_shutdown();
         return;
@@ -5667,6 +5920,19 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     Vm38cdFactionRow fac_rows[MAX_FACTIONS];
     int fac_count = vm38cd_collect_factions(&sc, fac_rows);
     uint32_t last_ng_steps = 0u;
+    bool event_modal = false;
+    int cur_evt_idx = 0;
+    uint32_t evt_shown_mask = 0u;
+    uint32_t last_evt_steps = 0u;
+    EventEffectResult last_evt_eff;
+    memset(&last_evt_eff, 0, sizeof(last_evt_eff));
+    bool court_modal = false;
+    int court_sel = 0;
+    int court_target_fid = 1;
+    int court_prestige = 50;
+    int court_rank = turn_court_rank_for_prestige(court_prestige);
+    uint8_t diplo_rel[MAX_FACTIONS];
+    for (int i = 0; i < MAX_FACTIONS; i++) diplo_rel[i] = 50u;
     DosSaveInfo dos_slots[DOS_SLOT_COUNT];
     snprintf(vm.user_savedata_path, sizeof(vm.user_savedata_path), "%s", VM38CD_USER_SAVEDATA_PATH);
     int dos_used_slots = vm38cd_scan_savedata_slots_at(vm38cd_active_savedata_path(), dos_slots);
@@ -5733,9 +5999,31 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             fmdrv_set_muted(&fmdrv, bgm_muted);
             snprintf(last_log, sizeof(last_log), "PC-98 OPL2 BGM: %s", bgm_muted ? "MUTED" : "PLAYING");
             need_redraw = true;
+        } else if (inp.key == YPHZ_KEY_H && !title_modal && !faction_modal && !savedata_modal && !battle_modal) {
+            event_modal = !event_modal;
+            if (event_modal) {
+                court_modal = false;
+                officer_modal = false;
+                const HistoricalEvent *ev = event_at(cur_evt_idx);
+                if (ev && evt_pack.data && ev->block != cur_evt_cg_blk) {
+                    free_decoded_image(&cur_evt_cg);
+                    if (npk_decode(&evt_pack, ev->block, &cur_evt_cg)) cur_evt_cg_blk = ev->block;
+                }
+            }
+            need_redraw = true;
+        } else if (inp.key == YPHZ_KEY_I && !title_modal && !faction_modal && !savedata_modal && !battle_modal) {
+            court_modal = !court_modal;
+            if (court_modal) {
+                event_modal = false;
+                officer_modal = false;
+                if (court_target_fid == player_fid) court_target_fid = (player_fid + 1) % MAX_FACTIONS;
+            }
+            need_redraw = true;
         } else if (inp.key == YPHZ_KEY_G && !savedata_modal) {
             title_modal = !title_modal;
             faction_modal = false;
+            event_modal = false;
+            court_modal = false;
             battle_modal = false;
             officer_modal = false;
             dos_used_slots = vm38cd_scan_savedata_slots_at(vm38cd_active_savedata_path(), dos_slots);
@@ -5961,6 +6249,77 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 }
                 need_redraw = true;
             }
+        } else if (event_modal) {
+            int n_ev = event_count();
+            if (inp.key == YPHZ_KEY_ESCAPE) {
+                event_modal = false;
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_LEFT || inp.key == YPHZ_KEY_A) {
+                cur_evt_idx = (cur_evt_idx + n_ev - 1) % n_ev;
+                const HistoricalEvent *ev = event_at(cur_evt_idx);
+                if (ev && evt_pack.data && ev->block != cur_evt_cg_blk) {
+                    free_decoded_image(&cur_evt_cg);
+                    if (npk_decode(&evt_pack, ev->block, &cur_evt_cg)) cur_evt_cg_blk = ev->block;
+                }
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_RIGHT || inp.key == YPHZ_KEY_D) {
+                cur_evt_idx = (cur_evt_idx + 1) % n_ev;
+                const HistoricalEvent *ev = event_at(cur_evt_idx);
+                if (ev && evt_pack.data && ev->block != cur_evt_cg_blk) {
+                    free_decoded_image(&cur_evt_cg);
+                    if (npk_decode(&evt_pack, ev->block, &cur_evt_cg)) cur_evt_cg_blk = ev->block;
+                }
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
+                vm38cd_trigger_historical_event(&vm, &sc, player_fid, cur_evt_idx,
+                                                &court_prestige, &last_evt_eff, &last_evt_steps);
+                court_rank = turn_court_rank_for_prestige(court_prestige);
+                evt_shown_mask |= (1u << (unsigned)(cur_evt_idx & 31));
+                snprintf(last_log, sizeof(last_log), "EVENT #%d TRIGGERED: P%+d M%+d G%+d (%u st)",
+                         cur_evt_idx + 1, last_evt_eff.d_prestige, last_evt_eff.d_morale,
+                         last_evt_eff.d_gold, (unsigned)last_evt_steps);
+                need_redraw = true;
+            }
+        } else if (court_modal) {
+            bool exec_cd = false;
+            if (inp.key == YPHZ_KEY_ESCAPE) {
+                court_modal = false;
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
+                court_sel = (court_sel + 3) % 4;
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_DOWN || inp.key == YPHZ_KEY_S) {
+                court_sel = (court_sel + 1) % 4;
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_LEFT || inp.key == YPHZ_KEY_A) {
+                do { court_target_fid = (court_target_fid + MAX_FACTIONS - 1) % MAX_FACTIONS; }
+                while (court_target_fid == player_fid);
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_RIGHT || inp.key == YPHZ_KEY_D) {
+                do { court_target_fid = (court_target_fid + 1) % MAX_FACTIONS; }
+                while (court_target_fid == player_fid);
+                need_redraw = true;
+            } else if (inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_4) {
+                court_sel = (int)(inp.key - YPHZ_KEY_1);
+                exec_cd = true;
+            } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
+                exec_cd = true;
+            } else if (inp.lbutton_pressed && inp.mouse_x >= 66 && inp.mouse_x < 574 &&
+                       inp.mouse_y >= 114 && inp.mouse_y < 114 + 4 * 28) {
+                int row = (inp.mouse_y - 114) / 28;
+                if (row >= 0 && row < 4) {
+                    court_sel = row;
+                    exec_cd = true;
+                }
+            }
+            if (exec_cd) {
+                uint32_t cstp = 0u;
+                vm38cd_exec_court_diplomacy(&vm, &sc, player_fid, sel_castle, court_target_fid,
+                                            court_sel, &court_prestige, &court_rank, diplo_rel,
+                                            &cstp, last_log, sizeof(last_log));
+                last_steps = cstp;
+                need_redraw = true;
+            }
         } else if (officer_modal) {
             if (inp.key == YPHZ_KEY_ESCAPE || inp.key == YPHZ_KEY_O) {
                 officer_modal = false;
@@ -6153,7 +6512,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_fill_rect(0, 0, PC98_WIDTH, 32, 1u);
             hal_video_draw_rect(0, 0, PC98_WIDTH, 32, 7u);
             char hdr[96];
-            snprintf(hdr, sizeof(hdr), "S%d %u/%02u P:F%02d CLN=%u TRP=%u G:Title L:Save F12:%s [%s]",
+            snprintf(hdr, sizeof(hdr), "S%d %u/%02u P:F%02d CLN=%u TRP=%u G:Tit L:Sav H:Ev I:Crt F12:%s [%s]",
                      cur_sc_idx + 1, (unsigned)camp.year, (unsigned)camp.month, player_fid,
                      (unsigned)camp.active_clans, (unsigned)camp.total_troops,
                      bgm_muted ? "OFF" : "BGM",
@@ -6349,6 +6708,20 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                              (unsigned)camp.year, (unsigned)camp.month,
                              ai_clans, ai_rep.domestic, ai_rep.attacks, ai_rep.captures,
                              player_fid, (unsigned)ai_stp);
+                    int ev_hit = event_match_date((int)camp.year, (int)camp.month);
+                    if (ev_hit >= 0 && !(evt_shown_mask & (1u << (unsigned)(ev_hit & 31)))) {
+                        cur_evt_idx = ev_hit;
+                        evt_shown_mask |= (1u << (unsigned)(ev_hit & 31));
+                        const HistoricalEvent *ev = event_at(cur_evt_idx);
+                        if (ev && evt_pack.data && ev->block != cur_evt_cg_blk) {
+                            free_decoded_image(&cur_evt_cg);
+                            if (npk_decode(&evt_pack, ev->block, &cur_evt_cg)) cur_evt_cg_blk = ev->block;
+                        }
+                        vm38cd_trigger_historical_event(&vm, &sc, player_fid, cur_evt_idx,
+                                                        &court_prestige, &last_evt_eff, &last_evt_steps);
+                        court_rank = turn_court_rank_for_prestige(court_prestige);
+                        event_modal = true;
+                    }
                 }
                 hal_video_draw_string_8x16(34, 278, last_log, 6u);
             } else if (trigger_bat_all) {
@@ -6370,6 +6743,12 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 vm38cd_draw_faction_modal(cur_sc_idx, fac_rows, fac_count, fac_sel, fac_scroll, last_ng_steps);
             } else if (savedata_modal) {
                 vm38cd_draw_savedata_modal(dos_slots, slot_sel, vm38cd_active_savedata_path());
+            } else if (event_modal) {
+                vm38cd_draw_event_modal(cur_evt_idx, &cur_evt_cg, &last_evt_eff, last_evt_steps);
+            } else if (court_modal) {
+                vm38cd_draw_court_modal(player_fid, sel_castle, sc.castles[sel_castle].gold,
+                                        court_prestige, court_rank,
+                                        court_target_fid, diplo_rel[court_target_fid], court_sel);
             } else if (battle_modal) {
                 vm38cd_draw_battle_modal(&sc, &vm, &vm_ks, &vm_gs, bat_cmd_sel, bat_att_form);
             } else if (officer_modal) {

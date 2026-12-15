@@ -460,3 +460,25 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
   - Test #13: `[VM38CD-SDL] user_savedata_write ok=1 slot=4 used=4/10 reload=1183/06 cfile_hdr=1183/06 steps=117 unhandled=0`
   - Test #14: `[VM38CD-SDL] ai_turn_player_skip ok=1 fid=2 ai_clans=8 ai_acts=8 dom=53 atk=0 cap=0 date=1183/07 steps=11349 unhandled=0`
 - `tools/run_regression.sh`: **238/238 PASS** (0 failed).
+
+## 29. Historical Event `Mainevt.gp` CG Modal & Imperial Court / Diplomacy (`28FD:*`) in `--vm38cd-sdl`
+
+### 29.1 Historical Event CG Modal (`H` key & Monthly Auto-Trigger, `src/main.c`)
+- Loaded `games/yphz/Mainevt.gp` (`NpkFile`) in `run_vm38cd_sdl` and added `vm38cd_trigger_historical_event()` + `vm38cd_draw_event_modal()`:
+  - Decodes authentic `Mainevt.gp` PC-98 event CG blocks (`160x128` / `128x128`) and blits them directly into the PC-98 Event Modal alongside Shift-JIS title, date, and gameplay effects (`d_gold`, `d_morale`, `d_prestige`, `affected_castles`).
+  - Executes live `Main.exe` `18A6:*` event P-Code entries (`0x1CED8..0x1D832`) and applies `event_apply_effect()`, re-syncing `Vm38cd` RAM (`vm38cd_map_scenario`).
+  - Automatically pops open when `event_match_date(year, month)` matches an unseen event after monthly AI advancement, and can be opened anytime via **`H`** (`Left/Right` to browse all historical events, `Enter` to trigger).
+
+### 29.2 Imperial Court & Diplomacy Modal (`I` key, `src/main.c`)
+- Added `vm38cd_exec_court_diplomacy()` + `vm38cd_draw_court_modal()` with clickable / `1-4` actions and `Left/Right` target clan cycling:
+  1. **Imperial Court Tribute** (`-200G`, live `0x21E34` `strat_imperial_court` + `turn_court_eval`, auto-invoking `28FD:2ADFE` on rank promotion).
+  2. **Petition Imperial Court Rank Grant** (`-300G`, live `28FD:2ADFE` `m11_court_rank_grant` + `0x21E34`).
+  3. **Diplomatic Goodwill Gift** (`-150G`, live `18A6:18CDC` `m2_clan_info_list` + `turn_diplomacy_eval`).
+  4. **Propose Formal Alliance** (`-250G`, live `0x18CDC` + `0x21E34`, elevating target clan relation to `85+` Allied).
+
+### 29.3 Verification
+- `make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged.
+- `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./bin/yphz_engine --vm38cd-sdl-selftest`: **ALL PASS**, including:
+  - Test #15: `[VM38CD-SDL] event_cg_pcode ok=1 ev=0 blk=0 cg=160x128 eff_p=20 steps=11 unhandled=0`
+  - Test #16: `[VM38CD-SDL] court_diplo_pcode ok=1 actions=4/4 prest=154 rank=2 rel=85 steps=8580 unhandled=0`
+- `tools/run_regression.sh`: **240/240 PASS** (0 failed).
