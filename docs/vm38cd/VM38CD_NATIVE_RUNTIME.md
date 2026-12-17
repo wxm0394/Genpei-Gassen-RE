@@ -598,3 +598,17 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
 - Test #21 (`resident_mainmap_handoff`) + Checks #245–#246 verify the complete chain `0x1E070` → `0x1EF7C` → `18A6:616C` → `1055:5DF8` → `3B1A:0EFC` yield (`efc=1 idle_d=0`) and two consecutive mouse-click resumes (`320,200` left-click → `160,120` right-click, `steps=20407 ui=15 unh=0`, returning cleanly to `VM38CD_YIELD`).
 - `make clean && make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched.
 - `tools/run_regression.sh`: **246/246 PASS** (0 failed).
+
+## 36. Direct Map-Click → `18A6:616C` (`18A6:5F9A`) Castle Selection & Domestic/Military Submenu
+
+### 36.1 Authentic `CStratMain` (`DS:0x91AC`) & `18A6:5F9A` Castle Selection (`include/vm38cd.h`, `src/vm38cd.c`, `src/vm38cd_hal.c`)
+- Added exact P-Code arities in `dispatch_call_target()` for `18A6:5F9A` (`0x1E9FA`, `CStratMain::select_castle(this, show, id)`, `nargs=3`) and message-box helpers `28FD:3996` (`0x2C966`, `nargs=1`), `28FD:3978` (`0x2C948`, `nargs=1`), and `28FD:39B8` (`0x2C988`, `nargs=2`).
+- Hardened `vm38cd_call()`, `vm38cd_start_resident()`, and `vm38cd_abort_resident()` in `src/vm38cd.c` to preserve and cleanly reset `SP`/`BP` (`0xFE00`) across nested P-Code calls inside a yielded resident session and across repeated resident restarts.
+- Upgraded `43B3:4496` (`th_43b3_4496_strat_main_ct`) to initialize `CStratMain` at `DS:0x91AC` (`+0x00` mode, `+0x02` selected castle `DS:0x91AE`, `+0x04` player clan ID), and registered `18A6:5F9A`'s authentic castle-branch native thunks: `43B3:217C` (`cas_tile_pos`), `18A6:1672` (`tile_to_pt`), `1055:1C66` (`cas_win_ct`), `1055:1D6A` (`cas_win_clr`), `1055:45A2` (`map_scroll_to`), `1055:1D48` (`cas_win_draw`, recording `VM38CD_UI_OP_TEXT` ops), plus `1055:37F6` (`ui_map_bg37f6`).
+- Added `vm38cd_hal_strat_select_castle(vm, castle_id, mx, my)` to mirror clicked map coordinates into `DS:0x08AC/0x08AE`, update `DS:0x91AC/0x91AE`, and invoke live `Main.exe` `18A6:5F9A` (`0x1E9FA`) while keeping `0x1EF7C` parked at `3B1A:0EFC`.
+
+### 36.2 Interactive `0x1EF7C` Map-Click HUD & `DS:0x918F` Strategic Submenus (`src/main.c`)
+- When Resident Mode (`F` key) is running `0x1EF7C` (`res_entry_idx == 1`), `vm38cd_draw_resident_strat_hud()` keeps the 1696×360 Japan map unobstructed and directly clickable on the left (`x=0..431, y=32..267`), docking the authentic `DS:0x918F` 5-category strategic command menu (**内政 / 軍事 / 人事 / 外交 / 終了**) on the right (`x=432..634`) and a compact `18A6:616C` VM telemetry bar along the bottom.
+- Left-clicking any castle on the map runs `vm38cd_hit_test_castle()` → `vm38cd_hal_strat_select_castle()` (`18A6:5F9A`, updating `DS:0x91AE`) and opens its Domestic/Military/Personnel/Diplomacy submenus; clicking submenu rows (`1`–`4`) runs live `Main.exe` P-Code (`0x1C292`, `0x330FA`, `0x33BF2`, `0x35230`, `0x29C32`, `0x26FEE`, `0x120E4`, `0x208AC`, `0x20AF8`) synced back to `Scenario` while remaining parked inside `18A6:616C`; clicking **終了** (`0x000D`) resumes `0x1EF7C` to advance the turn.
+- Added Test #22 (`resident_strat_click_submenu`) and Check #247: `hit=c0@95,218 ds91ae=0 sub=4/4 parked=1 end_st=YIELD steps=18844 unh=0`.
+- `make clean && make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**; `tools/run_regression.sh`: **247/247 PASS**.

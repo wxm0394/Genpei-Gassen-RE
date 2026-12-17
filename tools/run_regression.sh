@@ -458,6 +458,7 @@ check "VM38CD-SDL Resident 0x1E0B5 0xDE SWITCH_W real branches & 3B1A VRAM repla
 check "VM38CD-SDL 0x1E070 2nd-level submenu chains to OK & Map Sync" "\[VM38CD-SDL\] resident_submenu_chains ok=1 ng=OK\(4,[1-9][0-9]*st,ui=[1-9][0-9]*,unh=0\) sync=sc2/1184/f[0-9]+/c[0-9]+ ld=OK\([1-9][0-9]*st,ui=[1-9][0-9]*,unh=0\)" --vm38cd-sdl-selftest
 check "VM38CD-SDL Seamless 0x1E070 -> 0x1EF7C Player Command Loop (18A6:616C -> 1055:5DF8)" "\[VM38CD-SDL\] resident_mainmap_handoff ok=1 chain=0x1E070->0x1EF7C sc=2 st=YIELD efc=1 idle_d=0 depth=[3-9] res=2 mouse=320,200->160,120 steps=[1-9][0-9]* ui=([6-9]|[1-9][0-9]+) unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x1EF7C Mouse Click Coordinate Routing (DS:08AC/08AE)" "\[VM38CD-SDL\] resident_mainmap_handoff ok=1 .*mouse=320,200->160,120.*unh=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL 18A6:616C Direct Map-Click Castle Select & Domestic/Military Submenu" "\[VM38CD-SDL\] resident_strat_click_submenu ok=1 hit=c0@[0-9]+,[0-9]+ ds91ae=0 sub=4/4 parked=1 end_st=YIELD steps=[1-9][0-9]* unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

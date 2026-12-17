@@ -5554,6 +5554,238 @@ static void vm38cd_draw_resident_modal(const Vm38cd *vm,
                                "0/1/2:Choice  L/R-Click:Mouse  Arrows/ENT:Key  TAB:Entry  ESC:Exit", 5u);
 }
 
+static int vm38cd_hit_test_castle(const Scenario *sc, int map_scroll_x, int map_h, int mx, int my) {
+    if (!sc || map_h <= 0 || mx < 0 || mx >= 432 || my < 32 || my >= 268) return -1;
+    int best_cid = -1;
+    int best_d2  = 12 * 12 + 1;
+    for (int cid = 0; cid < sc->num_castles; cid++) {
+        int sx = sc->castles[cid].map_x - map_scroll_x;
+        int sy = 32 + (sc->castles[cid].map_y * 236) / map_h;
+        int dx = mx - sx;
+        int dy = my - sy;
+        int d2 = dx * dx + dy * dy;
+        if (dx >= -12 && dx <= 12 && dy >= -12 && dy <= 12 && d2 < best_d2) {
+            best_d2  = d2;
+            best_cid = cid;
+        }
+    }
+    return best_cid;
+}
+
+static bool vm38cd_exec_strat_submenu_cmd(Vm38cd *vm,
+                                          Scenario *sc,
+                                          Vm38cdCampaign *camp,
+                                          int tab,
+                                          int sub_idx,
+                                          int cid,
+                                          int tgt,
+                                          int player_fid,
+                                          char *out_log,
+                                          size_t log_cap) {
+    if (!vm || !sc || !camp || cid < 0 || cid >= sc->num_castles) return false;
+    if (tgt < 0 || tgt >= sc->num_castles) tgt = (cid + 1) % sc->num_castles;
+
+    bool prev_yield = vm->yield_on_event_poll;
+    bool prev_sw    = vm->enable_switch_w;
+    bool prev_rq    = vm->enable_ret_quote;
+    vm->yield_on_event_poll = false;
+    vm->enable_switch_w     = false;
+    vm->enable_ret_quote    = false;
+
+    uint32_t ret = 0u;
+    uint32_t s0  = vm->steps;
+    Vm38cdStatus st = VM38CD_OK;
+    const char *label = "CMD";
+
+    if (tab == 0) {
+        /* 内政 (Domestic) */
+        if (sub_idx == 0) {
+            uint16_t a[1] = { (uint16_t)cid };
+            st = vm38cd_call(vm, 0x1C292u, a, 1, &ret);
+            if (st == VM38CD_OK) {
+                uint16_t off = (uint16_t)((uint16_t)cid * 0x4Cu);
+                uint16_t g = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x38u));
+                uint16_t add = (uint16_t)((ret & 0xFFu) + 50u);
+                vm38cd_wr16(vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x38u), (uint16_t)(g + add));
+            }
+            label = "内政:開発/徴税(0x1C292)";
+        } else if (sub_idx == 1) {
+            uint16_t a[1] = { (uint16_t)cid };
+            st = vm38cd_call(vm, 0x330FAu, a, 1, &ret);
+            label = "内政:流鏑馬(0x330FA)";
+        } else if (sub_idx == 2) {
+            uint16_t a[1] = { (uint16_t)cid };
+            st = vm38cd_call(vm, 0x33BF2u, a, 1, &ret);
+            label = "内政:社寺参拝(0x33BF2)";
+        } else {
+            uint16_t a[1] = { (uint16_t)cid };
+            st = vm38cd_call(vm, 0x35230u, a, 1, &ret);
+            label = "内政:和歌の宴(0x35230)";
+        }
+    } else if (tab == 1) {
+        /* 軍事 (Military) */
+        if (sub_idx == 0) {
+            uint16_t a[1] = { (uint16_t)cid };
+            st = vm38cd_call(vm, 0x330FAu, a, 1, &ret);
+            if (st == VM38CD_OK) {
+                uint16_t off = (uint16_t)((uint16_t)cid * 0x4Cu);
+                uint16_t g = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x38u));
+                uint16_t t = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x3Au));
+                if (g >= 100u && t + 200u <= 60000u) {
+                    vm38cd_wr16(vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x38u), (uint16_t)(g - 100u));
+                    vm38cd_wr16(vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x3Au), (uint16_t)(t + 200u));
+                }
+            }
+            label = "軍事:徴兵/訓練(0x330FA)";
+        } else if (sub_idx == 1) {
+            uint16_t a[2] = { (uint16_t)cid, (uint16_t)tgt };
+            st = vm38cd_call(vm, 0x29C32u, a, 2, &ret);
+            label = "軍事:城防評価(0x29C32)";
+        } else {
+            uint16_t a[2] = { (uint16_t)cid, (uint16_t)tgt };
+            st = vm38cd_call(vm, 0x26FEEu, a, 2, &ret);
+            label = "軍事:出陣合戦(0x26FEE)";
+        }
+    } else if (tab == 2) {
+        /* 人事 (Personnel) */
+        if (sub_idx == 0) {
+            uint16_t a[1] = { (uint16_t)cid };
+            st = vm38cd_call(vm, 0x35230u, a, 1, &ret);
+            label = "人事:武将褒美(0x35230)";
+        } else {
+            st = vm38cd_call(vm, 0x120E4u, NULL, 0, &ret);
+            label = "人事:城内巡検(0x120E4)";
+        }
+    } else {
+        /* 外交 (Diplomacy) */
+        if (sub_idx == 0) {
+            uint16_t a[1] = { (uint16_t)player_fid };
+            st = vm38cd_call(vm, 0x208ACu, a, 1, &ret);
+            label = "外交:朝廷献金(0x208AC)";
+        } else {
+            uint16_t tf = (uint16_t)((sc->castles[tgt].faction_id >= 0 && sc->castles[tgt].faction_id < 16)
+                                     ? sc->castles[tgt].faction_id : 1);
+            uint16_t a[2] = { (uint16_t)player_fid, tf };
+            st = vm38cd_call(vm, 0x20AF8u, a, 2, &ret);
+            label = "外交:同盟親善(0x20AF8)";
+        }
+    }
+
+    vm->yield_on_event_poll = prev_yield;
+    vm->enable_switch_w     = prev_sw;
+    vm->enable_ret_quote    = prev_rq;
+
+    vm38cd_sync_scenario_from_ram(vm, sc);
+    uint32_t tot_trp = 0u;
+    for (int ci = 0; ci < sc->num_castles; ci++) tot_trp += (uint32_t)(sc->castles[ci].troops > 0 ? sc->castles[ci].troops : 0);
+    camp->total_troops = tot_trp;
+    uint32_t dsteps = vm->steps - s0;
+    if (out_log && log_cap > 0) {
+        snprintf(out_log, log_cap, "18A6:616C C#%02d %s -> %s ret=0x%04X (%ust unh=%d)",
+                 cid, label, vm38cd_status_str(st), (unsigned)(ret & 0xFFFFu),
+                 (unsigned)dsteps, vm->unhandled_count);
+    }
+    return (st == VM38CD_OK && vm->unhandled_count == 0);
+}
+
+static void vm38cd_draw_resident_strat_hud(const Vm38cd *vm,
+                                           const Scenario *sc,
+                                           int sel_castle,
+                                           int cur_tgt,
+                                           int tab,
+                                           Vm38cdStatus last_st) {
+    if (!vm || !sc) return;
+    if (sel_castle < 0 || sel_castle >= sc->num_castles) sel_castle = 0;
+    uint16_t ds_cid = vm38cd_rd16(vm, vm->ds, 0x91AEu);
+    uint16_t ds_mx  = vm38cd_rd16(vm, vm->ds, 0x08ACu);
+    uint16_t ds_my  = vm38cd_rd16(vm, vm->ds, 0x08AEu);
+    uint16_t off    = (uint16_t)((uint16_t)sel_castle * 0x4Cu);
+    uint16_t fac    = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x28u));
+    uint16_t trp    = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x3Au));
+    uint16_t gld    = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x38u));
+
+    /* Right Panel: 18A6:616C Selected Castle & DS:0x918F Category/Submenu */
+    const int px = 432, py = 36, pw = 202, ph = 232;
+    hal_video_fill_rect(px, py, pw, ph, 1u);
+    hal_video_draw_rect(px, py, pw, ph, 7u);
+    hal_video_draw_rect(px + 2, py + 2, pw - 4, ph - 4, 6u);
+
+    char hdr[48];
+    snprintf(hdr, sizeof(hdr), "18A6:616C C#%02d(91AE:%02u)", sel_castle, (unsigned)(ds_cid & 0xFFu));
+    hal_video_draw_string_8x16(px + 8, py + 6, hdr, 6u);
+    char stat[48];
+    snprintf(stat, sizeof(stat), "F:%u TRP:%u G:%u", (unsigned)fac, (unsigned)trp, (unsigned)gld);
+    hal_video_draw_string_8x16(px + 8, py + 24, stat, 7u);
+
+    /* 5 Authentic DS:0x918F Tabs: 内政 / 軍事 / 人事 / 外交 / 終了 */
+    const char *tabs_ja[5] = { "内政", "軍事", "人事", "外交", "終了" };
+    const char *tabs_zh[5] = { "内政", "军事", "人事", "外交", "结束" };
+    for (int t = 0; t < 5; t++) {
+        int tx = px + 6 + t * 38;
+        int ty = py + 44;
+        uint8_t bg = (t == 4) ? 2u : ((t == tab) ? 6u : 0u);
+        uint8_t fg = (t == tab || t == 4) ? 0u : 7u;
+        hal_video_fill_rect(tx, ty, 36, 20, bg);
+        hal_video_draw_rect(tx, ty, 36, 20, 7u);
+        vm38cd_draw_ui_text(tx + 2, ty + 2, tabs_ja[t], tabs_zh[t], fg);
+    }
+
+    /* Active Submenu Commands (4 rows, y=70..182) */
+    const char *sub_ja[4][4] = {
+        { "1:開発/徴税 [1C292]", "2:流鏑馬    [330FA]", "3:社寺参拝  [33BF2]", "4:和歌の宴  [35230]" },
+        { "1:徴兵/訓練 [330FA]", "2:城防評価  [29C32]", "3:出陣合戦  [26FEE]", "4:目標切替  [TGT]  " },
+        { "1:武将褒美  [35230]", "2:城内巡検  [120E4]", "3:武将一覧  [OFF]  ", "4:次城選択  [NEXT] " },
+        { "1:朝廷献金  [208AC]", "2:同盟親善  [20AF8]", "3:朝廷画面  [CRT]  ", "4:次月進行  [END]  " }
+    };
+    const char *sub_zh[4][4] = {
+        { "1:开发/征税 [1C292]", "2:流镝马    [330FA]", "3:社寺参拜  [33BF2]", "4:和歌之宴  [35230]" },
+        { "1:征兵/训练 [330FA]", "2:城防评估  [29C32]", "3:出阵合战  [26FEE]", "4:切换目标  [TGT]  " },
+        { "1:武将褒奖  [35230]", "2:城内巡检  [120E4]", "3:武将一览  [OFF]  ", "4:切换城池  [NEXT] " },
+        { "1:朝廷献金  [208AC]", "2:同盟亲善  [20AF8]", "3:朝廷界面  [CRT]  ", "4:结束回合  [END]  " }
+    };
+    int cur_t = (tab >= 0 && tab < 4) ? tab : 0;
+    for (int r = 0; r < 4; r++) {
+        int ry = py + 70 + r * 28;
+        hal_video_fill_rect(px + 6, ry, pw - 12, 24, 0u);
+        hal_video_draw_rect(px + 6, ry, pw - 12, 24, 3u);
+        vm38cd_draw_ui_text(px + 10, ry + 4, sub_ja[cur_t][r], sub_zh[cur_t][r], 7u);
+    }
+
+    char tgt_l[48];
+    snprintf(tgt_l, sizeof(tgt_l), "TGT:C#%02d M(%u,%u)", cur_tgt, (unsigned)ds_mx, (unsigned)ds_my);
+    hal_video_draw_string_8x16(px + 8, py + 186, tgt_l, 3u);
+    char unh_l[48];
+    snprintf(unh_l, sizeof(unh_l), "ST:%u UI:%d UNH:%d",
+             (unsigned)vm->res_total_steps, vm->ui_ops_count, vm->unhandled_count);
+    hal_video_draw_string_8x16(px + 8, py + 206, unh_l, 5u);
+
+    /* Bottom Bar: 0x1EF7C Resident Status & Control Buttons */
+    const int bx = 12, by = 272, bw = 616, bh = 96;
+    hal_video_fill_rect(bx, by, bw, bh, 1u);
+    hal_video_draw_rect(bx, by, bw, bh, 7u);
+    const char *st_lbl = (last_st == VM38CD_YIELD)
+                             ? (vm->yielded_at_kbd_hit ? "YIELD @ 28FD:36AC" : "YIELD @ 3B1A:0EFC")
+                             : vm38cd_status_str(last_st);
+    char b1[96];
+    snprintf(b1, sizeof(b1), "0x1EF7C [18A6:616C->1055:5DF8] %s D:%d Y:%u R:%u",
+             st_lbl, vm->depth, (unsigned)vm->yield_count, (unsigned)vm->res_resume_count);
+    hal_video_draw_string_8x16(bx + 10, by + 8, b1, 6u);
+    vm38cd_draw_ui_text(bx + 10, by + 30,
+                        "地図の城を左クリック->18A6:5F9A選択 / 1-4:実行 / A,D:地図スクロール",
+                        "左键点击地图城池->18A6:5F9A选中 / 1-4:执行子指令 / A,D:滚动地图", 7u);
+
+    const char *cbtn_ja[3] = { "終了/次月", "切入口(TAB)", "退出(ESC)" };
+    const char *cbtn_zh[3] = { "结束/次月", "切入口(TAB)", "退出(ESC)" };
+    for (int i = 0; i < 3; i++) {
+        int cx = bx + 10 + i * 116;
+        int cy = by + 56;
+        uint8_t bg = (i == 2) ? 2u : ((i == 0) ? 6u : 3u);
+        hal_video_fill_rect(cx, cy, 108, 24, bg);
+        hal_video_draw_rect(cx, cy, 108, 24, 7u);
+        vm38cd_draw_ui_text(cx + 8, cy + 4, cbtn_ja[i], cbtn_zh[i], 0u);
+    }
+}
+
 static bool vm38cd_sync_resident_campaign_launch(Vm38cd *vm,
                                                  Scenario *sc,
                                                  Vm38cdCampaign *camp,
@@ -6293,8 +6525,56 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                (unsigned)mm_mx1, (unsigned)mm_my1, (unsigned)mm_mx2, (unsigned)mm_my2,
                (unsigned)mm_steps, mm_ui, mm_unh);
 
+        /* 22. Direct Map-Click -> 18A6:616C (18A6:5F9A) Castle Select + Domestic/Military Submenu */
+        vm.unhandled_count = 0;
+        vm38cd_ui_clear_ops(&vm);
+        vm38cd_map_scenario(&vm, &sc);
+        vm38cd_set_player_faction(&vm, &sc, mm_fid >= 0 ? mm_fid : 0, NULL);
+        vm.probe_mode = false;
+        uint32_t s22_ret = 0u;
+        Vm38cdStatus s22_st = vm38cd_start_resident_entry(&vm, 1, &s22_ret);
+        int s22_cid = 0;
+        int s22_scroll = sc.castles[s22_cid].map_x - 200;
+        if (s22_scroll < 0) s22_scroll = 0;
+        int s22_px = sc.castles[s22_cid].map_x - s22_scroll;
+        int s22_py = 32 + (sc.castles[s22_cid].map_y * 236) / (map_h > 0 ? map_h : 360);
+        int s22_hit = vm38cd_hit_test_castle(&sc, s22_scroll, map_h > 0 ? map_h : 360, s22_px, s22_py);
+        Vm38cdStatus s22_sel_st = (s22_hit >= 0)
+                                      ? vm38cd_hal_strat_select_castle(&vm, (uint16_t)s22_hit,
+                                                                       (uint16_t)s22_px, (uint16_t)s22_py)
+                                      : VM38CD_ERR_BAD_IMAGE;
+        uint16_t s22_ds91ae = vm38cd_rd16(&vm, vm.ds, 0x91AEu);
+        uint16_t s22_dsmx   = vm38cd_rd16(&vm, vm.ds, 0x08ACu);
+        uint16_t s22_dsmy   = vm38cd_rd16(&vm, vm.ds, 0x08AEu);
+        int s22_sub_ok = 0;
+        char s22_log[128];
+        if (s22_hit >= 0 && s22_sel_st == VM38CD_OK) {
+            if (vm38cd_exec_strat_submenu_cmd(&vm, &sc, &mm_camp, 0, 0, s22_hit, 1, mm_fid >= 0 ? mm_fid : 0, s22_log, sizeof(s22_log))) s22_sub_ok++;
+            if (vm38cd_exec_strat_submenu_cmd(&vm, &sc, &mm_camp, 0, 1, s22_hit, 1, mm_fid >= 0 ? mm_fid : 0, s22_log, sizeof(s22_log))) s22_sub_ok++;
+            if (vm38cd_exec_strat_submenu_cmd(&vm, &sc, &mm_camp, 1, 1, s22_hit, 1, mm_fid >= 0 ? mm_fid : 0, s22_log, sizeof(s22_log))) s22_sub_ok++;
+            if (vm38cd_exec_strat_submenu_cmd(&vm, &sc, &mm_camp, 1, 2, s22_hit, 1, mm_fid >= 0 ? mm_fid : 0, s22_log, sizeof(s22_log))) s22_sub_ok++;
+        }
+        bool s22_still_yield = (vm38cd_is_resident_active(&vm) && vm.yielded_at_0efc);
+        if (s22_st == VM38CD_YIELD) {
+            vm38cd_hal_push_key(&vm, 0x000Du); /* End Turn inside 18A6:616C */
+            s22_st = vm38cd_resume_resident(&vm, &s22_ret);
+        }
+        int s22_unh = vm.unhandled_count;
+        uint32_t s22_steps = vm.res_total_steps;
+        vm38cd_abort_resident(&vm);
+        vm.probe_mode = prev_probe;
+        bool strat_sub_ok = (s22_hit == s22_cid && s22_sel_st == VM38CD_OK &&
+                             s22_ds91ae == (uint16_t)s22_hit &&
+                             s22_dsmx == (uint16_t)s22_px && s22_dsmy == (uint16_t)s22_py &&
+                             s22_sub_ok == 4 && s22_still_yield &&
+                             s22_st == VM38CD_YIELD && s22_unh == 0);
+        printf("[VM38CD-SDL] resident_strat_click_submenu ok=%d hit=c%d@%d,%d ds91ae=%u sub=%d/4 parked=%d end_st=%s steps=%u unh=%d\n",
+               strat_sub_ok ? 1 : 0, s22_hit, s22_px, s22_py, (unsigned)s22_ds91ae,
+               s22_sub_ok, s22_still_yield ? 1 : 0, vm38cd_status_str(s22_st),
+               (unsigned)s22_steps, s22_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -6348,6 +6628,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     bool court_modal = false;
     int court_sel = 0;
     bool resident_modal = false;
+    int  res_strat_tab = 0;
     int res_entry_idx = 0;
     Vm38cdStatus res_last_st = VM38CD_OK;
     uint32_t res_last_ret = 0u;
@@ -6464,6 +6745,123 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 snprintf(last_log, sizeof(last_log), "RESIDENT LOOP EXITED -> MAP");
             }
             need_redraw = true;
+        } else if (resident_modal && res_entry_idx == 1 && map_view && japan_map) {
+            bool do_end_turn = false;
+            bool do_switch   = false;
+            bool do_exit     = false;
+            int  run_sub     = -1;
+            if (inp.key == YPHZ_KEY_ESCAPE) {
+                do_exit = true;
+            } else if (inp.key == YPHZ_KEY_TAB) {
+                do_switch = true;
+            } else if (inp.key == YPHZ_KEY_LEFT || inp.key == YPHZ_KEY_A) {
+                map_scroll_x -= 48;
+                if (map_scroll_x < 0) map_scroll_x = 0;
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_RIGHT || inp.key == YPHZ_KEY_D) {
+                map_scroll_x += 48;
+                if (map_scroll_x > map_w - PC98_WIDTH) map_scroll_x = map_w - PC98_WIDTH;
+                need_redraw = true;
+            } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
+                do_end_turn = true;
+            } else if (inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_4) {
+                run_sub = (int)(inp.key - YPHZ_KEY_1);
+            } else if (inp.lbutton_pressed) {
+                if (inp.mouse_x < 432 && inp.mouse_y >= 32 && inp.mouse_y < 268) {
+                    int hit = vm38cd_hit_test_castle(&sc, map_scroll_x, map_h, inp.mouse_x, inp.mouse_y);
+                    if (hit >= 0) {
+                        Vm38cdStatus sst = vm38cd_hal_strat_select_castle(&vm, (uint16_t)hit,
+                                                                          (uint16_t)inp.mouse_x,
+                                                                          (uint16_t)inp.mouse_y);
+                        sel_castle = hit;
+                        tgt_idx = 0;
+                        snprintf(last_log, sizeof(last_log),
+                                 "18A6:5F9A SELECT C#%02d @(%d,%d) DS91AE=%u %s",
+                                 hit, inp.mouse_x, inp.mouse_y,
+                                 (unsigned)vm38cd_rd16(&vm, vm.ds, 0x91AEu),
+                                 vm38cd_status_str(sst));
+                        need_redraw = true;
+                    }
+                } else if (inp.mouse_x >= 438 && inp.mouse_x < 628 && inp.mouse_y >= 80 && inp.mouse_y < 100) {
+                    int t = (inp.mouse_x - 438) / 38;
+                    if (t >= 0 && t < 4) {
+                        res_strat_tab = t;
+                        need_redraw = true;
+                    } else if (t == 4) {
+                        do_end_turn = true;
+                    }
+                } else if (inp.mouse_x >= 438 && inp.mouse_x < 628 && inp.mouse_y >= 106 && inp.mouse_y < 218) {
+                    int r = (inp.mouse_y - 106) / 28;
+                    if (r >= 0 && r < 4) run_sub = r;
+                } else if (inp.mouse_y >= 328 && inp.mouse_y < 352 && inp.mouse_x >= 22 && inp.mouse_x < 370) {
+                    int bi = (inp.mouse_x - 22) / 116;
+                    if (bi == 0) do_end_turn = true;
+                    else if (bi == 1) do_switch = true;
+                    else if (bi == 2) do_exit = true;
+                }
+            } else if (inp.rbutton_pressed) {
+                int cx = inp.mouse_x < 0 ? 0 : (inp.mouse_x > 639 ? 639 : inp.mouse_x);
+                int cy = inp.mouse_y < 0 ? 0 : (inp.mouse_y > 399 ? 399 : inp.mouse_y);
+                vm38cd_wr16(&vm, vm.ds, 0x08ACu, (uint16_t)cx);
+                vm38cd_wr16(&vm, vm.ds, 0x08AEu, (uint16_t)cy);
+                res_strat_tab = 0;
+                need_redraw = true;
+            }
+
+            if (run_sub >= 0) {
+                if (res_strat_tab == 1 && run_sub == 3) {
+                    if (cur_tgt_cnt > 0) tgt_idx = (tgt_idx + 1) % cur_tgt_cnt;
+                    need_redraw = true;
+                } else if (res_strat_tab == 2 && run_sub == 2) {
+                    resident_modal = false;
+                    officer_modal = true;
+                    off_sel = 0;
+                    need_redraw = true;
+                } else if (res_strat_tab == 2 && run_sub == 3) {
+                    int nxt = (sel_castle + 1) % sc.num_castles;
+                    (void)vm38cd_hal_strat_select_castle(&vm, (uint16_t)nxt, 200u, 150u);
+                    sel_castle = nxt; tgt_idx = 0;
+                    need_redraw = true;
+                } else if (res_strat_tab == 3 && run_sub == 2) {
+                    resident_modal = false;
+                    court_modal = true;
+                    need_redraw = true;
+                } else if (res_strat_tab == 3 && run_sub == 3) {
+                    do_end_turn = true;
+                } else {
+                    (void)vm38cd_exec_strat_submenu_cmd(&vm, &sc, &camp, res_strat_tab, run_sub,
+                                                        sel_castle, cur_tgt, player_fid,
+                                                        last_log, sizeof(last_log));
+                    need_redraw = true;
+                }
+            }
+            if (do_exit) {
+                vm38cd_abort_resident(&vm);
+                resident_modal = false;
+                snprintf(last_log, sizeof(last_log), "RESIDENT LOOP EXITED -> MAP");
+                need_redraw = true;
+            } else if (do_switch) {
+                res_entry_idx = (res_entry_idx + 1) % VM38CD_RES_ENTRY_COUNT;
+                res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
+                need_redraw = true;
+            } else if (do_end_turn) {
+                if (!vm38cd_is_resident_active(&vm)) {
+                    res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
+                }
+                vm38cd_hal_push_key(&vm, 0x000Du);
+                res_last_st = vm38cd_resume_resident(&vm, &res_last_ret);
+                vm38cd_sync_scenario_from_ram(&vm, &sc);
+                uint32_t et_trp = 0u;
+                for (int ci = 0; ci < sc.num_castles; ci++) et_trp += (uint32_t)(sc.castles[ci].troops > 0 ? sc.castles[ci].troops : 0);
+                camp.total_troops = et_trp;
+                snprintf(last_log, sizeof(last_log),
+                         "0x1EF7C END TURN -> %s (y=%u ui=%d st=%u unh=%d)",
+                         vm38cd_status_str(res_last_st), (unsigned)vm.yield_count,
+                         vm.ui_ops_count, (unsigned)vm.res_total_steps, vm.unhandled_count);
+                need_redraw = true;
+            } else if (vm38cd_is_resident_active(&vm)) {
+                res_last_st = vm38cd_resume_resident(&vm, &res_last_ret);
+            }
         } else if (resident_modal) {
             uint16_t send_key = 0u;
             bool send_choice = false;
@@ -7313,7 +7711,11 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             } else if (event_modal) {
                 vm38cd_draw_event_modal(cur_evt_idx, &cur_evt_cg, &last_evt_eff, last_evt_steps);
             } else if (resident_modal) {
-                vm38cd_draw_resident_modal(&vm, res_entry_idx, res_last_st, res_last_ret);
+                if (res_entry_idx == 1 && map_view && japan_map) {
+                    vm38cd_draw_resident_strat_hud(&vm, &sc, sel_castle, cur_tgt, res_strat_tab, res_last_st);
+                } else {
+                    vm38cd_draw_resident_modal(&vm, res_entry_idx, res_last_st, res_last_ret);
+                }
             } else if (court_modal) {
                 vm38cd_draw_court_modal(player_fid, sel_castle, sc.castles[sel_castle].gold,
                                         court_prestige, court_rank,

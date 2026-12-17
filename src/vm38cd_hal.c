@@ -2536,6 +2536,74 @@ static Vm38cdStatus th_43b3_00a8_off_alive(Vm38cd *vm, const uint16_t *a, uint8_
     return VM38CD_OK;
 }
 
+/* 43B3:4496 (0x47FC6): CStratMain::ctor(this=&DS:0x91AC, clan_id, mode) */
+static Vm38cdStatus th_43b3_4496_strat_main_ct(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 3 && a[0] != 0u) {
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 0x00u), a[2]);   /* mode: 0=castle, 1=unit */
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 0x02u), 0xFFFFu);/* selected castle/unit id */
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 0x04u), a[1]);   /* player clan_id */
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 0x06u), 0u);     /* castle info window ptr */
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 0x08u), 0u);     /* unit info window ptr */
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+/* 43B3:217C (0x45CAC): castle tile coordinate word (+0x10) */
+static Vm38cdStatus th_43b3_217c_cas_tile_pos(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t cid = n ? a[0] : 0u;
+    if (cid >= (uint16_t)VM38CD_MAX_CASTLES) { *r = 0u; return VM38CD_OK; }
+    *r = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(castle_off(cid) + 0x10u));
+    return VM38CD_OK;
+}
+
+/* 1055:1C66: CCastleWin::ctor(ptr) -> returns ptr */
+static Vm38cdStatus th_1055_1c66_cas_win_ct(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)u;
+    *r = n ? a[0] : 0u;
+    return VM38CD_OK;
+}
+
+/* 1055:1D48: CCastleWin::draw(win_ptr, castle_id) -> records castle selection UI op */
+static Vm38cdStatus th_1055_1d48_cas_win_draw(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    vm->hal_video_ops++;
+    uint16_t cid = (n >= 2) ? a[1] : (n >= 1 ? a[0] : 0u);
+    if (cid < (uint16_t)VM38CD_MAX_CASTLES) {
+        vm38cd_wr16(vm, vm->ds, 0x91AEu, cid);
+        Vm38cdUiOp op;
+        memset(&op, 0, sizeof(op));
+        op.kind = VM38CD_UI_OP_TEXT;
+        op.x = 16; op.y = 16; op.fg = 6u;
+        uint16_t off = castle_off(cid);
+        uint16_t fac = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x28u));
+        uint16_t trp = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x3Au));
+        snprintf(op.text, sizeof(op.text), "CASTLE #%02u FAC:%u TRP:%u",
+                 (unsigned)cid, (unsigned)fac, (unsigned)trp);
+        vm_ui_push_op(vm, &op);
+        vm->ui_text_draws++;
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+/* 18A6:1672: tile_to_pt(&CPoint, tile_pos) -> writes pixel (x,y) to SS:a[0] and returns a[0] */
+static Vm38cdStatus th_18a6_1672_tile_to_pt(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t pt_off = (n >= 1) ? a[0] : 0u;
+    uint16_t tile   = (n >= 2) ? a[1] : 0u;
+    uint16_t px = (uint16_t)((tile & 0x3Fu) * 24u);
+    uint16_t py = (uint16_t)(((tile >> 6) & 0x3Fu) * 16u);
+    if (pt_off != 0u) {
+        vm38cd_wr16(vm, vm->ss, pt_off, px);
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(pt_off + 2u), py);
+    }
+    *r = pt_off;
+    return VM38CD_OK;
+}
+
 /* 28FD:394C (0x2C91C): message-script byte reader; returns 0x0002 (KOEI EOT) when stream is empty/unopened so 28FD:3C78 exits cleanly. */
 static Vm38cdStatus th_28fd_394c_msg_getc(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
     (void)vm; (void)a; (void)n; (void)u;
@@ -2851,7 +2919,14 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x43B3u, 0x2D30u, th_cas_word_fld,                1, VM38CD_RET_W16,  "cas_w48",       (void *)(uintptr_t)0x48u);
     vm38cd_register_native(vm, 0x43B3u, 0x00A8u, th_43b3_00a8_off_alive,         1, VM38CD_RET_W16,  "off_alive",     NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x006Cu, th_43b3_00a8_off_alive,         1, VM38CD_RET_W16,  "off_present",   NULL);
-    vm38cd_register_native(vm, 0x43B3u, 0x4496u, th_ui_noop_void,                3, VM38CD_RET_VOID, "strat_main_ct", NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x4496u, th_43b3_4496_strat_main_ct,     3, VM38CD_RET_VOID, "strat_main_ct", NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x217Cu, th_43b3_217c_cas_tile_pos,      1, VM38CD_RET_W16,  "cas_tile_pos",  NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x1C66u, th_1055_1c66_cas_win_ct,        1, VM38CD_RET_W16,  "cas_win_ct",    NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x1D6Au, th_ui_noop_void,                1, VM38CD_RET_VOID, "cas_win_clr",   NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x45A2u, th_ui_noop_void,                2, VM38CD_RET_VOID, "map_scroll_to", NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x1D48u, th_1055_1d48_cas_win_draw,      2, VM38CD_RET_VOID, "cas_win_draw",  NULL);
+    vm38cd_register_native(vm, 0x18A6u, 0x1672u, th_18a6_1672_tile_to_pt,       2, VM38CD_RET_W16,  "tile_to_pt",    NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x37F6u, th_ui_noop_void,                0, VM38CD_RET_VOID, "ui_map_bg37f6", NULL);
 }
 
 /* ============================================================================
@@ -2891,6 +2966,36 @@ void vm38cd_hal_push_mouse_click(Vm38cd *vm, uint16_t x, uint16_t y, uint16_t bt
     vm->mouse_btn = btn;
     vm38cd_wr16(vm, vm->ds, 0x08ACu, x);
     vm38cd_wr16(vm, vm->ds, 0x08AEu, y);
+}
+
+/* Select castle `castle_id` inside Main.exe's 18A6:616C CStratMain (DS:0x91AC) by
+ * updating DS:0x08AC/0x08AE mouse coordinates and invoking 18A6:5F9A (0x1E9FA). */
+Vm38cdStatus vm38cd_hal_strat_select_castle(Vm38cd *vm, uint16_t castle_id, uint16_t mx, uint16_t my) {
+    if (!vm || !vm->loaded || castle_id >= (uint16_t)VM38CD_MAX_CASTLES) {
+        return VM38CD_ERR_BAD_IMAGE;
+    }
+    vm->mouse_x = mx;
+    vm->mouse_y = my;
+    vm38cd_wr16(vm, vm->ds, 0x08ACu, mx);
+    vm38cd_wr16(vm, vm->ds, 0x08AEu, my);
+    vm38cd_wr16(vm, vm->ds, 0x91ACu, 0u);        /* CStratMain+0x00 = castle mode */
+    vm38cd_wr16(vm, vm->ds, 0x91AEu, castle_id); /* CStratMain+0x02 = selected castle */
+
+    bool prev_yield = vm->yield_on_event_poll;
+    bool prev_sw    = vm->enable_switch_w;
+    bool prev_rq    = vm->enable_ret_quote;
+    vm->yield_on_event_poll = false;
+    vm->enable_switch_w     = true;
+    vm->enable_ret_quote    = true;
+    uint16_t args[3] = { 0x91ACu, 1u, castle_id };
+    uint32_t ret = 0u;
+    Vm38cdStatus st = vm38cd_call(vm, 0x1E9FAu, args, 3, &ret);
+    vm->yield_on_event_poll = prev_yield;
+    vm->enable_switch_w     = prev_sw;
+    vm->enable_ret_quote    = prev_rq;
+    /* Ensure CStratMain+0x02 holds the selected castle even if 1055:0E28 returned 0 */
+    vm38cd_wr16(vm, vm->ds, 0x91AEu, castle_id);
+    return st;
 }
 
 static uint16_t vm38cd_hal_pop_key(Vm38cd *vm) {

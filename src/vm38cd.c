@@ -731,6 +731,10 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54B1Eu && vm->osp >= 4) nargs = 4;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54AE2u && vm->osp >= 1) nargs = 1;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2CC48u && vm->osp >= 1) nargs = 1;
+    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x1E9FAu && vm->osp >= 3) nargs = 3;
+    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2C966u && vm->osp >= 1) nargs = 1;
+    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2C948u && vm->osp >= 1) nargs = 1;
+    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2C988u && vm->osp >= 2) nargs = 2;
     if (nargs > 16) nargs = 16;
     if (nargs > vm->osp) nargs = vm->osp;
 
@@ -2178,6 +2182,8 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
 
     int start_depth = vm->depth;
     int start_osp = vm->osp;
+    uint16_t start_sp = vm->sp;
+    uint16_t start_bp = vm->bp;
     vm->cmp_valid = false;
 
     Vm38cdStatus st = push_pcode_frame(vm, entry, args, nargs);
@@ -2187,6 +2193,8 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
     if (st != VM38CD_OK && st != VM38CD_YIELD) {
         vm->depth = start_depth;
         vm->osp = start_osp;
+        vm->sp = start_sp;
+        vm->bp = start_bp;
     }
     return st;
 }
@@ -2202,6 +2210,10 @@ Vm38cdStatus vm38cd_start_resident(Vm38cd *vm,
     const Vm38cdFunc *entry = vm38cd_find_func(vm, func_lin);
     if (!entry) return VM38CD_ERR_FUNC_NOT_FOUND;
 
+    if (vm->depth == 0) {
+        vm->sp = 0xFE00u;
+        vm->bp = 0xFE00u;
+    }
     vm->res_entry_lin = func_lin;
     vm->res_base_depth = vm->depth;
     vm->res_base_osp = vm->osp;
@@ -2276,6 +2288,7 @@ void vm38cd_abort_resident(Vm38cd *vm) {
         vm->depth = vm->res_base_depth;
         vm->osp = vm->res_base_osp;
         if (vm->depth > 0) vm->bp = vm->frames[vm->depth - 1].bp;
+        else { vm->sp = 0xFE00u; vm->bp = 0xFE00u; }
     }
     vm->res_active = false;
     vm->yielded_at_0efc = false;

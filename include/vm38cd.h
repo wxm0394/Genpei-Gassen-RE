@@ -296,6 +296,7 @@ void vm38cd_attach_hal(Vm38cd *vm, const Vm38cdHal *hal);
 bool vm38cd_hal_push_key(Vm38cd *vm, uint16_t key_code);
 bool vm38cd_hal_push_menu_choice(Vm38cd *vm, uint16_t choice);
 void vm38cd_hal_push_mouse_click(Vm38cd *vm, uint16_t x, uint16_t y, uint16_t btn);
+Vm38cdStatus vm38cd_hal_strat_select_castle(Vm38cd *vm, uint16_t castle_id, uint16_t mx, uint16_t my);
 void vm38cd_ui_clear_ops(Vm38cd *vm);
 int  vm38cd_ui_replay_to_hal_video(const Vm38cd *vm, int vx, int vy, int vw, int vh);
 
