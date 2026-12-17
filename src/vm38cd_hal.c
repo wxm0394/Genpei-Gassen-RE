@@ -664,16 +664,63 @@ static size_t vm_read_ds_str(const Vm38cd *vm, uint16_t off, char *out, size_t c
     return len;
 }
 
+void vm38cd_ui_clear_ops(Vm38cd *vm) {
+    if (!vm) return;
+    vm->ui_ops_count = 0;
+}
+
+static void vm_ui_push_op(Vm38cd *vm, const Vm38cdUiOp *op) {
+    if (!vm || !op) return;
+    vm->ui_ops_total++;
+    if (vm->ui_ops_count >= VM38CD_UI_OPS_CAP) {
+        memmove(&vm->ui_ops[0], &vm->ui_ops[1],
+                (size_t)(VM38CD_UI_OPS_CAP - 1) * sizeof(Vm38cdUiOp));
+        vm->ui_ops_count = VM38CD_UI_OPS_CAP - 1;
+    }
+    vm->ui_ops[vm->ui_ops_count++] = *op;
+}
+
+static bool vm_is_plausible_sjis_text(const char *s, size_t len) {
+    if (!s || len == 0u) return false;
+    size_t good = 0u;
+    for (size_t i = 0; i < len; i++) {
+        uint8_t ch = (uint8_t)s[i];
+        if (ch >= 0x20u && ch <= 0x7Eu) {
+            good++;
+        } else if ((ch >= 0x81u && ch <= 0x9Fu) || (ch >= 0xE0u && ch <= 0xFCu)) {
+            if (i + 1u < len && (uint8_t)s[i + 1u] >= 0x40u) {
+                good += 2u;
+                i++;
+            }
+        } else if (ch == 0x0Au || ch == 0x0Du || ch == 0x09u) {
+            good++;
+        } else {
+            return false;
+        }
+    }
+    return good > 0u;
+}
+
 static void vm_draw_pc98_box(Vm38cd *vm, int x, int y, int w, int h, uint8_t fill_col, uint8_t border_col) {
     vm->hal_video_ops++;
     vm->ui_box_draws++;
-    if (!vm->hal.video_enabled) return;
     if (w < 16 || h < 16 || x < 0 || y < 0 || x >= PC98_WIDTH || y >= PC98_HEIGHT) {
         x = 24; y = 272; w = 592; h = 104;
     }
     if (x + w > PC98_WIDTH)  w = PC98_WIDTH - x;
     if (y + h > PC98_HEIGHT) h = PC98_HEIGHT - y;
     if (w < 8 || h < 8) return;
+    Vm38cdUiOp op;
+    memset(&op, 0, sizeof(op));
+    op.kind = VM38CD_UI_OP_BOX;
+    op.x = (int16_t)x;
+    op.y = (int16_t)y;
+    op.w = (int16_t)w;
+    op.h = (int16_t)h;
+    op.fg = border_col;
+    op.bg = fill_col;
+    vm_ui_push_op(vm, &op);
+    if (!vm->hal.video_enabled) return;
     hal_video_fill_rect(x, y, w, h, fill_col);
     hal_video_draw_rect(x, y, w, h, border_col);
     if (w > 6 && h > 6) {
@@ -681,7 +728,7 @@ static void vm_draw_pc98_box(Vm38cd *vm, int x, int y, int w, int h, uint8_t fil
     }
 }
 
-static void vm_draw_pc98_text(Vm38cd *vm, int x, int y, const char *sjis) {
+static void vm_draw_pc98_text_col(Vm38cd *vm, int x, int y, const char *sjis, uint8_t color_idx) {
     vm->hal_video_ops++;
     vm->ui_text_draws++;
     if (sjis && sjis[0] != '\0') {
@@ -689,10 +736,65 @@ static void vm_draw_pc98_text(Vm38cd *vm, int x, int y, const char *sjis) {
         if (n >= sizeof(vm->last_ui_text)) n = sizeof(vm->last_ui_text) - 1u;
         memcpy(vm->last_ui_text, sjis, n);
         vm->last_ui_text[n] = '\0';
+        Vm38cdUiOp op;
+        memset(&op, 0, sizeof(op));
+        op.kind = VM38CD_UI_OP_TEXT;
+        op.x = (int16_t)((x >= 0 && x < PC98_WIDTH - 16) ? x : 32);
+        op.y = (int16_t)((y >= 0 && y < PC98_HEIGHT - 16) ? y : 298);
+        op.fg = (color_idx < 16u) ? color_idx : 7u;
+        size_t tn = n;
+        if (tn >= sizeof(op.text)) tn = sizeof(op.text) - 1u;
+        memcpy(op.text, sjis, tn);
+        op.text[tn] = '\0';
+        vm_ui_push_op(vm, &op);
     }
     if (!vm->hal.video_enabled || !sjis || sjis[0] == '\0') return;
-    hal_video_fill_rect(28, 294, 584, 24, 1u);
-    hal_video_draw_text_sjis(x, y, sjis, 7u);
+    hal_video_draw_text_sjis(x, y, sjis, (color_idx < 16u) ? color_idx : 7u);
+}
+
+static void vm_draw_pc98_text(Vm38cd *vm, int x, int y, const char *sjis) {
+    vm_draw_pc98_text_col(vm, x, y, sjis, 7u);
+}
+
+int vm38cd_ui_replay_to_hal_video(const Vm38cd *vm, int vx, int vy, int vw, int vh) {
+    if (!vm || vm->ui_ops_count <= 0 || vw < 32 || vh < 24) return 0;
+    bool full = (vx == 0 && vy == 0 && vw == PC98_WIDTH && vh == PC98_HEIGHT);
+    int drawn = 0;
+    for (int i = 0; i < vm->ui_ops_count; i++) {
+        const Vm38cdUiOp *op = &vm->ui_ops[i];
+        if (op->kind == VM38CD_UI_OP_BOX) {
+            int x = full ? op->x : (vx + ((int)op->x * vw) / PC98_WIDTH);
+            int y = full ? op->y : (vy + ((int)op->y * vh) / PC98_HEIGHT);
+            int w = full ? op->w : (((int)op->w * vw) / PC98_WIDTH);
+            int h = full ? op->h : (((int)op->h * vh) / PC98_HEIGHT);
+            if (w < 24) w = 24;
+            if (h < 18) h = 18;
+            if (x < vx) x = vx;
+            if (y < vy) y = vy;
+            if (x + w > vx + vw) w = (vx + vw) - x;
+            if (y + h > vy + vh) h = (vy + vh) - y;
+            if (w >= 8 && h >= 8) {
+                hal_video_fill_rect(x, y, w, h, op->bg);
+                hal_video_draw_rect(x, y, w, h, op->fg);
+                if (w > 6 && h > 6) {
+                    hal_video_draw_rect(x + 2, y + 2, w - 4, h - 4,
+                                        (uint8_t)((op->fg == 7u) ? 3u : 7u));
+                }
+                drawn++;
+            }
+        } else if (op->kind == VM38CD_UI_OP_TEXT && op->text[0] != '\0') {
+            int x = full ? op->x : (vx + ((int)op->x * vw) / PC98_WIDTH);
+            int y = full ? op->y : (vy + ((int)op->y * vh) / PC98_HEIGHT);
+            if (x < vx + 4) x = vx + 4;
+            if (y < vy + 2) y = vy + 2;
+            if (y + 16 > vy + vh) y = vy + vh - 16;
+            if (y >= vy) {
+                hal_video_draw_text_sjis(x, y, op->text, op->fg);
+                drawn++;
+            }
+        }
+    }
+    return drawn;
 }
 
 static uint16_t vm38cd_input_to_pc98_key(const InputState *inp) {
@@ -1049,22 +1151,28 @@ static Vm38cdStatus th_3b1a_598e_measure_str(Vm38cd *vm, const uint16_t *a, uint
 
 bool vm38cd_hal_try_consume_0efc_input(Vm38cd *vm) {
     if (!vm) return false;
-    uint16_t key = 0u;
+    uint16_t raw = 0u;
+    bool is_choice = false;
     if (vm->key_head != vm->key_tail) {
-        key = vm->key_queue[vm->key_head];
+        raw = vm->key_queue[vm->key_head];
         vm->key_head = (vm->key_head + 1) % VM38CD_KEY_QUEUE_CAP;
+        if ((raw & VM38CD_EVENT_CHOICE_FLAG) != 0u) {
+            is_choice = true;
+            raw = (raw == 0xFFFFu) ? 0xFFFFu : (uint16_t)(raw & 0x7FFFu);
+        }
     } else if (vm->hal.input) {
         if (!vm->hal.input->synthetic && !vm->yield_on_event_poll) {
             input_poll(vm->hal.input);
         }
-        key = vm38cd_input_to_pc98_key(vm->hal.input);
+        raw = vm38cd_input_to_pc98_key(vm->hal.input);
         vm38cd_wr16(vm, vm->ds, 0x08ACu, (uint16_t)vm->hal.input->mouse_x);
         vm38cd_wr16(vm, vm->ds, 0x08AEu, (uint16_t)vm->hal.input->mouse_y);
     }
-    if (key == 0u) return false;
-    vm->last_key_code = key;
+    if (!is_choice && raw == 0u) return false;
+    vm->last_key_code = raw;
+    if (is_choice) vm->last_menu_choice = raw;
     vm38cd_wr16(vm, vm->ds, 0x08A8u, 1u);
-    vm38cd_wr16(vm, vm->ds, 0x08AAu, key);
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, raw);
     return true;
 }
 
@@ -1722,14 +1830,88 @@ static Vm38cdStatus th_31ca_598f_fmdrv_cmd08(Vm38cd *vm, const uint16_t *a, uint
 }
 
 static Vm38cdStatus th_3b1a_57e4_ui_rect_box(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
-    /* 3B1A:57E4 uses Pascal retf 0x0C (callee cleans 6 word args) */
-    (void)vm; (void)a; (void)n; (void)u;
+    /* 3B1A:57E4 uses Pascal retf 0x0C (callee cleans 6 word args: x1, y1, x2, y2, fill, border) */
+    (void)u;
+    int x = 24, y = 272, w = 592, h = 104;
+    uint8_t fill_col = 1u, border_col = 7u;
+    if (n >= 4) {
+        int16_t x1 = (int16_t)a[0], y1 = (int16_t)a[1];
+        int16_t x2 = (int16_t)a[2], y2 = (int16_t)a[3];
+        if (x2 > x1 + 16 && y2 > y1 + 16 && x1 >= 0 && y1 >= 0 && x2 <= PC98_WIDTH && y2 <= PC98_HEIGHT) {
+            x = x1; y = y1; w = x2 - x1; h = y2 - y1;
+        }
+        if (n >= 5 && a[4] < 16u) fill_col = (uint8_t)a[4];
+        if (n >= 6 && a[5] > 0u && a[5] < 16u) border_col = (uint8_t)a[5];
+    }
+    vm_draw_pc98_box(vm, x, y, w, h, fill_col, border_col);
     *r = 0u;
     return VM38CD_OK;
 }
 
 static Vm38cdStatus th_3b1a_5eb0_pal_fade(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
-    (void)vm; (void)a; (void)n; (void)u;
+    (void)a; (void)n;
+    vm->hal_video_ops++;
+    vm->ui_fade_ops++;
+    Vm38cdUiOp op;
+    memset(&op, 0, sizeof(op));
+    op.kind = VM38CD_UI_OP_FADE;
+    op.fg = (uint8_t)((uintptr_t)u & 0xFFu); /* 0=blk, 1=to, 2=wht */
+    vm_ui_push_op(vm, &op);
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+/* Helper: scan arguments of 3B1A:* text/box drawing calls for plausible DS Shift-JIS strings or rect coords */
+static Vm38cdStatus th_3b1a_draw_text_scan(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    uint8_t col = (uint8_t)(((uintptr_t)u) ? ((uintptr_t)u & 0x0Fu) : 7u);
+    int tx = 36, ty = 294;
+    bool drew_text = false;
+    if (n >= 3) {
+        int16_t px = (int16_t)a[1], py = (int16_t)a[2];
+        if (px >= 0 && px < PC98_WIDTH - 32 && py >= 0 && py < PC98_HEIGHT - 16) {
+            tx = px;
+            ty = py;
+        }
+    }
+    for (uint8_t i = 0; i < n; i++) {
+        if (a[i] >= 0x0100u && a[i] < 0xF000u) {
+            char buf[96];
+            size_t len = vm_read_ds_str(vm, a[i], buf, sizeof(buf));
+            if (len >= 2u && vm_is_plausible_sjis_text(buf, len)) {
+                vm_draw_pc98_text_col(vm, tx, ty, buf, col);
+                drew_text = true;
+                break;
+            }
+        }
+    }
+    if (!drew_text) vm->hal_video_ops++;
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_3b1a_draw_box_scan(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    int x = 24, y = 272, w = 592, h = 104;
+    if (n >= 1 && a[0] >= 0x0010u && a[0] < 0xF800u) {
+        int16_t x1 = (int16_t)vm38cd_rd16(vm, vm->ds, (uint16_t)(a[0] + 8u));
+        int16_t y1 = (int16_t)vm38cd_rd16(vm, vm->ds, (uint16_t)(a[0] + 10u));
+        int16_t x2 = (int16_t)vm38cd_rd16(vm, vm->ds, (uint16_t)(a[0] + 12u));
+        int16_t y2 = (int16_t)vm38cd_rd16(vm, vm->ds, (uint16_t)(a[0] + 14u));
+        if (x2 > x1 + 16 && y2 > y1 + 16 && x1 >= 0 && y1 >= 0 && x2 <= PC98_WIDTH && y2 <= PC98_HEIGHT) {
+            x = x1; y = y1; w = x2 - x1; h = y2 - y1;
+        }
+    }
+    vm_draw_pc98_box(vm, x, y, w, h, 1u, 7u);
+    for (uint8_t i = 1; i < n; i++) {
+        if (a[i] >= 0x0100u && a[i] < 0xF000u) {
+            char buf[96];
+            size_t len = vm_read_ds_str(vm, a[i], buf, sizeof(buf));
+            if (len >= 2u && vm_is_plausible_sjis_text(buf, len)) {
+                vm_draw_pc98_text_col(vm, x + 12, y + 10, buf, 6u);
+                break;
+            }
+        }
+    }
     *r = 0u;
     return VM38CD_OK;
 }
@@ -2079,6 +2261,9 @@ static Vm38cdStatus th_28fd_3688_kbd_get(Vm38cd *vm, const uint16_t *a, uint8_t 
     if (vm->key_head != vm->key_tail) {
         key = vm->key_queue[vm->key_head];
         vm->key_head = (vm->key_head + 1) % VM38CD_KEY_QUEUE_CAP;
+        if ((key & VM38CD_EVENT_CHOICE_FLAG) != 0u) {
+            key = (key == 0xFFFFu) ? 0x001Bu : 0x000Du;
+        }
     }
     vm->last_key_code = key;
     *r = key;
@@ -2331,8 +2516,8 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x28FDu, 0x36D0u, th_28fd_36d0_ui_delay,         1, VM38CD_RET_VOID, "ui_delay",      NULL);
     vm38cd_register_native(vm, 0x31CAu, 0x598Fu, th_31ca_598f_fmdrv_cmd08,      3, VM38CD_RET_VOID, "fmdrv_cmd08",   NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x57E4u, th_3b1a_57e4_ui_rect_box,      6, VM38CD_RET_VOID, "ui_rect_box",   NULL);
-    vm38cd_register_native(vm, 0x3B1Au, 0x5EB0u, th_3b1a_5eb0_pal_fade,         1, VM38CD_RET_VOID, "pal_fade_to",   NULL);
-    vm38cd_register_native(vm, 0x3B1Au, 0x5ED0u, th_3b1a_5eb0_pal_fade,         0, VM38CD_RET_VOID, "pal_fade_blk",  NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x5EB0u, th_3b1a_5eb0_pal_fade,         1, VM38CD_RET_VOID, "pal_fade_to",   (void *)(uintptr_t)1u);
+    vm38cd_register_native(vm, 0x3B1Au, 0x5ED0u, th_3b1a_5eb0_pal_fade,         0, VM38CD_RET_VOID, "pal_fade_blk",  (void *)(uintptr_t)0u);
     vm38cd_register_native(vm, 0x2078u, 0x05D6u, th_2078_05d6_wait_tick,        1, VM38CD_RET_W16,  "ui_wait_tick",  NULL);
 
     /* Wave 14: Mod 11/12 (28FD:*) court rank, march confirm & historical event thunks */
@@ -2343,8 +2528,8 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x3B1Au, 0x27FAu, th_3b1a_cwin_bit0,             2, VM38CD_RET_VOID, "cwin_set_b10",  (void *)(uintptr_t)0x10u);
     vm38cd_register_native(vm, 0x1055u, 0x0EB4u, th_1055_0eb4_dos_strcpy,       2, VM38CD_RET_W16,  "dos_strcpy",    NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x306Eu, th_3b1a_306e_cwin_set_xy,      3, VM38CD_RET_VOID, "cwin_set_xy",   NULL);
-    vm38cd_register_native(vm, 0x3B1Au, 0x44BCu, th_ui_noop_void,               6, VM38CD_RET_VOID, "cwin_draw_txt", NULL);
-    vm38cd_register_native(vm, 0x3B1Au, 0x4F70u, th_ui_noop_void,               6, VM38CD_RET_VOID, "ui_fmt_draw",   NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x44BCu, th_3b1a_draw_text_scan,        6, VM38CD_RET_VOID, "cwin_draw_txt", (void *)(uintptr_t)7u);
+    vm38cd_register_native(vm, 0x3B1Au, 0x4F70u, th_3b1a_draw_text_scan,        6, VM38CD_RET_VOID, "ui_fmt_draw",   (void *)(uintptr_t)7u);
     vm38cd_register_native(vm, 0x43B3u, 0x1148u, th_43b3_1148_off_has_w3a,      1, VM38CD_RET_W16,  "off_has_w3a",   NULL);
     vm38cd_register_native(vm, 0x544Fu, 0x04ACu, th_544f_04ac_fmemset,          4, VM38CD_RET_VOID, "dos_fmemset",   NULL);
     vm38cd_register_native(vm, 0x1055u, 0x0EE6u, th_1055_0ee6_dos_strlen,       1, VM38CD_RET_W16,  "dos_strlen",    NULL);
@@ -2376,13 +2561,13 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     /* Wave 15: Outermost mod00/mod01 (1055:*) world map & UI thunks */
     vm38cd_register_native(vm, 0x3B1Au, 0x1566u, th_ui_noop_void,               1, VM38CD_RET_VOID, "crect_show",    NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x167Cu, th_ui_noop_void,               2, VM38CD_RET_VOID, "cwin_set_vis",  NULL);
-    vm38cd_register_native(vm, 0x3B1Au, 0x3624u, th_ui_noop_void,               7, VM38CD_RET_VOID, "cwin_draw_box7",NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x3624u, th_3b1a_draw_box_scan,         7, VM38CD_RET_VOID, "cwin_draw_box7",NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x12DEu, th_3b1a_12de_cpoint_add,       5, VM38CD_RET_W16,  "cpoint_add",    NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x12FEu, th_3b1a_12fe_cpoint_sub,       5, VM38CD_RET_W16,  "cpoint_sub",    NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x225Au, th_43b3_225a_cas_head_fac,     1, VM38CD_RET_W16,  "cas_head_fac",  NULL);
-    vm38cd_register_native(vm, 0x3B1Au, 0x4A08u, th_ui_noop_void,               6, VM38CD_RET_VOID, "cwin_draw_hdr6",NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x4A08u, th_3b1a_draw_text_scan,        6, VM38CD_RET_VOID, "cwin_draw_hdr6",(void *)(uintptr_t)6u);
     vm38cd_register_native(vm, 0x18A6u, 0x1854u, th_ui_noop_void,               1, VM38CD_RET_VOID, "tile_clr_mark", NULL);
-    vm38cd_register_native(vm, 0x3B1Au, 0x30DCu, th_ui_noop_void,               1, VM38CD_RET_VOID, "cwin_ctr_rect", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x30DCu, th_3b1a_box_draw_live,         1, VM38CD_RET_VOID, "cwin_ctr_rect", NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x308Cu, th_3b1a_308c_cwin_set_pos4,    4, VM38CD_RET_VOID, "cwin_set_pos4", NULL);
 
     /* Wave 16: Outermost mod02/mod04/mod05 (18A6:*) title, scenario & SAVEDATA thunks */
@@ -2391,8 +2576,8 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x3B1Au, 0x2A4Cu, th_3b1a_2a4c_cwin_set_w02_pt,  3, VM38CD_RET_VOID, "cwin_w02_pt",   NULL);
     vm38cd_register_native(vm, 0x1055u, 0x1A68u, th_1055_1a68_disk_chk,         2, VM38CD_RET_W16,  "dos_disk_chk",  NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x36F4u, th_3b1a_36f4_cwin_set_w04_w06, 3, VM38CD_RET_VOID, "cwin_w04_w06",  NULL);
-    vm38cd_register_native(vm, 0x3B1Au, 0x49A0u, th_ui_noop_void,               3, VM38CD_RET_VOID, "cwin_draw_strn",NULL);
-    vm38cd_register_native(vm, 0x3B1Au, 0x5EC6u, th_ui_noop_void,               0, VM38CD_RET_VOID, "pal_fade_wht",  NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x49A0u, th_3b1a_draw_text_scan,        3, VM38CD_RET_VOID, "cwin_draw_strn",(void *)(uintptr_t)7u);
+    vm38cd_register_native(vm, 0x3B1Au, 0x5EC6u, th_3b1a_5eb0_pal_fade,         0, VM38CD_RET_VOID, "pal_fade_wht",  (void *)(uintptr_t)2u);
     vm38cd_register_native(vm, 0x3B1Au, 0x70D6u, th_3b1a_70d6_off_copy_range,   4, VM38CD_RET_VOID, "off_copy_rng",  NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x18ECu, th_43b3_18ec_any_player_alive, 0, VM38CD_RET_W16,  "any_plyr_alive",NULL);
     vm38cd_register_native(vm, 0x28FDu, 0x36ACu, th_28fd_36ac_kbd_hit,          0, VM38CD_RET_W16,  "ui_kbd_hit",    NULL);
@@ -2435,6 +2620,14 @@ bool vm38cd_hal_push_key(Vm38cd *vm, uint16_t key_code) {
     vm->key_queue[vm->key_tail] = key_code;
     vm->key_tail = next_tail;
     return true;
+}
+
+bool vm38cd_hal_push_menu_choice(Vm38cd *vm, uint16_t choice) {
+    if (!vm) return false;
+    uint16_t encoded = (choice == 0xFFFFu)
+                       ? 0xFFFFu
+                       : (uint16_t)(VM38CD_EVENT_CHOICE_FLAG | (choice & 0x7FFFu));
+    return vm38cd_hal_push_key(vm, encoded);
 }
 
 static uint16_t vm38cd_hal_pop_key(Vm38cd *vm) {

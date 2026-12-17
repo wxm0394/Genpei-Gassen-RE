@@ -525,3 +525,23 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
 - `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./bin/yphz_engine --vm38cd-sdl-selftest`: **ALL PASS** (18/18), including Test #18:
   - `[VM38CD-SDL] bilingual_jis_zh ok=1 enc=6/6 zh_map=0 zh_tbl=2097`
 - `tools/run_regression.sh`: **242/242 PASS** (0 failed).
+
+## 32. Resident `Main.exe` Real `0x1E0B5` `0xDE SWITCH_W` Branch Dispatch & Live `3B1A:*` Framebuffer Rendering
+
+### 32.1 `0x1E0B5` Menu-Index Dispatch via `3B1A:0EFC` (`include/vm38cd.h`, `src/vm38cd_hal.c`)
+- Live tracing of `m5_game_start_menu` (`0x1E070` / `18A6:5610`) revealed that `0x1E0B5` executes a 3-case `0xDE SWITCH_W` (`base=0x0000..0x0002`, `cnt=3`) switching directly on the menu choice index written into `DS:0x08AA` by `3B1A:0EFC` (`ui_event_poll`):
+  - `0x0000` (New Game): dispatches into the new-game sub-menu frame (`3B1A:0EFC` re-yields on child frame `0xD59E`).
+  - `0x0001` (Load Savedata): enters `Main.exe`'s authentic `C:SAVEDATA.GP` load routine (`1055:0EB4 dos_strcpy` -> `1055:094A dos_open` -> `43B3:1874 clan_ctrl` -> `3B1A:2782 cbox_ctor` -> `3B1A:291E cbox_paint` -> `28FD:37C4 ui_wait_ticks` -> `3B1A:19E8 cwin_dtor` -> `1055:0E06 hal_video_present`).
+  - `0x0002` (Exit/Other): dispatches into case 2's child frame (`0xCDC2`).
+- Added `VM38CD_EVENT_CHOICE_FLAG` (`0x8000u`) and `vm38cd_hal_push_menu_choice(Vm38cd *vm, uint16_t choice)` so choice `0` (`0x0000`) is cleanly distinguished from "no input" (`0`) in `key_queue`, decoded in `vm38cd_hal_try_consume_0efc_input()`, and written verbatim into `DS:0x08AA`.
+
+### 32.2 Live `3B1A:*` PC-98 Native UI Display List & VRAM Replay (`include/vm38cd.h`, `src/vm38cd_hal.c`, `src/main.c`)
+- Added `Vm38cdUiOp` (`VM38CD_UI_OP_CLEAR`, `VM38CD_UI_OP_BOX`, `VM38CD_UI_OP_TEXT`, `VM38CD_UI_OP_FADE`), 64-entry ring buffer `vm->ui_ops[]`, `vm38cd_ui_clear_ops()`, and viewport-scaled `vm38cd_ui_replay_to_hal_video(vm, vx, vy, vw, vh)`.
+- Replaced remaining `th_ui_noop_void` UI stubs (`3B1A:57E4 ui_rect_box`, `3B1A:3624 cwin_draw_box7`, `3B1A:4A08 cwin_draw_hdr6`, `3B1A:44BC cwin_draw_txt`, `3B1A:4F70 ui_fmt_draw`, `3B1A:49A0 cwin_draw_strn`, `3B1A:30DC cwin_ctr_rect`, `3B1A:5EB0 pal_fade_to`, `3B1A:5ED0 pal_fade_blk`, `3B1A:5EC6 pal_fade_wht`) so `Main.exe`'s own boxes, borders, palette fades, and DS Shift-JIS strings are recorded and replayed directly onto `hal_video` VRAM via `hal_video_draw_text_sjis()` (preserving live `JA <-> ZH` rendering).
+- Upgraded the Resident Mode (`F` key) modal in `src/main.c` with a live **`3B1A:* 原生描画緩衝 (VRAM Replay)`** viewport plus keyboard (`0`/`1`/`2`/`9`, `YPHZ_KEY_0`/`YPHZ_KEY_9` added in `include/input.h`, `src/input.c`) and clickable **`[0:新規] [1:読込] [2:終了] [取消]`** controls driving `0x1E0B5`'s real `0xDE SWITCH_W` branches.
+
+### 32.3 Verification
+- `make clean && make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched.
+- `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./bin/yphz_engine --vm38cd-sdl-selftest`: **ALL PASS** (19/19), including Test #19:
+  - `[VM38CD-SDL] resident_real_branch_ui ok=1 choices=3/3 st=YIELD/YIELD/YIELD steps=1301/1541/1303 ui_ops=10 replay=4 unhandled=0`
+- `tools/run_regression.sh`: **243/243 PASS** (0 failed).

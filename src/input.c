@@ -69,6 +69,8 @@ static YphzKey translate_key(SDL_Keycode sym) {
         case SDLK_6:            return YPHZ_KEY_6;
         case SDLK_7:            return YPHZ_KEY_7;
         case SDLK_8:            return YPHZ_KEY_8;
+        case SDLK_9:            return YPHZ_KEY_9;
+        case SDLK_0:            return YPHZ_KEY_0;
         default:                return YPHZ_KEY_NONE;
     }
 }

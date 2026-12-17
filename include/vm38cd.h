@@ -58,6 +58,8 @@
 #define VM38CD_OSTK_SIZE        256
 #define VM38CD_DEFAULT_STEPS    200000u
 #define VM38CD_KEY_QUEUE_CAP    16
+#define VM38CD_EVENT_CHOICE_FLAG 0x8000u /* High-bit tag in key_queue for 3B1A:0EFC menu index (0..32766, 0xFFFF=cancel) */
+#define VM38CD_UI_OPS_CAP       64
 #define VM38CD_MAX_UNHANDLED    128
 
 typedef enum {
@@ -138,6 +140,25 @@ typedef struct {
     uint8_t  est_nargs;
 } Vm38cdUnhandled;
 
+/* Recorded PC-98 3B1A:* native UI display list operation */
+typedef enum {
+    VM38CD_UI_OP_CLEAR = 0,
+    VM38CD_UI_OP_BOX   = 1,
+    VM38CD_UI_OP_TEXT  = 2,
+    VM38CD_UI_OP_FADE  = 3
+} Vm38cdUiOpKind;
+
+typedef struct {
+    Vm38cdUiOpKind kind;
+    int16_t        x;
+    int16_t        y;
+    int16_t        w;
+    int16_t        h;
+    uint8_t        fg;
+    uint8_t        bg;
+    char           text[96]; /* Raw PC-98 Shift-JIS / ASCII read from Main.exe DS */
+} Vm38cdUiOp;
+
 /* PC-98 Host HAL bindings attached to the 38CD VM */
 typedef struct {
     Scenario    *scenario;      /* Optional live C Scenario for bidirectional sync */
@@ -173,10 +194,15 @@ struct Vm38cd {
     uint32_t       hal_audio_ops;
     uint32_t       ui_box_draws;
     uint32_t       ui_text_draws;
+    uint32_t       ui_fade_ops;
     uint16_t       last_bgm_track;
     uint16_t       last_se_id;
     uint16_t       last_key_code;
+    uint16_t       last_menu_choice;
     char           last_ui_text[128];
+    Vm38cdUiOp     ui_ops[VM38CD_UI_OPS_CAP];
+    int            ui_ops_count;
+    uint32_t       ui_ops_total;
 
     /* CPU / Stack Machine Registers */
     uint16_t       ds;
@@ -263,6 +289,9 @@ void vm38cd_castle_set_morale(Vm38cd *vm, int castle_id, int value);
 /* PC-98 Host HAL binding & synthetic headless input queue. */
 void vm38cd_attach_hal(Vm38cd *vm, const Vm38cdHal *hal);
 bool vm38cd_hal_push_key(Vm38cd *vm, uint16_t key_code);
+bool vm38cd_hal_push_menu_choice(Vm38cd *vm, uint16_t choice);
+void vm38cd_ui_clear_ops(Vm38cd *vm);
+int  vm38cd_ui_replay_to_hal_video(const Vm38cd *vm, int vx, int vy, int vw, int vh);
 
 /* Function lookup */
 const Vm38cdFunc *vm38cd_find_func(const Vm38cd *vm, uint32_t lin);

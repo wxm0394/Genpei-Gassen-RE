@@ -670,6 +670,13 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
         }
         uint32_t ret_val = 0;
         vm->native_calls++;
+        if (vm->trace) {
+            printf("  [NAT] %04X:%04X %-15s (", (unsigned)tgt_seg, (unsigned)tgt_off, hook->name);
+            for (uint8_t ti = 0; ti < nargs; ti++) {
+                printf("%s0x%04X", ti ? "," : "", (unsigned)args[ti]);
+            }
+            printf(")\n");
+        }
         Vm38cdStatus st = hook->fn(vm, args, nargs, &ret_val, hook->user_data);
         if (st != VM38CD_OK) return st;
         if (hook->ret_kind == VM38CD_RET_W16) {
@@ -1870,6 +1877,10 @@ static Vm38cdStatus vm38cd_run_loop(Vm38cd *vm,
                 (st = push_w(vm, brk_pc)) == VM38CD_OK) {
                 uint16_t base_si = (uint16_t)(p - mod->seg_base);
                 vm->switch_dispatches++;
+                if (vm->trace) {
+                    printf("  [SW ] @0x%05X sw_val=0x%04X brk=0x%04X\n",
+                           (unsigned)(p - 1u), (unsigned)sw_val, (unsigned)brk_pc);
+                }
                 for (int blk = 0; blk < 64; blk++) {
                     if (p >= VM38CD_RAM_SIZE) { st = VM38CD_ERR_MEM_OOB; break; }
                     uint8_t hdr = vm->ram[p++];
@@ -1887,6 +1898,10 @@ static Vm38cdStatus vm38cd_run_loop(Vm38cd *vm,
                         base_lo = rd_le16(vm->ram + p); p += 2;
                     } else {
                         base_lo = vm->ram[p++];
+                    }
+                    if (vm->trace) {
+                        printf("    [SW-BLK] base=0x%04X..0x%04X (cnt=%u)\n",
+                               (unsigned)base_lo, (unsigned)(base_lo + max_delta), (unsigned)(max_delta + 1u));
                     }
                     uint16_t delta = (uint16_t)(sw_val - base_lo);
                     if (base_hi == 0u && sw_val >= base_lo && delta <= max_delta) {

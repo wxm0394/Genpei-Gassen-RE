@@ -5461,6 +5461,7 @@ static Vm38cdStatus vm38cd_start_resident_entry(Vm38cd *vm, int idx, uint32_t *o
     if (idx < 0 || idx >= VM38CD_RES_ENTRY_COUNT) idx = 0;
     vm->key_head = 0;
     vm->key_tail = 0;
+    vm38cd_ui_clear_ops(vm);
     const Vm38cdResidentEntry *e = &k_vm38cd_res_entries[idx];
     return vm38cd_start_resident(vm, e->lin, e->args, e->nargs, out_ret);
 }
@@ -5472,60 +5473,78 @@ static void vm38cd_draw_resident_modal(const Vm38cd *vm,
     if (!vm) return;
     if (entry_idx < 0 || entry_idx >= VM38CD_RES_ENTRY_COUNT) entry_idx = 0;
     const Vm38cdResidentEntry *e = &k_vm38cd_res_entries[entry_idx];
-    const int mx = 42, my = 32, mw = 556, mh = 236;
+    const int mx = 42, my = 24, mw = 556, mh = 328;
     hal_video_fill_rect(mx, my, mw, mh, 1u);
     hal_video_draw_rect(mx, my, mw, mh, 7u);
     hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 6u);
 
-    vm38cd_draw_ui_text(mx + 14, my + 8,
-                        "Main.exe 常駐主循環 (3B1A:0EFC + 0xDE)",
-                        "Main.exe 常駐主循環 (3B1A:0EFC + 0xDE)", 6u);
+    vm38cd_draw_ui_text(mx + 14, my + 6,
+                        "Main.exe 常駐主循環 (0xDE 分岐 + 3B1A 描画)",
+                        "Main.exe 常驻主循环 (0xDE 分支 + 3B1A 绘制)", 6u);
     char l1[96], l2[96], l3[96];
     snprintf(l1, sizeof(l1), "ENTRY [%d/%d]: %s", entry_idx + 1, VM38CD_RES_ENTRY_COUNT, e->label);
     const char *st_lbl = (last_st == VM38CD_YIELD) ? "YIELD @ 3B1A:0EFC" : vm38cd_status_str(last_st);
-    snprintf(l2, sizeof(l2), "STATE: %-18s  DEPTH:%d  0xDE_SW:%u  UNH:%d",
+    snprintf(l2, sizeof(l2), "STATE:%-17s DEPTH:%d 0xDE_SW:%u UNH:%d",
              st_lbl, vm->depth, (unsigned)vm->switch_dispatches, vm->unhandled_count);
     uint16_t ds_key = vm38cd_rd16(vm, vm->ds, 0x08AAu);
-    snprintf(l3, sizeof(l3), "YIELD:%u  RESUME:%u  STEPS:%u  KEY:0x%04X  DS08AA:0x%04X",
+    snprintf(l3, sizeof(l3), "Y:%u R:%u ST:%u DS08AA:0x%04X UI[B:%u T:%u F:%u]",
              (unsigned)vm->yield_count, (unsigned)vm->res_resume_count,
-             (unsigned)vm->res_total_steps, (unsigned)vm->last_key_code, (unsigned)ds_key);
-    hal_video_draw_string_8x16(mx + 14, my + 28, l1, 3u);
-    hal_video_draw_string_8x16(mx + 14, my + 48, l2, (last_st == VM38CD_YIELD) ? 6u : 7u);
-    hal_video_draw_string_8x16(mx + 14, my + 68, l3, 7u);
-    hal_video_draw_rect(mx + 12, my + 88, mw - 24, 1, 7u);
+             (unsigned)vm->res_total_steps, (unsigned)ds_key,
+             (unsigned)vm->ui_box_draws, (unsigned)vm->ui_text_draws,
+             (unsigned)vm->ui_fade_ops);
+    hal_video_draw_string_8x16(mx + 14, my + 24, l1, 3u);
+    hal_video_draw_string_8x16(mx + 14, my + 42, l2, (last_st == VM38CD_YIELD) ? 6u : 7u);
+    hal_video_draw_string_8x16(mx + 14, my + 60, l3, 7u);
+    hal_video_draw_rect(mx + 12, my + 78, mw - 24, 1, 7u);
 
-    vm38cd_draw_ui_text(mx + 14, my + 94, "活動調用桟:", "活動調用桟:", 3u);
+    /* Active P-Code call stack (compact top 3 frames) */
+    vm38cd_draw_ui_text(mx + 14, my + 82, "活動調用桟:", "活动调用栈:", 3u);
     if (vm->depth > 0) {
-        int show = (vm->depth > 4) ? 4 : vm->depth;
+        int show = (vm->depth > 3) ? 3 : vm->depth;
         int start = vm->depth - show;
         for (int i = 0; i < show; i++) {
             const Vm38cdFrame *fr = &vm->frames[start + i];
             char fl[96];
             uint16_t fseg = fr->fn ? fr->fn->seg : 0u;
             uint16_t foff = fr->fn ? fr->fn->off : 0u;
-            snprintf(fl, sizeof(fl), "  #%d  FN=%04X:%04X  IP=0x%05X  BP=0x%04X",
+            snprintf(fl, sizeof(fl), "  #%d FN=%04X:%04X IP=0x%05X BP=0x%04X",
                      start + i, (unsigned)fseg, (unsigned)foff,
                      (unsigned)fr->ip_lin, (unsigned)fr->bp);
-            hal_video_draw_string_8x16(mx + 14, my + 112 + i * 18, fl,
+            hal_video_draw_string_8x16(mx + 14, my + 100 + i * 16, fl,
                                        (i == show - 1) ? 6u : 7u);
         }
     } else {
         char done[96];
-        snprintf(done, sizeof(done), "  (Coroutine returned: st=%s ret=0x%04X; TAB=Restart)",
+        snprintf(done, sizeof(done), "  (Returned: st=%s ret=0x%04X; TAB=Restart)",
                  vm38cd_status_str(last_st), (unsigned)(last_ret & 0xFFFFu));
-        hal_video_draw_string_8x16(mx + 14, my + 112, done, 5u);
+        hal_video_draw_string_8x16(mx + 14, my + 100, done, 5u);
     }
 
-    /* Clickable PC-98 key pad for driving suspended 3B1A:0EFC loop */
-    const char *btns[7] = { "上", "下", "左", "右", "決定", "次", "終了" };
+    /* Live Main.exe 3B1A:* Native Framebuffer Replay Viewport */
+    const int vx = mx + 14, vy = my + 152, vw = mw - 28, vh = 124;
+    hal_video_fill_rect(vx, vy, vw, vh, 0u);
+    hal_video_draw_rect(vx, vy, vw, vh, 6u);
+    vm38cd_draw_ui_text(vx + 6, vy + 2,
+                        "3B1A:* 原生描画緩衝 (VRAM Replay)",
+                        "3B1A:* 原生绘制缓冲 (VRAM 回放)", 6u);
+    int replayed = vm38cd_ui_replay_to_hal_video(vm, vx + 4, vy + 20, vw - 8, vh - 24);
+    if (replayed == 0) {
+        hal_video_draw_string_8x16(vx + 12, vy + 52, "(No 3B1A:* box/text ops recorded yet)", 5u);
+    }
+
+    /* Clickable 0xDE SWITCH_W menu-choice (0/1/2/Cancel) + PC-98 control bar */
+    const char *btns_ja[7] = { "0:新規", "1:読込", "2:終了", "取消", "決定", "次入口", "退出" };
+    const char *btns_zh[7] = { "0:新局", "1:读档", "2:结束", "取消", "确定", "切入口", "退出" };
     for (int b = 0; b < 7; b++) {
         int bx = mx + 14 + b * 76;
-        int by = my + 194;
-        hal_video_fill_rect(bx, by, 70, 22, (b == 6) ? 2u : 3u);
+        int by = my + 282;
+        uint8_t bg = (b == 6) ? 2u : ((b < 3) ? 6u : 3u);
+        hal_video_fill_rect(bx, by, 70, 22, bg);
         hal_video_draw_rect(bx, by, 70, 22, 7u);
-        vm38cd_draw_ui_text(bx + 18, by + 3, btns[b], btns[b], 0u);
+        vm38cd_draw_ui_text(bx + 6, by + 3, btns_ja[b], btns_zh[b], 0u);
     }
-    hal_video_draw_string_8x16(mx + 14, my + 218, "Arrows/ENT/1-8:Send PC-98 Key  TAB:Switch Entry  ESC/F:Exit", 5u);
+    hal_video_draw_string_8x16(mx + 14, my + 308,
+                               "0/1/2:0xDE Choice  9:Cancel  Arrows/ENT:Key  TAB:Entry  ESC/F:Exit", 5u);
 }
 
 static void run_vm38cd_sdl(bool selftest_mode) {
@@ -6021,6 +6040,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         uint32_t res_steps = vm.res_total_steps;
         int res_unh = vm.unhandled_count;
         vm38cd_abort_resident(&vm);
+        vm.trace = false;
         vm.probe_mode = prev_probe;
         bool res_loop_ok = (res_st == VM38CD_YIELD && res_idle_st == VM38CD_YIELD &&
                             idle_delta == 0u && res_depth >= 4 &&
@@ -6062,8 +6082,46 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         printf("[VM38CD-SDL] bilingual_jis_zh ok=%d enc=%d/6 zh_map=%d zh_tbl=%d\n",
                bi_ok ? 1 : 0, bi_enc_ok, bi_zh_diff, encoding_zh_hans_count());
 
+        /* 19. Resident Main.exe Real 0xDE SWITCH_W Branch Dispatch (choices 0/1/2) & 3B1A:* UI Framebuffer Replay */
+        vm.probe_mode = false;
+        vm38cd_clear_unhandled(&vm);
+        int br_ok_cnt = 0;
+        uint32_t br_ui_ops = 0u;
+        int br_replay_drawn = 0;
+        uint32_t br_steps[3] = { 0u, 0u, 0u };
+        Vm38cdStatus br_st[3] = { VM38CD_OK, VM38CD_OK, VM38CD_OK };
+        for (uint16_t ch = 0u; ch < 3u; ch++) {
+            vm38cd_ui_clear_ops(&vm);
+            vm.switch_dispatches = 0u;
+            uint32_t bret = 0u;
+            if (getenv("YPHZ_VM_TRACE")) {
+                printf("--- TRACE CHOICE %u ---\n", (unsigned)ch);
+                vm.trace = true;
+            }
+            Vm38cdStatus bst = vm38cd_start_resident_entry(&vm, 0, &bret);
+            if (bst == VM38CD_YIELD) {
+                vm38cd_hal_push_menu_choice(&vm, ch);
+                bst = vm38cd_resume_resident(&vm, &bret);
+            }
+            vm.trace = false;
+            br_st[ch] = bst;
+            br_steps[ch] = vm.res_total_steps;
+            br_ui_ops += (uint32_t)vm.ui_ops_count;
+            br_replay_drawn += vm38cd_ui_replay_to_hal_video(&vm, 56, 196, 520, 100);
+            if (ch == 1u) vm38cd_draw_resident_modal(&vm, 0, bst, bret);
+            if (bst == VM38CD_OK || bst == VM38CD_YIELD) br_ok_cnt++;
+            vm38cd_abort_resident(&vm);
+        }
+        vm.probe_mode = prev_probe;
+        bool br_ui_ok = (br_ok_cnt == 3 && br_steps[1] > br_steps[0] && br_ui_ops >= 9u && br_replay_drawn >= 4 && vm.unhandled_count == 0);
+        printf("[VM38CD-SDL] resident_real_branch_ui ok=%d choices=%d/3 st=%s/%s/%s steps=%u/%u/%u ui_ops=%u replay=%d unhandled=%d\n",
+               br_ui_ok ? 1 : 0, br_ok_cnt,
+               vm38cd_status_str(br_st[0]), vm38cd_status_str(br_st[1]), vm38cd_status_str(br_st[2]),
+               (unsigned)br_steps[0], (unsigned)br_steps[1], (unsigned)br_steps[2],
+               (unsigned)br_ui_ops, br_replay_drawn, vm.unhandled_count);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -6235,12 +6293,22 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             need_redraw = true;
         } else if (resident_modal) {
             uint16_t send_key = 0u;
+            bool send_choice = false;
+            uint16_t choice_val = 0u;
             bool switch_entry = false;
             bool exit_res = false;
             if (inp.key == YPHZ_KEY_ESCAPE) {
                 exit_res = true;
             } else if (inp.key == YPHZ_KEY_TAB) {
                 switch_entry = true;
+            } else if (inp.key == YPHZ_KEY_0) {
+                send_choice = true; choice_val = 0u;
+            } else if (inp.key == YPHZ_KEY_1) {
+                send_choice = true; choice_val = 1u;
+            } else if (inp.key == YPHZ_KEY_2) {
+                send_choice = true; choice_val = 2u;
+            } else if (inp.key == YPHZ_KEY_9) {
+                send_choice = true; choice_val = 0xFFFFu;
             } else if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
                 send_key = 0x000Bu;
             } else if (inp.key == YPHZ_KEY_DOWN || inp.key == YPHZ_KEY_S) {
@@ -6251,15 +6319,15 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 send_key = 0x000Cu;
             } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
                 send_key = 0x000Du;
-            } else if (inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_8) {
-                send_key = (uint16_t)('1' + (inp.key - YPHZ_KEY_1));
-            } else if (inp.lbutton_pressed && inp.mouse_y >= 226 && inp.mouse_y < 248 &&
+            } else if (inp.key >= YPHZ_KEY_3 && inp.key <= YPHZ_KEY_8) {
+                send_key = (uint16_t)('3' + (inp.key - YPHZ_KEY_3));
+            } else if (inp.lbutton_pressed && inp.mouse_y >= 306 && inp.mouse_y < 328 &&
                        inp.mouse_x >= 56 && inp.mouse_x < 588) {
                 int b = (inp.mouse_x - 56) / 76;
-                if (b == 0) send_key = 0x000Bu;
-                else if (b == 1) send_key = 0x000Au;
-                else if (b == 2) send_key = 0x0008u;
-                else if (b == 3) send_key = 0x000Cu;
+                if (b == 0) { send_choice = true; choice_val = 0u; }
+                else if (b == 1) { send_choice = true; choice_val = 1u; }
+                else if (b == 2) { send_choice = true; choice_val = 2u; }
+                else if (b == 3) { send_choice = true; choice_val = 0xFFFFu; }
                 else if (b == 4) send_key = 0x000Du;
                 else if (b == 5) switch_entry = true;
                 else if (b == 6) exit_res = true;
@@ -6273,22 +6341,29 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 res_entry_idx = (res_entry_idx + 1) % VM38CD_RES_ENTRY_COUNT;
                 res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
                 snprintf(last_log, sizeof(last_log),
-                         "RESIDENT %s: %s (depth=%d sw=%u steps=%u)",
+                         "RESIDENT %s: %s (depth=%d sw=%u ui=%d steps=%u)",
                          k_vm38cd_res_entries[res_entry_idx].name,
                          vm38cd_status_str(res_last_st), vm.depth,
-                         (unsigned)vm.switch_dispatches, (unsigned)vm.res_total_steps);
+                         (unsigned)vm.switch_dispatches, vm.ui_ops_count,
+                         (unsigned)vm.res_total_steps);
                 need_redraw = true;
-            } else if (send_key != 0u) {
+            } else if (send_choice || send_key != 0u) {
                 if (!vm38cd_is_resident_active(&vm)) {
                     res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
                 }
-                vm38cd_hal_push_key(&vm, send_key);
+                if (send_choice) {
+                    vm38cd_hal_push_menu_choice(&vm, choice_val);
+                } else {
+                    vm38cd_hal_push_key(&vm, send_key);
+                }
                 res_last_st = vm38cd_resume_resident(&vm, &res_last_ret);
                 snprintf(last_log, sizeof(last_log),
-                         "RESIDENT KEY 0x%04X -> %s (y=%u r=%u sw=%u st=%u)",
-                         (unsigned)send_key, vm38cd_status_str(res_last_st),
-                         (unsigned)vm.yield_count, (unsigned)vm.res_resume_count,
-                         (unsigned)vm.switch_dispatches, (unsigned)vm.res_total_steps);
+                         "RESIDENT %s 0x%04X -> %s (y=%u sw=%u ui=%d st=%u)",
+                         send_choice ? "CHOICE" : "KEY",
+                         (unsigned)(send_choice ? choice_val : send_key),
+                         vm38cd_status_str(res_last_st),
+                         (unsigned)vm.yield_count, (unsigned)vm.switch_dispatches,
+                         vm.ui_ops_count, (unsigned)vm.res_total_steps);
                 need_redraw = true;
             } else if (vm38cd_is_resident_active(&vm)) {
                 /* Cooperative 60 FPS idle tick: stays VM38CD_YIELD with 0 steps */

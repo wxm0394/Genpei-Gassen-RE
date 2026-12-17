@@ -59,7 +59,9 @@ typedef enum {
     YPHZ_KEY_5,
     YPHZ_KEY_6,
     YPHZ_KEY_7,
-    YPHZ_KEY_8
+    YPHZ_KEY_8,
+    YPHZ_KEY_9,
+    YPHZ_KEY_0
 } YphzKey;
 
 typedef struct {
