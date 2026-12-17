@@ -5547,6 +5547,66 @@ static void vm38cd_draw_resident_modal(const Vm38cd *vm,
                                "0/1/2:0xDE Choice  9:Cancel  Arrows/ENT:Key  TAB:Entry  ESC/F:Exit", 5u);
 }
 
+static bool vm38cd_sync_resident_campaign_launch(Vm38cd *vm,
+                                                 Scenario *sc,
+                                                 Vm38cdCampaign *camp,
+                                                 int *io_cur_sc_idx,
+                                                 int *io_player_fid,
+                                                 int *io_sel_castle) {
+    if (!vm || !sc || !camp) return false;
+    /* 18A6:53A4 writes selected scenario index (0..3) into DS:0x1A2D */
+    int sc_idx = (int)vm38cd_rd8(vm, vm->ds, 0x1A2Du);
+    if (sc_idx < 0 || sc_idx >= MAX_SCENARIOS) {
+        sc_idx = (io_cur_sc_idx && *io_cur_sc_idx >= 0 && *io_cur_sc_idx < MAX_SCENARIOS)
+                 ? *io_cur_sc_idx : 0;
+    }
+
+    /* Inspect Main.exe player clan selection (DS:0x1A53 or Clan[16] +0x02==0) before switching */
+    int pfid = -1;
+    int16_t ds_pf = (int16_t)vm38cd_rd16(vm, vm->ds, 0x1A53u);
+    if (ds_pf >= 0 && ds_pf < MAX_FACTIONS) {
+        pfid = (int)ds_pf;
+    } else {
+        for (int cid = 0; cid < VM38CD_MAX_CLANS && cid < MAX_FACTIONS; cid++) {
+            uint16_t off = (uint16_t)((uint32_t)cid * VM38CD_CLAN_STRIDE);
+            if (vm38cd_rd16(vm, VM38CD_CLAN_SEG, (uint16_t)(off + 0x02u)) == 0u) {
+                pfid = cid;
+                break;
+            }
+        }
+    }
+    int16_t first_active = (int16_t)vm38cd_rd16(vm, vm->ds, 0x1A30u);
+
+    if (!vm38cd_switch_scenario(vm, sc, camp, sc_idx)) return false;
+
+    /* Validate player faction owns at least one castle in the loaded scenario */
+    int home = 0;
+    if (pfid < 0 || !vm38cd_set_player_faction(vm, sc, pfid, &home)) {
+        pfid = -1;
+        if (first_active >= 0 && first_active < MAX_FACTIONS &&
+            vm38cd_set_player_faction(vm, sc, (int)first_active, &home)) {
+            pfid = (int)first_active;
+        } else {
+            for (int ci = 0; ci < sc->num_castles; ci++) {
+                int f = sc->castles[ci].faction_id;
+                if (f >= 0 && f < MAX_FACTIONS && vm38cd_set_player_faction(vm, sc, f, &home)) {
+                    pfid = f;
+                    break;
+                }
+            }
+        }
+    }
+    if (pfid < 0) {
+        pfid = 0;
+        vm38cd_set_player_faction(vm, sc, pfid, &home);
+    }
+
+    if (io_cur_sc_idx) *io_cur_sc_idx = sc_idx;
+    if (io_player_fid) *io_player_fid = pfid;
+    if (io_sel_castle) *io_sel_castle = home;
+    return true;
+}
+
 static void run_vm38cd_sdl(bool selftest_mode) {
     if (!hal_video_init("《源平合戦》 - 38CD Native P-Code VM (SDL2/PC-98)", 2)) {
         printf("[VM38CD-SDL] FAIL (hal_video_init)\n");
@@ -6120,7 +6180,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                (unsigned)br_steps[0], (unsigned)br_steps[1], (unsigned)br_steps[2],
                (unsigned)br_ui_ops, br_replay_drawn, vm.unhandled_count);
 
-        /* 20. Multi-step 0x1E070 Submenu Chains: New Game (0 -> Scenario 0 -> ...) & Load Savedata (1 -> OK) */
+        /* 20. Full 0x1E070 Submenu Chains to VM38CD_OK + Map Sync:
+         *     New Game (0 -> Scenario 2 (1184) -> 1:Leader Confirm -> 1:1055:508A -> 43B3:4196 -> L_565D -> OK)
+         *     Load Savedata (1 -> 18A6:5C4E -> 18A6:5A9E -> 18A6:5A68 -> L_565D -> OK) */
         vm.probe_mode = false;
         vm38cd_clear_unhandled(&vm);
         vm38cd_ui_clear_ops(&vm);
@@ -6128,8 +6190,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         if (getenv("YPHZ_SUB_TRACE")) { printf("--- SUBMENU NEW GAME CHAIN ---\n"); vm.trace = true; }
         Vm38cdStatus ng_st = vm38cd_start_resident_entry(&vm, 0, &ng_ret);
         int ng_stages = 0;
-        const uint16_t ng_seq[3] = { 0u, 0u, 0u }; /* 0:New Game -> 0:Scenario 1 (SNDATA+400 officers) -> 0:Leader Select -> back to Title */
-        for (int si = 0; si < 3 && ng_st == VM38CD_YIELD; si++) {
+        const uint16_t ng_seq[4] = { 0u, 2u, 1u, 1u }; /* 0:New Game -> 2:Scenario 3 (1184) -> 1:Leader OK -> 1:1055:508A OK -> L_565D -> OK */
+        for (int si = 0; si < 4 && ng_st == VM38CD_YIELD; si++) {
             vm38cd_hal_push_menu_choice(&vm, ng_seq[si]);
             ng_st = vm38cd_resume_resident(&vm, &ng_ret);
             ng_stages++;
@@ -6138,6 +6200,14 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         uint32_t sub_ng_steps = vm.res_total_steps;
         int ng_ui = vm.ui_ops_count;
         int ng_unh = vm.unhandled_count;
+        int sync_sc = -1, sync_fid = -1, sync_home = -1;
+        bool ng_sync_ok = false;
+        Vm38cdCampaign sub_camp;
+        memset(&sub_camp, 0, sizeof(sub_camp));
+        if (ng_st == VM38CD_OK) {
+            ng_sync_ok = vm38cd_sync_resident_campaign_launch(&vm, &sc, &sub_camp, &sync_sc, &sync_fid, &sync_home);
+        }
+        int sync_yr = sc.year;
         vm38cd_abort_resident(&vm);
 
         vm38cd_clear_unhandled(&vm);
@@ -6153,12 +6223,14 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         int ld_unh = vm.unhandled_count;
         vm38cd_abort_resident(&vm);
         vm.probe_mode = prev_probe;
-        bool sub_chain_ok = ((ng_st == VM38CD_OK || ng_st == VM38CD_YIELD) && ng_stages == 3 &&
-                             ld_st == VM38CD_OK && sub_ng_steps > 5000u && ld_steps >= 800u &&
+        bool sub_chain_ok = (ng_st == VM38CD_OK && ng_stages == 4 &&
+                             ng_sync_ok && sync_sc == 2 && sync_yr == 1184 && sync_fid >= 0 && sync_home >= 0 &&
+                             ld_st == VM38CD_OK && sub_ng_steps > 10000u && ld_steps >= 800u &&
                              ng_unh == 0 && ld_unh == 0);
-        printf("[VM38CD-SDL] resident_submenu_chains ok=%d ng=%s(%d,%ust,ui=%d,unh=%d) ld=%s(%ust,ui=%d,unh=%d)\n",
+        printf("[VM38CD-SDL] resident_submenu_chains ok=%d ng=%s(%d,%ust,ui=%d,unh=%d) sync=sc%d/%d/f%d/c%d ld=%s(%ust,ui=%d,unh=%d)\n",
                sub_chain_ok ? 1 : 0,
                vm38cd_status_str(ng_st), ng_stages, (unsigned)sub_ng_steps, ng_ui, ng_unh,
+               sync_sc, sync_yr, sync_fid, sync_home,
                vm38cd_status_str(ld_st), (unsigned)ld_steps, ld_ui, ld_unh);
 
         printf("[VM38CD-SDL-SELFTEST] %s\n",
@@ -6398,13 +6470,34 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     vm38cd_hal_push_key(&vm, send_key);
                 }
                 res_last_st = vm38cd_resume_resident(&vm, &res_last_ret);
-                snprintf(last_log, sizeof(last_log),
-                         "RESIDENT %s 0x%04X -> %s (y=%u sw=%u ui=%d st=%u)",
-                         send_choice ? "CHOICE" : "KEY",
-                         (unsigned)(send_choice ? choice_val : send_key),
-                         vm38cd_status_str(res_last_st),
-                         (unsigned)vm.yield_count, (unsigned)vm.switch_dispatches,
-                         vm.ui_ops_count, (unsigned)vm.res_total_steps);
+                if (res_entry_idx == 0 && res_last_st == VM38CD_OK) {
+                    if (vm38cd_sync_resident_campaign_launch(&vm, &sc, &camp, &cur_sc_idx, &player_fid, &sel_castle)) {
+                        tgt_idx = 0;
+                        fac_count = vm38cd_collect_factions(&sc, fac_rows);
+                        int mx_c = sc.castles[sel_castle].map_x - 320;
+                        if (mx_c < 0) mx_c = 0;
+                        if (mx_c > 1696 - 640) mx_c = 1696 - 640;
+                        map_scroll_x = mx_c;
+                        if (fmbank_ok) {
+                            cur_bgm_scene = fmdrv_map_scene_for_month((int)camp.month);
+                            fmdrv_player_sync_scene(&fmdrv, &fmbank, cur_bgm_scene);
+                        }
+                        resident_modal = false;
+                        title_modal = false;
+                        snprintf(last_log, sizeof(last_log),
+                                 "0x1E070 LAUNCH -> SC%d (%d/%02d) FID=%d HOME=%d (%ust)",
+                                 cur_sc_idx + 1, sc.year, sc.month, player_fid, sel_castle,
+                                 (unsigned)vm.res_total_steps);
+                    }
+                } else {
+                    snprintf(last_log, sizeof(last_log),
+                             "RESIDENT %s 0x%04X -> %s (y=%u sw=%u ui=%d st=%u)",
+                             send_choice ? "CHOICE" : "KEY",
+                             (unsigned)(send_choice ? choice_val : send_key),
+                             vm38cd_status_str(res_last_st),
+                             (unsigned)vm.yield_count, (unsigned)vm.switch_dispatches,
+                             vm.ui_ops_count, (unsigned)vm.res_total_steps);
+                }
                 need_redraw = true;
             } else if (vm38cd_is_resident_active(&vm)) {
                 /* Cooperative 60 FPS idle tick: stays VM38CD_YIELD with 0 steps */

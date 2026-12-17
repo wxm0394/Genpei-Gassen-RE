@@ -727,6 +727,7 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     int nargs = (explicit_nargs >= 0) ? explicit_nargs : ((flag_nargs >= 0) ? flag_nargs : 0);
     if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54D1Cu && vm->osp >= 3) nargs = 3;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54DCCu && vm->osp >= 1) nargs = 1;
+    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x1DE04u && vm->osp >= 1) nargs = 1;
     if (nargs > 16) nargs = 16;
     if (nargs > vm->osp) nargs = vm->osp;
 

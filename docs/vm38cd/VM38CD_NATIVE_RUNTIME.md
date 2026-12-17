@@ -560,6 +560,9 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
 
 ### 33.3 Verified Multi-Step Submenu Chains & Regression
 - **Load Savedata chain (`choice=1`)**: `0x1E0B5 case 1` → `18A6:5524` → `18A6:5C98` → `18A6:5C4E` → `544F:082C` (`CFile::Open("C:SAVEDATA.GP")`) → `18A6:5A9E` (10-slot picker) → `18A6:5A68` (slot loader) → `L_565D` epilogue (`0xE6 0x02`) → clean **`VM38CD_OK`** (`890` steps, `ui=6`, `unhandled=0`).
-- **New Game multi-step chain (`choice=0 -> 0 -> 0`)**: `0x1E0B5 case 0` → `18A6:54D8` (Scenario Select) → `18A6:53A4` (`C:SNDATA.GP` 41,266B load via `544F:082C`/`091C`) → `18A6:5492` & `18A6:54B2` (all 400 officers initialized) → `18A6:5006` / `18A6:51EE` (Leader Select) → clean return to `18A6:5484` Title Menu (`12,946` steps, `ui=4`, `unhandled=0`).
+- **New Game full 4-stage launch chain (`choice=0 -> sc -> 1 -> 1`)**:
+  - Added exact P-Code arity for `18A6:53A4` (`0x1DE04`, `nargs=1`) in `dispatch_call_target()` so the selected scenario index (`0..3`) is forwarded verbatim into `C:SNDATA.GP` loading and `DS:0x1A2D`.
+  - Pushing `1` (OK/Confirm) at `18A6:51EE` (Leader Select) and `1` at `1055:508A` drives `Main.exe` through `43B3:4196` → `L_565D` (`0xE6 0x02`) → **`VM38CD_OK`** (`13,644` steps, `ui=7`, `unhandled=0`).
+  - Added `vm38cd_sync_resident_campaign_launch()` in `src/main.c`: when `0x1E070` returns `VM38CD_OK` (both in interactive Resident Mode `F` and Test #20), reads `DS:0x1A2D` (scenario index) and player clan selection (`DS:0x1A53` / `Clan[16] +0x02==0` / `DS:0x1A30`), reloads the live main map (`Scenario` + `Vm38cdCampaign` + BGM + home castle scroll), and closes the resident modal directly onto the campaign map (verified with Scenario 3 `1184 AD`: `sync=sc2/1184/f0/c17`).
 - `make clean && make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched.
 - `tools/run_regression.sh`: **244/244 PASS** (0 failed), including Test #20 (`resident_submenu_chains`).
