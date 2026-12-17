@@ -244,6 +244,7 @@ struct Vm38cd {
     bool             yield_on_event_poll;
     bool             res_active;
     bool             yielded_at_0efc;
+    bool             yielded_at_kbd_hit;
     uint32_t         res_entry_lin;
     int              res_base_depth;
     int              res_base_osp;

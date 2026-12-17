@@ -566,3 +566,15 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
   - Added `vm38cd_sync_resident_campaign_launch()` in `src/main.c`: when `0x1E070` returns `VM38CD_OK` (both in interactive Resident Mode `F` and Test #20), reads `DS:0x1A2D` (scenario index) and player clan selection (`DS:0x1A53` / `Clan[16] +0x02==0` / `DS:0x1A30`), reloads the live main map (`Scenario` + `Vm38cdCampaign` + BGM + home castle scroll), and closes the resident modal directly onto the campaign map (verified with Scenario 3 `1184 AD`: `sync=sc2/1184/f0/c17`).
 - `make clean && make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched.
 - `tools/run_regression.sh`: **244/244 PASS** (0 failed), including Test #20 (`resident_submenu_chains`).
+
+## 34. Seamless `0x1E070` → `0x1EF7C` (`18A6:651C`) Resident Main Map Loop Handoff
+
+### 34.1 Cooperative Yield at `28FD:36AC` (`ui_kbd_hit`) & Wave 18 Thunks (`include/vm38cd.h`, `src/vm38cd.c`, `src/vm38cd_hal.c`)
+- Added `bool yielded_at_kbd_hit` to `Vm38cd` so `Main.exe`'s strategic main-map input loop (`18A6:622C` → `18A6:61B2` → `28FD:36AC ui_kbd_hit` / `28FD:3688 ui_kbd_get`) yields cooperatively at 60 FPS (`idle_d=0`) when `key_queue` is empty, and resumes on keypress by pushing `1u` for `28FD:36AC` so `28FD:3688` immediately consumes the queued key. Non-resident headless calls retain `*r = 1u`.
+- Registered Wave 18 native thunks required by `0x1EF7C` (`18A6:651C` `m4_campaign_main_loop`): `1055:3E32` (`ui_phase_rst`), `3B1A:5DDE` (`pal_effect`), `43B3:1C18` (`clan_flg10`), and `28FD:689A` (`ui_map_banner`).
+
+### 34.2 Seamless Interactive & Automated Handoff (`src/main.c`, `tools/run_regression.sh`)
+- Added `m4_campaign_main_loop` (`18A6:651C` / `0x1EF7C`) as resident entry #2 in `k_vm38cd_res_entries[]`, and updated `vm38cd_draw_resident_modal()` to display `YIELD @ 28FD:36AC` vs `YIELD @ 3B1A:0EFC`.
+- In interactive Resident Mode (`F` key), when `0x1E070` returns `VM38CD_OK`, `vm38cd_sync_resident_campaign_launch()` syncs the selected scenario, player faction, home castle, map scroll, and seasonal BGM, then immediately launches `0x1EF7C` (`res_entry_idx = 1`) without exiting resident mode.
+- Added Test #21 (`resident_mainmap_handoff`) and Check #245 verifying the full end-to-end chain `0x1E070` (`0 -> 2 -> 1 -> 1` → `OK`) → Scenario 3 (`1184 AD`) sync → `0x1EF7C` (`st=YIELD kbd=1 idle_d=0 depth=4 res=1 steps=442 ui=3 unh=0`).
+- `make clean && make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**; `tools/run_regression.sh`: **245/245 PASS**.

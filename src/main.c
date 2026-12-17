@@ -5450,9 +5450,10 @@ typedef struct {
 } Vm38cdResidentEntry;
 
 static const Vm38cdResidentEntry k_vm38cd_res_entries[] = {
-    { "m5_game_start_menu",  "18A6:5610 (0x1E070) Title/Main Loop", 0x1E070u, 0, { 0, 0 } },
-    { "m1_castle_select_ui", "1055:763A (0x17B8A) Castle Select",   0x17B8Au, 1, { 0, 0 } },
-    { "m0_officer_inspect",  "1055:71FE (0x1774E) Officer Inspect", 0x1774Eu, 0, { 0, 0 } },
+    { "m5_game_start_menu",    "18A6:5610 (0x1E070) Title/Start Menu",  0x1E070u, 0, { 0, 0 } },
+    { "m4_campaign_main_loop", "18A6:651C (0x1EF7C) Main Map Loop",     0x1EF7Cu, 0, { 0, 0 } },
+    { "m1_castle_select_ui",   "1055:763A (0x17B8A) Castle Select",     0x17B8Au, 1, { 0, 0 } },
+    { "m0_officer_inspect",    "1055:71FE (0x1774E) Officer Inspect",   0x1774Eu, 0, { 0, 0 } },
 };
 #define VM38CD_RES_ENTRY_COUNT ((int)(sizeof(k_vm38cd_res_entries) / sizeof(k_vm38cd_res_entries[0])))
 
@@ -5483,7 +5484,7 @@ static void vm38cd_draw_resident_modal(const Vm38cd *vm,
                         "Main.exe 常驻主循环 (0xDE 分支 + 3B1A 绘制)", 6u);
     char l1[96], l2[96], l3[96];
     snprintf(l1, sizeof(l1), "ENTRY [%d/%d]: %s", entry_idx + 1, VM38CD_RES_ENTRY_COUNT, e->label);
-    const char *st_lbl = (last_st == VM38CD_YIELD) ? "YIELD @ 3B1A:0EFC" : vm38cd_status_str(last_st);
+    const char *st_lbl = (last_st == VM38CD_YIELD) ? (vm->yielded_at_kbd_hit ? "YIELD @ 28FD:36AC" : "YIELD @ 3B1A:0EFC") : vm38cd_status_str(last_st);
     snprintf(l2, sizeof(l2), "STATE:%-17s DEPTH:%d 0xDE_SW:%u UNH:%d",
              st_lbl, vm->depth, (unsigned)vm->switch_dispatches, vm->unhandled_count);
     uint16_t ds_key = vm38cd_rd16(vm, vm->ds, 0x08AAu);
@@ -6233,8 +6234,52 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                sync_sc, sync_yr, sync_fid, sync_home,
                vm38cd_status_str(ld_st), (unsigned)ld_steps, ld_ui, ld_unh);
 
+        /* 21. End-to-End Seamless Handoff: 0x1E070 (0->2->1->1 -> OK) -> Map Sync -> 0x1EF7C Main Map Loop (YIELD @ 28FD:36AC) */
+        vm.probe_mode = false;
+        vm38cd_clear_unhandled(&vm);
+        vm38cd_ui_clear_ops(&vm);
+        uint32_t mm_ret = 0u;
+        Vm38cdStatus mm_init_st = vm38cd_start_resident_entry(&vm, 0, &mm_ret);
+        const uint16_t mm_seq[4] = { 0u, 2u, 1u, 1u };
+        for (int si = 0; si < 4 && mm_init_st == VM38CD_YIELD; si++) {
+            vm38cd_hal_push_menu_choice(&vm, mm_seq[si]);
+            mm_init_st = vm38cd_resume_resident(&vm, &mm_ret);
+        }
+        Vm38cdCampaign mm_camp;
+        memset(&mm_camp, 0, sizeof(mm_camp));
+        int mm_sc = -1, mm_fid = -1, mm_home = -1;
+        bool mm_sync_ok = (mm_init_st == VM38CD_OK) &&
+                          vm38cd_sync_resident_campaign_launch(&vm, &sc, &mm_camp, &mm_sc, &mm_fid, &mm_home);
+        if (getenv("YPHZ_MM_TRACE")) { printf("--- MAIN MAP LOOP 0x1EF7C ---\n"); vm.trace = true; }
+        Vm38cdStatus mm_st = mm_sync_ok ? vm38cd_start_resident_entry(&vm, 1, &mm_ret) : mm_init_st;
+        bool mm_at_kbd = vm.yielded_at_kbd_hit;
+        uint32_t mm_idle_before = vm.res_total_steps;
+        if (mm_st == VM38CD_YIELD) {
+            mm_st = vm38cd_resume_resident(&vm, &mm_ret); /* 60 FPS idle tick: 0 steps */
+        }
+        uint32_t mm_idle_delta = vm.res_total_steps - mm_idle_before;
+        int mm_resumes = 0;
+        if (mm_st == VM38CD_YIELD) {
+            vm38cd_hal_push_key(&vm, 0x000Du);
+            mm_st = vm38cd_resume_resident(&vm, &mm_ret);
+            mm_resumes++;
+        }
+        vm.trace = false;
+        uint32_t mm_steps = vm.res_total_steps;
+        int mm_ui = vm.ui_ops_count;
+        int mm_unh = vm.unhandled_count;
+        int mm_depth = vm.depth;
+        vm38cd_abort_resident(&vm);
+        vm.probe_mode = prev_probe;
+        bool mm_handoff_ok = (mm_init_st == VM38CD_OK && mm_sync_ok && mm_sc == 2 &&
+                              mm_st == VM38CD_YIELD && mm_at_kbd && mm_idle_delta == 0u &&
+                              mm_resumes == 1 && mm_steps > 300u && mm_ui >= 2 && mm_unh == 0);
+        printf("[VM38CD-SDL] resident_mainmap_handoff ok=%d chain=0x1E070->0x1EF7C sc=%d st=%s kbd=%d idle_d=%u depth=%d res=%d steps=%u ui=%d unh=%d\n",
+               mm_handoff_ok ? 1 : 0, mm_sc, vm38cd_status_str(mm_st), mm_at_kbd ? 1 : 0,
+               (unsigned)mm_idle_delta, mm_depth, mm_resumes, (unsigned)mm_steps, mm_ui, mm_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -6482,12 +6527,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                             cur_bgm_scene = fmdrv_map_scene_for_month((int)camp.month);
                             fmdrv_player_sync_scene(&fmdrv, &fmbank, cur_bgm_scene);
                         }
-                        resident_modal = false;
                         title_modal = false;
+                        res_entry_idx = 1; /* Seamless handoff: 0x1E070 OK -> 0x1EF7C Main Map Loop */
+                        res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
                         snprintf(last_log, sizeof(last_log),
-                                 "0x1E070 LAUNCH -> SC%d (%d/%02d) FID=%d HOME=%d (%ust)",
+                                 "0x1E070->0x1EF7C SC%d(%d/%02d) F%d C%d %s(d=%d st=%u)",
                                  cur_sc_idx + 1, sc.year, sc.month, player_fid, sel_castle,
-                                 (unsigned)vm.res_total_steps);
+                                 vm38cd_status_str(res_last_st), vm.depth, (unsigned)vm.res_total_steps);
                     }
                 } else {
                     snprintf(last_log, sizeof(last_log),

@@ -2186,6 +2186,7 @@ Vm38cdStatus vm38cd_start_resident(Vm38cd *vm,
     vm->res_base_osp = vm->osp;
     vm->res_active = true;
     vm->yielded_at_0efc = false;
+    vm->yielded_at_kbd_hit = false;
     vm->yield_on_event_poll = true;
     vm->enable_switch_w = true;
     vm->yield_count = 0u;
@@ -2205,6 +2206,7 @@ Vm38cdStatus vm38cd_start_resident(Vm38cd *vm,
     if (st != VM38CD_YIELD) {
         vm->res_active = false;
         vm->yielded_at_0efc = false;
+    vm->yielded_at_kbd_hit = false;
         vm->yield_on_event_poll = false;
         vm->enable_switch_w = false;
     }
@@ -2222,12 +2224,23 @@ Vm38cdStatus vm38cd_resume_resident(Vm38cd *vm, uint32_t *out_ret) {
             return VM38CD_YIELD;
         }
         vm->yielded_at_0efc = false;
+    vm->yielded_at_kbd_hit = false;
         vm->res_resume_count++;
+    }
+    if (vm->yielded_at_kbd_hit) {
+        if (vm->key_head == vm->key_tail) {
+            return VM38CD_YIELD;
+        }
+        vm->yielded_at_kbd_hit = false;
+        vm->res_resume_count++;
+        Vm38cdStatus pst = push_w(vm, 1u);
+        if (pst != VM38CD_OK) return pst;
     }
     Vm38cdStatus st = vm38cd_run_loop(vm, vm->res_base_depth, vm->res_base_osp, out_ret);
     if (st != VM38CD_YIELD) {
         vm->res_active = false;
         vm->yielded_at_0efc = false;
+    vm->yielded_at_kbd_hit = false;
         vm->yield_on_event_poll = false;
         vm->enable_switch_w = false;
     }
@@ -2243,6 +2256,7 @@ void vm38cd_abort_resident(Vm38cd *vm) {
     }
     vm->res_active = false;
     vm->yielded_at_0efc = false;
+    vm->yielded_at_kbd_hit = false;
     vm->yield_on_event_poll = false;
     vm->enable_switch_w = false;
 }

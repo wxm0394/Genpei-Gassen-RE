@@ -456,6 +456,7 @@ check "VM38CD-SDL Resident Main.exe loop (3B1A:0EFC yield + 0xDE SWITCH_W)" "\[V
 check "VM38CD-SDL Native JIS.FNT + zh_hans_table bilingual UI" "\[VM38CD-SDL\] bilingual_jis_zh ok=1 enc=6/6 zh_map=[0-9]* zh_tbl=2097" --vm38cd-sdl-selftest
 check "VM38CD-SDL Resident 0x1E0B5 0xDE SWITCH_W real branches & 3B1A VRAM replay" "\[VM38CD-SDL\] resident_real_branch_ui ok=1 choices=3/3 st=YIELD/OK/YIELD steps=[1-9][0-9]*/[1-9][0-9]*/[1-9][0-9]* ui_ops=[1-9][0-9]* replay=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x1E070 2nd-level submenu chains to OK & Map Sync" "\[VM38CD-SDL\] resident_submenu_chains ok=1 ng=OK\(4,[1-9][0-9]*st,ui=[1-9][0-9]*,unh=0\) sync=sc2/1184/f[0-9]+/c[0-9]+ ld=OK\([1-9][0-9]*st,ui=[1-9][0-9]*,unh=0\)" --vm38cd-sdl-selftest
+check "VM38CD-SDL Seamless 0x1E070 -> 0x1EF7C Resident Main Map Loop handoff" "\[VM38CD-SDL\] resident_mainmap_handoff ok=1 chain=0x1E070->0x1EF7C sc=2 st=YIELD kbd=1 idle_d=0 depth=[3-9] res=1 steps=[1-9][0-9]* ui=[2-9][0-9]* unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

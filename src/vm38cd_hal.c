@@ -2288,8 +2288,26 @@ static Vm38cdStatus th_43b3_18ec_any_player_alive(Vm38cd *vm, const uint16_t *a,
 }
 
 static Vm38cdStatus th_28fd_36ac_kbd_hit(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
-    (void)vm; (void)a; (void)n; (void)u;
+    (void)a; (void)n; (void)u;
+    if (vm->yield_on_event_poll) {
+        if (vm->key_head != vm->key_tail) {
+            *r = 1u;
+            return VM38CD_OK;
+        }
+        vm->yielded_at_kbd_hit = true;
+        vm->yield_count++;
+        return VM38CD_YIELD;
+    }
     *r = 1u; /* headless key-ready so "no savedata" wait dialog exits cleanly */
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_1c18_clan_flg10(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t cid = n ? a[0] : 0u;
+    if (cid >= (uint16_t)VM38CD_MAX_CLANS) { *r = 0u; return VM38CD_OK; }
+    uint16_t off = clan_off(cid);
+    *r = vm38cd_rd16(vm, VM38CD_CLAN_SEG, (uint16_t)(off + 0x10u));
     return VM38CD_OK;
 }
 
@@ -2648,6 +2666,11 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x3B1Au, 0x7EE4u, th_3b1a_7ee4_off_status,       1, VM38CD_RET_W16,  "off_status",    NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x0578u, th_43b3_0578_off_max_trp,      1, VM38CD_RET_W16,  "off_max_trp",   NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x05E2u, th_43b3_05e2_off_set_trp,      2, VM38CD_RET_VOID, "off_set_trp",   NULL);
+    /* Wave 18: 0x1EF7C (18A6:651C) Resident Main Map Loop thunks */
+    vm38cd_register_native(vm, 0x1055u, 0x3E32u, th_ui_sync_present,            0, VM38CD_RET_VOID, "ui_phase_rst",  NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x5DDEu, th_3b1a_5eb0_pal_fade,         1, VM38CD_RET_VOID, "pal_effect",    (void *)(uintptr_t)1u);
+    vm38cd_register_native(vm, 0x43B3u, 0x1C18u, th_43b3_1c18_clan_flg10,       1, VM38CD_RET_W16,  "clan_flg10",    NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x689Au, th_ui_noop_void,                   3, VM38CD_RET_W16,  "ui_map_banner", NULL);
 }
 
 /* ============================================================================
