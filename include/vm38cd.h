@@ -53,7 +53,7 @@
 
 #define VM38CD_MAX_MODULES      64
 #define VM38CD_MAX_FUNCS        4096
-#define VM38CD_MAX_NATIVES      256
+#define VM38CD_MAX_NATIVES      512
 #define VM38CD_MAX_CALL_DEPTH   64
 #define VM38CD_OSTK_SIZE        256
 #define VM38CD_DEFAULT_STEPS    200000u
@@ -239,12 +239,16 @@ struct Vm38cd {
     /* Unhandled native CS:IP probe log (for incremental thunk discovery) */
     bool             probe_mode;
     bool             enable_switch_w;
+    bool             enable_ret_quote; /* 0x7F RetQuote: no-op on fall-through (enabled for 0x1EF7C) */
     uint32_t         switch_dispatches;
     /* Cooperative resident Main.exe coroutine state (3B1A:0EFC yield + 0xDE SWITCH_W) */
     bool             yield_on_event_poll;
     bool             res_active;
     bool             yielded_at_0efc;
     bool             yielded_at_kbd_hit;
+    uint16_t         mouse_x;
+    uint16_t         mouse_y;
+    uint16_t         mouse_btn;
     uint32_t         res_entry_lin;
     int              res_base_depth;
     int              res_base_osp;
@@ -291,6 +295,7 @@ void vm38cd_castle_set_morale(Vm38cd *vm, int castle_id, int value);
 void vm38cd_attach_hal(Vm38cd *vm, const Vm38cdHal *hal);
 bool vm38cd_hal_push_key(Vm38cd *vm, uint16_t key_code);
 bool vm38cd_hal_push_menu_choice(Vm38cd *vm, uint16_t choice);
+void vm38cd_hal_push_mouse_click(Vm38cd *vm, uint16_t x, uint16_t y, uint16_t btn);
 void vm38cd_ui_clear_ops(Vm38cd *vm);
 int  vm38cd_ui_replay_to_hal_video(const Vm38cd *vm, int vx, int vy, int vw, int vh);
 

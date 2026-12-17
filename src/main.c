@@ -5103,6 +5103,9 @@ static bool vm38cd_set_player_faction(Vm38cd *vm, const Scenario *sc, int player
     for (int cid = 0; cid < VM38CD_MAX_CLANS; cid++) {
         uint16_t off = (uint16_t)((uint32_t)cid * VM38CD_CLAN_STRIDE);
         vm38cd_wr16(vm, VM38CD_CLAN_SEG, (uint16_t)(off + 0x02u), (cid == player_fid) ? 0u : 1u);
+        uint8_t f12 = vm38cd_rd8(vm, VM38CD_CLAN_SEG, (uint16_t)(off + 0x12u));
+        vm38cd_wr8(vm, VM38CD_CLAN_SEG, (uint16_t)(off + 0x12u),
+                   (cid == player_fid) ? (uint8_t)(f12 | 1u) : (uint8_t)(f12 & ~1u));
     }
     int best_c = -1;
     int best_t = -1;
@@ -5488,9 +5491,12 @@ static void vm38cd_draw_resident_modal(const Vm38cd *vm,
     snprintf(l2, sizeof(l2), "STATE:%-17s DEPTH:%d 0xDE_SW:%u UNH:%d",
              st_lbl, vm->depth, (unsigned)vm->switch_dispatches, vm->unhandled_count);
     uint16_t ds_key = vm38cd_rd16(vm, vm->ds, 0x08AAu);
-    snprintf(l3, sizeof(l3), "Y:%u R:%u ST:%u DS08AA:0x%04X UI[B:%u T:%u F:%u]",
+    uint16_t ds_mx  = vm38cd_rd16(vm, vm->ds, 0x08ACu);
+    uint16_t ds_my  = vm38cd_rd16(vm, vm->ds, 0x08AEu);
+    snprintf(l3, sizeof(l3), "Y:%u R:%u ST:%u K:0x%04X M(%u,%u) UI[%u/%u/%u]",
              (unsigned)vm->yield_count, (unsigned)vm->res_resume_count,
              (unsigned)vm->res_total_steps, (unsigned)ds_key,
+             (unsigned)ds_mx, (unsigned)ds_my,
              (unsigned)vm->ui_box_draws, (unsigned)vm->ui_text_draws,
              (unsigned)vm->ui_fade_ops);
     hal_video_draw_string_8x16(mx + 14, my + 24, l1, 3u);
@@ -5545,7 +5551,7 @@ static void vm38cd_draw_resident_modal(const Vm38cd *vm,
         vm38cd_draw_ui_text(bx + 6, by + 3, btns_ja[b], btns_zh[b], 0u);
     }
     hal_video_draw_string_8x16(mx + 14, my + 308,
-                               "0/1/2:0xDE Choice  9:Cancel  Arrows/ENT:Key  TAB:Entry  ESC/F:Exit", 5u);
+                               "0/1/2:Choice  L/R-Click:Mouse  Arrows/ENT:Key  TAB:Entry  ESC:Exit", 5u);
 }
 
 static bool vm38cd_sync_resident_campaign_launch(Vm38cd *vm,
@@ -6101,7 +6107,6 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         uint32_t res_steps = vm.res_total_steps;
         int res_unh = vm.unhandled_count;
         vm38cd_abort_resident(&vm);
-        vm.trace = false;
         vm.probe_mode = prev_probe;
         bool res_loop_ok = (res_st == VM38CD_YIELD && res_idle_st == VM38CD_YIELD &&
                             idle_delta == 0u && res_depth >= 4 &&
@@ -6164,8 +6169,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 vm38cd_hal_push_menu_choice(&vm, ch);
                 bst = vm38cd_resume_resident(&vm, &bret);
             }
-            vm.trace = false;
-            br_st[ch] = bst;
+                br_st[ch] = bst;
             br_steps[ch] = vm.res_total_steps;
             br_ui_ops += (uint32_t)vm.ui_ops_count;
             br_replay_drawn += vm38cd_ui_replay_to_hal_video(&vm, 56, 196, 520, 100);
@@ -6197,7 +6201,6 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             ng_st = vm38cd_resume_resident(&vm, &ng_ret);
             ng_stages++;
         }
-        vm.trace = false;
         uint32_t sub_ng_steps = vm.res_total_steps;
         int ng_ui = vm.ui_ops_count;
         int ng_unh = vm.unhandled_count;
@@ -6250,33 +6253,45 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         int mm_sc = -1, mm_fid = -1, mm_home = -1;
         bool mm_sync_ok = (mm_init_st == VM38CD_OK) &&
                           vm38cd_sync_resident_campaign_launch(&vm, &sc, &mm_camp, &mm_sc, &mm_fid, &mm_home);
-        if (getenv("YPHZ_MM_TRACE")) { printf("--- MAIN MAP LOOP 0x1EF7C ---\n"); vm.trace = true; }
         Vm38cdStatus mm_st = mm_sync_ok ? vm38cd_start_resident_entry(&vm, 1, &mm_ret) : mm_init_st;
-        bool mm_at_kbd = vm.yielded_at_kbd_hit;
+        bool mm_at_0efc = vm.yielded_at_0efc;
         uint32_t mm_idle_before = vm.res_total_steps;
         if (mm_st == VM38CD_YIELD) {
             mm_st = vm38cd_resume_resident(&vm, &mm_ret); /* 60 FPS idle tick: 0 steps */
         }
         uint32_t mm_idle_delta = vm.res_total_steps - mm_idle_before;
         int mm_resumes = 0;
+        uint16_t mm_mx1 = 0u, mm_my1 = 0u, mm_mx2 = 0u, mm_my2 = 0u;
         if (mm_st == VM38CD_YIELD) {
-            vm38cd_hal_push_key(&vm, 0x000Du);
+            vm38cd_hal_push_mouse_click(&vm, 320u, 200u, 1u);
             mm_st = vm38cd_resume_resident(&vm, &mm_ret);
+            mm_mx1 = vm38cd_rd16(&vm, vm.ds, 0x08ACu);
+            mm_my1 = vm38cd_rd16(&vm, vm.ds, 0x08AEu);
             mm_resumes++;
         }
-        vm.trace = false;
+        if (mm_st == VM38CD_YIELD) {
+            vm38cd_hal_push_mouse_click(&vm, 160u, 120u, 2u);
+            mm_st = vm38cd_resume_resident(&vm, &mm_ret);
+            mm_mx2 = vm38cd_rd16(&vm, vm.ds, 0x08ACu);
+            mm_my2 = vm38cd_rd16(&vm, vm.ds, 0x08AEu);
+            mm_resumes++;
+        }
         uint32_t mm_steps = vm.res_total_steps;
         int mm_ui = vm.ui_ops_count;
         int mm_unh = vm.unhandled_count;
         int mm_depth = vm.depth;
         vm38cd_abort_resident(&vm);
         vm.probe_mode = prev_probe;
+        bool mm_mouse_ok = (mm_mx1 == 320u && mm_my1 == 200u && mm_mx2 == 160u && mm_my2 == 120u);
         bool mm_handoff_ok = (mm_init_st == VM38CD_OK && mm_sync_ok && mm_sc == 2 &&
-                              mm_st == VM38CD_YIELD && mm_at_kbd && mm_idle_delta == 0u &&
-                              mm_resumes == 1 && mm_steps > 300u && mm_ui >= 2 && mm_unh == 0);
-        printf("[VM38CD-SDL] resident_mainmap_handoff ok=%d chain=0x1E070->0x1EF7C sc=%d st=%s kbd=%d idle_d=%u depth=%d res=%d steps=%u ui=%d unh=%d\n",
-               mm_handoff_ok ? 1 : 0, mm_sc, vm38cd_status_str(mm_st), mm_at_kbd ? 1 : 0,
-               (unsigned)mm_idle_delta, mm_depth, mm_resumes, (unsigned)mm_steps, mm_ui, mm_unh);
+                              mm_st == VM38CD_YIELD && mm_at_0efc && mm_idle_delta == 0u &&
+                              mm_resumes == 2 && mm_mouse_ok && mm_steps > 5000u &&
+                              mm_ui >= 6 && mm_unh == 0);
+        printf("[VM38CD-SDL] resident_mainmap_handoff ok=%d chain=0x1E070->0x1EF7C sc=%d st=%s efc=%d idle_d=%u depth=%d res=%d mouse=%u,%u->%u,%u steps=%u ui=%d unh=%d\n",
+               mm_handoff_ok ? 1 : 0, mm_sc, vm38cd_status_str(mm_st), mm_at_0efc ? 1 : 0,
+               (unsigned)mm_idle_delta, mm_depth, mm_resumes,
+               (unsigned)mm_mx1, (unsigned)mm_my1, (unsigned)mm_mx2, (unsigned)mm_my2,
+               (unsigned)mm_steps, mm_ui, mm_unh);
 
         printf("[VM38CD-SDL-SELFTEST] %s\n",
                (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok)
@@ -6453,6 +6468,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             uint16_t send_key = 0u;
             bool send_choice = false;
             uint16_t choice_val = 0u;
+            bool send_mouse = false;
+            uint16_t mouse_btn = 0u;
+            uint16_t mouse_cx = 0u, mouse_cy = 0u;
             bool switch_entry = false;
             bool exit_res = false;
             if (inp.key == YPHZ_KEY_ESCAPE) {
@@ -6489,6 +6507,15 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 else if (b == 4) send_key = 0x000Du;
                 else if (b == 5) switch_entry = true;
                 else if (b == 6) exit_res = true;
+            } else if (inp.lbutton_pressed || inp.rbutton_pressed) {
+                send_mouse = true;
+                mouse_btn = inp.rbutton_pressed ? 2u : 1u;
+                int cx = inp.mouse_x;
+                int cy = inp.mouse_y;
+                if (cx < 0) cx = 0; else if (cx > 639) cx = 639;
+                if (cy < 0) cy = 0; else if (cy > 399) cy = 399;
+                mouse_cx = (uint16_t)cx;
+                mouse_cy = (uint16_t)cy;
             }
             if (exit_res) {
                 vm38cd_abort_resident(&vm);
@@ -6505,12 +6532,14 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                          (unsigned)vm.switch_dispatches, vm.ui_ops_count,
                          (unsigned)vm.res_total_steps);
                 need_redraw = true;
-            } else if (send_choice || send_key != 0u) {
+            } else if (send_choice || send_key != 0u || send_mouse) {
                 if (!vm38cd_is_resident_active(&vm)) {
                     res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
                 }
                 if (send_choice) {
                     vm38cd_hal_push_menu_choice(&vm, choice_val);
+                } else if (send_mouse) {
+                    vm38cd_hal_push_mouse_click(&vm, mouse_cx, mouse_cy, mouse_btn);
                 } else {
                     vm38cd_hal_push_key(&vm, send_key);
                 }
@@ -6535,6 +6564,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                                  cur_sc_idx + 1, sc.year, sc.month, player_fid, sel_castle,
                                  vm38cd_status_str(res_last_st), vm.depth, (unsigned)vm.res_total_steps);
                     }
+                } else if (send_mouse) {
+                    snprintf(last_log, sizeof(last_log),
+                             "RESIDENT MOUSE (%u,%u) B%u -> %s (y=%u ui=%d st=%u)",
+                             (unsigned)mouse_cx, (unsigned)mouse_cy, (unsigned)mouse_btn,
+                             vm38cd_status_str(res_last_st),
+                             (unsigned)vm.yield_count, vm.ui_ops_count,
+                             (unsigned)vm.res_total_steps);
                 } else {
                     snprintf(last_log, sizeof(last_log),
                              "RESIDENT %s 0x%04X -> %s (y=%u sw=%u ui=%d st=%u)",

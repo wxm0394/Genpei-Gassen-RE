@@ -1199,8 +1199,14 @@ bool vm38cd_hal_try_consume_0efc_input(Vm38cd *vm) {
             is_choice = true;
             raw = (raw == 0xFFFFu) ? 0xFFFFu : (uint16_t)(raw & 0x7FFFu);
         }
-    } else if (vm->hal.input) {
-        if (!vm->hal.input->synthetic && !vm->yield_on_event_poll) {
+    } else if (vm->mouse_btn != 0u) {
+        uint16_t mb = vm->mouse_btn;
+        vm->mouse_btn = 0u;
+        vm38cd_wr16(vm, vm->ds, 0x08ACu, vm->mouse_x);
+        vm38cd_wr16(vm, vm->ds, 0x08AEu, vm->mouse_y);
+        raw = (mb & 2u) ? 0x001Bu : 0x000Du;
+    } else if (vm->hal.input && !vm->yield_on_event_poll) {
+        if (!vm->hal.input->synthetic) {
             input_poll(vm->hal.input);
         }
         raw = vm38cd_input_to_pc98_key(vm->hal.input);
@@ -1775,7 +1781,7 @@ static Vm38cdStatus th_1055_0983_dos_read_far(Vm38cd *vm, const uint16_t *a, uin
                 fclose(fp);
             }
         }
-        if (!filled) {
+        if (!filled && dseg >= 0x556Fu) {
             for (uint16_t i = 0; i < cnt; i++) {
                 vm38cd_wr8(vm, dseg, (uint16_t)(doff + i), 0u);
             }
@@ -2294,6 +2300,10 @@ static Vm38cdStatus th_28fd_36ac_kbd_hit(Vm38cd *vm, const uint16_t *a, uint8_t 
             *r = 1u;
             return VM38CD_OK;
         }
+        if (vm->mouse_btn != 0u) {
+            *r = 0u; /* let caller re-poll 3B1A:2746 to consume mouse click */
+            return VM38CD_OK;
+        }
         vm->yielded_at_kbd_hit = true;
         vm->yield_count++;
         return VM38CD_YIELD;
@@ -2308,6 +2318,55 @@ static Vm38cdStatus th_43b3_1c18_clan_flg10(Vm38cd *vm, const uint16_t *a, uint8
     if (cid >= (uint16_t)VM38CD_MAX_CLANS) { *r = 0u; return VM38CD_OK; }
     uint16_t off = clan_off(cid);
     *r = vm38cd_rd16(vm, VM38CD_CLAN_SEG, (uint16_t)(off + 0x10u));
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_3b1a_2746_mouse_query(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    vm->hal_input_ops++;
+    uint16_t mx = vm->mouse_x;
+    uint16_t my = vm->mouse_y;
+    uint16_t mb = vm->mouse_btn;
+    if (mb == 0u && vm->hal.input && vm->hal.input->mouse_inside) {
+        mx = (uint16_t)(vm->hal.input->mouse_x >= 0 ? vm->hal.input->mouse_x : 0);
+        my = (uint16_t)(vm->hal.input->mouse_y >= 0 ? vm->hal.input->mouse_y : 0);
+    }
+    if (n >= 4) {
+        if (a[1]) vm38cd_wr16(vm, vm->ss, a[1], mx);
+        if (a[2]) vm38cd_wr16(vm, vm->ss, a[2], my);
+        if (a[3]) vm38cd_wr16(vm, vm->ss, a[3], mb);
+    }
+    vm38cd_wr16(vm, vm->ds, 0x08ACu, mx);
+    vm38cd_wr16(vm, vm->ds, 0x08AEu, my);
+    vm->mouse_btn = 0u; /* edge-triggered click consumed */
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_17b8_clan_alive(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t cid = n ? a[0] : 0u;
+    if (cid >= (uint16_t)VM38CD_MAX_CLANS) { *r = 0u; return VM38CD_OK; }
+    for (int ci = 0; ci < VM38CD_MAX_CASTLES; ci++) {
+        uint16_t off = castle_off((uint16_t)ci);
+        if (vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(off + 0x28u)) == cid) {
+            *r = 1u;
+            return VM38CD_OK;
+        }
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_1cf4_clan_set_plyr(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 1 && a[0] < (uint16_t)VM38CD_MAX_CLANS) {
+        uint16_t off = clan_off(a[0]);
+        vm38cd_wr16(vm, VM38CD_CLAN_SEG, (uint16_t)(off + 0x02u), 0u);
+        uint8_t f12 = vm38cd_rd8(vm, VM38CD_CLAN_SEG, (uint16_t)(off + 0x12u));
+        vm38cd_wr8(vm, VM38CD_CLAN_SEG, (uint16_t)(off + 0x12u), (uint8_t)(f12 | 1u));
+    }
+    *r = 0u;
     return VM38CD_OK;
 }
 
@@ -2356,9 +2415,12 @@ static Vm38cdStatus th_far_table_copy(Vm38cd *vm, const uint16_t *a, uint8_t n, 
         uint32_t bytes = (uint32_t)cnt * (uint32_t)stride;
         if (bytes > 32768u) bytes = 32768u;
         uint16_t soff = (uint16_t)((uint32_t)idx * (uint32_t)stride);
-        for (uint32_t i = 0; i < bytes; i++) {
-            vm38cd_wr8(vm, dseg, (uint16_t)(doff + i),
-                       vm38cd_rd8(vm, sseg, (uint16_t)(soff + i)));
+        /* Guard Main.exe code segments (0x1055..0x556E) against corrupt far pointers */
+        if (dseg >= 0x556Fu) {
+            for (uint32_t i = 0; i < bytes; i++) {
+                vm38cd_wr8(vm, dseg, (uint16_t)(doff + i),
+                           vm38cd_rd8(vm, sseg, (uint16_t)(soff + i)));
+            }
         }
     }
     *r = 0u;
@@ -2385,6 +2447,99 @@ static Vm38cdStatus th_43b3_3c32_unit_off_count(Vm38cd *vm, const uint16_t *a, u
         }
     }
     *r = cnt;
+    return VM38CD_OK;
+}
+
+/* Wave 19: 0x7F RetQuote-unlocked castle/clan/unit mutators & 3B1A:1814 */
+static Vm38cdStatus th_43b3_1bc0_clan_add0e(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 2 && a[0] < (uint16_t)VM38CD_MAX_CLANS) {
+        uint16_t off = (uint16_t)(clan_off(a[0]) + 0x0Eu);
+        uint32_t nxt = (uint32_t)vm38cd_rd16(vm, VM38CD_CLAN_SEG, off) + (uint32_t)a[1];
+        if (nxt > 65000u) nxt = 65000u;
+        vm38cd_wr16(vm, VM38CD_CLAN_SEG, off, (uint16_t)nxt);
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_cas_sub_word(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    uint16_t fld = (uint16_t)(uintptr_t)u;
+    if (n >= 2 && a[0] < (uint16_t)VM38CD_MAX_CASTLES) {
+        uint16_t off = (uint16_t)(castle_off(a[0]) + fld);
+        uint16_t cur = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, off);
+        uint16_t nxt = (cur > a[1]) ? (uint16_t)(cur - a[1]) : 0u;
+        vm38cd_wr16(vm, VM38CD_CASTLE_SEG, off, nxt);
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_unit_add_word(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    uint16_t fld = (uint16_t)(uintptr_t)u;
+    if (n >= 2 && a[0] < (uint16_t)VM38CD_MAX_UNITS) {
+        uint16_t off = (uint16_t)(unit_off(a[0]) + fld);
+        uint32_t nxt = (uint32_t)vm38cd_rd16(vm, VM38CD_UNIT_SEG, off) + (uint32_t)a[1];
+        if (nxt > 65000u) nxt = 65000u;
+        vm38cd_wr16(vm, VM38CD_UNIT_SEG, off, (uint16_t)nxt);
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_3a64_unit_set_mor12(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 2 && a[0] < (uint16_t)VM38CD_MAX_UNITS) {
+        uint16_t off = (uint16_t)(unit_off(a[0]) + 0x12u);
+        uint16_t v = (a[1] > 100u) ? 100u : a[1];
+        vm38cd_wr8(vm, VM38CD_UNIT_SEG, off, (uint8_t)v);
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_3b1a_1814_active_ctx(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)a; (void)n; (void)u;
+    vm38cd_wr16(vm, vm->ds, 0x80F0u, 0x80F4u);
+    *r = 0x80F0u;
+    return VM38CD_OK;
+}
+
+/* Wave 19b: Remaining 6 RetQuote-unlocked thunks */
+static Vm38cdStatus th_3b1a_7246_name_str(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)a; (void)n; (void)u;
+    /* Return a valid NUL-terminated near string buffer in DS */
+    vm38cd_wr8(vm, vm->ds, 0x80F8u, 0u);
+    *r = 0x80F8u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_22a2_cas_has_lord(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 1 && a[0] < (uint16_t)VM38CD_MAX_CASTLES) {
+        uint16_t head = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(castle_off(a[0]) + 0x20u));
+        *r = (head != 0xFFFFu) ? 1u : 0u;
+    } else {
+        *r = 0u;
+    }
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_00a8_off_alive(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 1 && a[0] < (uint16_t)VM38CD_MAX_OFFICERS) {
+        uint16_t fac = vm38cd_rd16(vm, VM38CD_OFFICER_SEG, (uint16_t)(officer_off(a[0]) + 0x3Eu));
+        *r = (fac != 0xFFFFu) ? 1u : 0u;
+    } else {
+        *r = 0u;
+    }
+    return VM38CD_OK;
+}
+
+/* 28FD:394C (0x2C91C): message-script byte reader; returns 0x0002 (KOEI EOT) when stream is empty/unopened so 28FD:3C78 exits cleanly. */
+static Vm38cdStatus th_28fd_394c_msg_getc(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    *r = 0x0002u;
     return VM38CD_OK;
 }
 
@@ -2649,7 +2804,9 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x43B3u, 0x1FDCu, th_ui_noop_void,               1, VM38CD_RET_VOID, "tbl_5d2c_load", NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x3240u, th_ui_noop_void,               1, VM38CD_RET_VOID, "army_5f81_load",NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x420Au, th_ui_noop_void,               1, VM38CD_RET_VOID, "tbl_5d31_load", NULL);
-    vm38cd_register_native(vm, 0x3B1Au, 0x2746u, th_ui_noop_void,               4, VM38CD_RET_VOID, "cwin_clip_pt",  NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x2746u, th_3b1a_2746_mouse_query,      4, VM38CD_RET_VOID, "cwin_mouse_pt", NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x3950u, th_28fd_394c_msg_getc,         0, VM38CD_RET_W16,  "msg_getc",      NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x591Au, th_ui_noop_void,               2, VM38CD_RET_VOID, "cwin_draw591a", NULL);
     vm38cd_register_native(vm, 0x18A6u, 0x2706u, th_far_table_copy,             4, VM38CD_RET_VOID, "tbl_5e51_cpy",  (void *)(uintptr_t)((0x5E51u << 16) | 0x13u));
     vm38cd_register_native(vm, 0x43B3u, 0x16EEu, th_far_table_copy,             4, VM38CD_RET_VOID, "clan_5c5e_cpy", (void *)(uintptr_t)((0x5C5Eu << 16) | 0x14u));
     vm38cd_register_native(vm, 0x43B3u, 0x1FA6u, th_far_table_copy,             4, VM38CD_RET_VOID, "cas_5c72_cpy",  (void *)(uintptr_t)((0x5C72u << 16) | 0x4Cu));
@@ -2671,6 +2828,30 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x3B1Au, 0x5DDEu, th_3b1a_5eb0_pal_fade,         1, VM38CD_RET_VOID, "pal_effect",    (void *)(uintptr_t)1u);
     vm38cd_register_native(vm, 0x43B3u, 0x1C18u, th_43b3_1c18_clan_flg10,       1, VM38CD_RET_W16,  "clan_flg10",    NULL);
     vm38cd_register_native(vm, 0x28FDu, 0x689Au, th_ui_noop_void,                   3, VM38CD_RET_W16,  "ui_map_banner", NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x17B8u, th_43b3_17b8_clan_alive,       1, VM38CD_RET_W16,  "clan_alive",    NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x2C98u, th_ui_sync_present,            2, VM38CD_RET_VOID, "ui_map_hud",    NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x1CF4u, th_43b3_1cf4_clan_set_plyr,    1, VM38CD_RET_VOID, "clan_set_plyr", NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x1D44u, th_43b3_17b8_clan_alive,       1, VM38CD_RET_W16,  "clan_assign_ok",NULL);
+    /* Wave 19: 0x7F RetQuote-unlocked mutators & active-context query */
+    vm38cd_register_native(vm, 0x43B3u, 0x1BC0u, th_43b3_1bc0_clan_add0e,        2, VM38CD_RET_VOID, "clan_add0e",    NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x0704u, th_ui_noop_void,                4, VM38CD_RET_VOID, "ui_txt_fmt4",   NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x27E6u, th_43b3_cas_sub_word,           2, VM38CD_RET_VOID, "cas_sub38",     (void *)(uintptr_t)0x38u);
+    vm38cd_register_native(vm, 0x43B3u, 0x2886u, th_43b3_cas_sub_word,           2, VM38CD_RET_VOID, "cas_sub3a",     (void *)(uintptr_t)0x3Au);
+    vm38cd_register_native(vm, 0x43B3u, 0x2920u, th_cas_word_fld,                1, VM38CD_RET_W16,  "cas_w3c",       (void *)(uintptr_t)0x3Cu);
+    vm38cd_register_native(vm, 0x43B3u, 0x3774u, th_43b3_unit_add_word,          2, VM38CD_RET_VOID, "unit_add_gold", (void *)(uintptr_t)0x0Au);
+    vm38cd_register_native(vm, 0x43B3u, 0x380Eu, th_43b3_unit_add_word,          2, VM38CD_RET_VOID, "unit_add_food", (void *)(uintptr_t)0x0Cu);
+    vm38cd_register_native(vm, 0x43B3u, 0x3A64u, th_43b3_3a64_unit_set_mor12,    2, VM38CD_RET_VOID, "unit_set_mor12",NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x1814u, th_3b1a_1814_active_ctx,        1, VM38CD_RET_W16,  "cwin_ctx_ptr",  NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x3794u, th_ui_noop_void,                1, VM38CD_RET_VOID, "ui_wait_ticks", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x43FAu, th_ui_noop_void,                0, VM38CD_RET_VOID, "cwin_sync43fa", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x7246u, th_3b1a_7246_name_str,          1, VM38CD_RET_W16,  "name_str_7246", NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x22A2u, th_43b3_22a2_cas_has_lord,      1, VM38CD_RET_W16,  "cas_has_lord",  NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x5686u, th_ui_noop_void,                0, VM38CD_RET_VOID, "vram_sync5686", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x36C8u, th_ui_sync_present,             0, VM38CD_RET_VOID, "cwin_flush36c8",NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x2D30u, th_cas_word_fld,                1, VM38CD_RET_W16,  "cas_w48",       (void *)(uintptr_t)0x48u);
+    vm38cd_register_native(vm, 0x43B3u, 0x00A8u, th_43b3_00a8_off_alive,         1, VM38CD_RET_W16,  "off_alive",     NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x006Cu, th_43b3_00a8_off_alive,         1, VM38CD_RET_W16,  "off_present",   NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x4496u, th_ui_noop_void,                3, VM38CD_RET_VOID, "strat_main_ct", NULL);
 }
 
 /* ============================================================================
@@ -2701,6 +2882,15 @@ bool vm38cd_hal_push_menu_choice(Vm38cd *vm, uint16_t choice) {
                        ? 0xFFFFu
                        : (uint16_t)(VM38CD_EVENT_CHOICE_FLAG | (choice & 0x7FFFu));
     return vm38cd_hal_push_key(vm, encoded);
+}
+
+void vm38cd_hal_push_mouse_click(Vm38cd *vm, uint16_t x, uint16_t y, uint16_t btn) {
+    if (!vm) return;
+    vm->mouse_x = x;
+    vm->mouse_y = y;
+    vm->mouse_btn = btn;
+    vm38cd_wr16(vm, vm->ds, 0x08ACu, x);
+    vm38cd_wr16(vm, vm->ds, 0x08AEu, y);
 }
 
 static uint16_t vm38cd_hal_pop_key(Vm38cd *vm) {

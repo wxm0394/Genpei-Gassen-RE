@@ -578,3 +578,23 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
 - In interactive Resident Mode (`F` key), when `0x1E070` returns `VM38CD_OK`, `vm38cd_sync_resident_campaign_launch()` syncs the selected scenario, player faction, home castle, map scroll, and seasonal BGM, then immediately launches `0x1EF7C` (`res_entry_idx = 1`) without exiting resident mode.
 - Added Test #21 (`resident_mainmap_handoff`) and Check #245 verifying the full end-to-end chain `0x1E070` (`0 -> 2 -> 1 -> 1` → `OK`) → Scenario 3 (`1184 AD`) sync → `0x1EF7C` (`st=YIELD kbd=1 idle_d=0 depth=4 res=1 steps=442 ui=3 unh=0`).
 - `make clean && make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**; `tools/run_regression.sh`: **245/245 PASS**.
+
+## 35. `0x1EF7C` Player Strategic Command Loop (`18A6:616C` → `1055:5DF8`) & PC-98 Mouse Click Routing
+
+### 35.1 `RetQuote` (`0x7F`), `0xE6 0x64` (`POSTINC_LCL_W_16`), Native Table Capacity & Code-Segment Guard
+- Expanded `VM38CD_MAX_NATIVES` from `256` to `512` in `include/vm38cd.h` to prevent silent overflow of registered native thunks.
+- Implemented MSVC 1.52 P-Code `-Oq` `RetQuote` (`0x7F`) semantics gated by `vm->enable_ret_quote` (automatically enabled for `0x1EF7C` in `vm38cd_start_resident()`): pops the frame only when `fr->is_local_call` is true and falls through sequentially otherwise, preserving all legacy non-resident regression checks.
+- Implemented extended opcode **`0xE6 0x64` (`38CD:10B8` `POSTINC_LCL_W_16`)** in `src/vm38cd.c` (`tmp = SS:[bp + (imm16<<1)]; SS:[bp + (imm16<<1)] = tmp + 1`), verified byte-for-byte from `Main.exe`.
+- Added exact P-Code arities in `dispatch_call_target()` for `544F:062E` (`0x54B1E`, `nargs=4`), `544F:05F2` (`0x54AE2`, `nargs=1`), and `28FD:3C78` (`0x2CC48`, `nargs=1`), plus `vm38cd_call()` frame/stack restoration on error returns.
+- Added a `dseg >= 0x556Fu` code-segment write guard in `th_far_table_copy` and `th_544f_091c_cfile_read_at` (`src/vm38cd_hal.c`), preventing `0x1DE04` `Sndata.gp` loads from overwriting `28FD:166C` code when a far destination segment falls below DGROUP.
+
+### 35.2 Wave 19/19b Player Command Loop Thunks & PC-98 Mouse Routing (`src/vm38cd_hal.c`, `src/main.c`)
+- Updated `vm38cd_set_player_faction()` to set `Clan[cid]+0x12` bit 0 so `18A6:62A2` routes the player faction directly into `18A6:5D6A` (player turn banner) → `18A6:616C` (`0x1EBCC` player strategic command loop) → `1055:5DF8` (`0x16348` player event dispatcher) → `3B1A:0EFC` cooperative yield.
+- Added Wave 19/19b thunks (`43B3:17B8`, `1055:2C98`, `43B3:1CF4`, `43B3:1D44`, `43B3:1BC0`, `1055:0704`, `43B3:27E6`, `43B3:2886`, `43B3:2920`, `43B3:3774`, `43B3:380E`, `43B3:3A64`, `3B1A:1814`, `28FD:3794`, `3B1A:43FA`, `3B1A:7246`, `43B3:22A2`, `3B1A:5686`, `3B1A:36C8`, `43B3:2D30`, `43B3:00A8`, `43B3:006C`, `43B3:4496`, `28FD:3950` `msg_getc` returning `0x0002` KOEI EOT, and `3B1A:591A`).
+- Implemented `vm38cd_hal_push_mouse_click(vm, x, y, btn)` + `3B1A:2746` (`cwin_mouse_pt`) + `3B1A:0EFC` mouse consumption (writing `DS:0x08AC/0x08AE`, mapping left-click `btn=1` to `0x000D` confirm and right-click `btn=2` to `0x001B` cancel, and preventing stale `hal.input` overwrites in resident mode).
+- Wired interactive SDL2 left/right mouse clicks in Resident Mode (`F` key) in `src/main.c` and displayed live `M(x,y)` (`DS:0x08AC/0x08AE`) in `vm38cd_draw_resident_modal()`.
+
+### 35.3 Verification & Regression
+- Test #21 (`resident_mainmap_handoff`) + Checks #245–#246 verify the complete chain `0x1E070` → `0x1EF7C` → `18A6:616C` → `1055:5DF8` → `3B1A:0EFC` yield (`efc=1 idle_d=0`) and two consecutive mouse-click resumes (`320,200` left-click → `160,120` right-click, `steps=20407 ui=15 unh=0`, returning cleanly to `VM38CD_YIELD`).
+- `make clean && make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched.
+- `tools/run_regression.sh`: **246/246 PASS** (0 failed).

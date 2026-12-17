@@ -728,6 +728,9 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54D1Cu && vm->osp >= 3) nargs = 3;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54DCCu && vm->osp >= 1) nargs = 1;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x1DE04u && vm->osp >= 1) nargs = 1;
+    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54B1Eu && vm->osp >= 4) nargs = 4;
+    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54AE2u && vm->osp >= 1) nargs = 1;
+    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2CC48u && vm->osp >= 1) nargs = 1;
     if (nargs > 16) nargs = 16;
     if (nargs > vm->osp) nargs = vm->osp;
 
@@ -1162,6 +1165,15 @@ static Vm38cdStatus exec_ext_e6(Vm38cd *vm, Vm38cdFrame *fr, uint8_t sub, uint32
             st = push_l(vm, ((uint32_t)vm->ds << 16) | (uint32_t)off);
             break;
         }
+        case 0x64: { /* POSTINC_LCL_W_16: tmp = SS:[bp + (imm16<<1)]; SS:[bp + (imm16<<1)] = tmp + 1 */
+            uint16_t disp = (uint16_t)(rd_le16(vm->ram + p) << 1);
+            p += 2u;
+            uint16_t addr = (uint16_t)(vm->bp + disp);
+            uint16_t cur = vm38cd_rd16(vm, vm->ds, addr);
+            vm->tmp = (uint32_t)cur;
+            vm38cd_wr16(vm, vm->ds, addr, (uint16_t)(cur + 1u));
+            break;
+        }
         case 0x78: { /* LD_LCL_U8_16: push (uint16_t)SS:[bp + imm16] */
             uint16_t disp = rd_le16(vm->ram + p);
             p += 2u;
@@ -1525,9 +1537,13 @@ static Vm38cdStatus vm38cd_run_loop(Vm38cd *vm,
             lfr->is_local_call = true;
             continue;
         } else if (op == 0x7Fu) {
-            /* RET_LOCAL */
-            vm->depth--;
-            continue;
+            /* RET_LOCAL (MSVC P-Code RetQuote):
+             * When enable_ret_quote is set (0x1EF7C main-map loop), only pop on is_local_call
+             * and fall through otherwise; legacy callers preserve prior pop behavior. */
+            if (fr->is_local_call || !vm->enable_ret_quote) {
+                vm->depth--;
+                continue;
+            }
         } else if (op == 0x80u) {
             /* STW_FLD +(u8*2) */
             uint16_t fld = (uint16_t)vm->ram[p++] * 2u;
@@ -2167,7 +2183,12 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
     Vm38cdStatus st = push_pcode_frame(vm, entry, args, nargs);
     if (st != VM38CD_OK) return st;
 
-    return vm38cd_run_loop(vm, start_depth, start_osp, out_ret);
+    st = vm38cd_run_loop(vm, start_depth, start_osp, out_ret);
+    if (st != VM38CD_OK && st != VM38CD_YIELD) {
+        vm->depth = start_depth;
+        vm->osp = start_osp;
+    }
+    return st;
 }
 
 Vm38cdStatus vm38cd_start_resident(Vm38cd *vm,
@@ -2189,6 +2210,7 @@ Vm38cdStatus vm38cd_start_resident(Vm38cd *vm,
     vm->yielded_at_kbd_hit = false;
     vm->yield_on_event_poll = true;
     vm->enable_switch_w = true;
+    vm->enable_ret_quote = (func_lin == 0x1EF7Cu);
     vm->yield_count = 0u;
     vm->res_resume_count = 0u;
     vm->res_total_steps = 0u;
@@ -2228,12 +2250,13 @@ Vm38cdStatus vm38cd_resume_resident(Vm38cd *vm, uint32_t *out_ret) {
         vm->res_resume_count++;
     }
     if (vm->yielded_at_kbd_hit) {
-        if (vm->key_head == vm->key_tail) {
+        if (vm->key_head == vm->key_tail && vm->mouse_btn == 0u) {
             return VM38CD_YIELD;
         }
         vm->yielded_at_kbd_hit = false;
         vm->res_resume_count++;
-        Vm38cdStatus pst = push_w(vm, 1u);
+        uint16_t kret = (vm->key_head != vm->key_tail) ? 1u : 0u;
+        Vm38cdStatus pst = push_w(vm, kret);
         if (pst != VM38CD_OK) return pst;
     }
     Vm38cdStatus st = vm38cd_run_loop(vm, vm->res_base_depth, vm->res_base_osp, out_ret);
