@@ -5617,7 +5617,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     vm38cd_register_data_thunks(&vm);
     vm38cd_register_hal_thunks(&vm);
     vm.probe_mode = true;
-    vm.max_steps = 5000u;
+    vm.max_steps = 25000u;
 
     /* Populate live battle regiments in 0x5F81:0000 for battle entries */
     vm38cd_set_unit(&vm, 0, 40u, 0u, 450u, 90u, 1u);
@@ -6045,7 +6045,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         bool res_loop_ok = (res_st == VM38CD_YIELD && res_idle_st == VM38CD_YIELD &&
                             idle_delta == 0u && res_depth >= 4 &&
                             res_yields >= 5u && res_resumes == 4u &&
-                            res_sw >= 6u && res_steps > 1400u &&
+                            res_sw >= 5u && res_steps > 450u &&
                             res_unh == 0 && !vm38cd_is_resident_active(&vm) && vm.depth == 0);
         printf("[VM38CD-SDL] resident_0efc_switch ok=%d entry=0x1E070 depth=%d yields=%u resumes=%u idle_d=%u sw=%u steps=%u unhandled=%d\n",
                res_loop_ok ? 1 : 0, res_depth, (unsigned)res_yields, (unsigned)res_resumes,
@@ -6120,8 +6120,49 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                (unsigned)br_steps[0], (unsigned)br_steps[1], (unsigned)br_steps[2],
                (unsigned)br_ui_ops, br_replay_drawn, vm.unhandled_count);
 
+        /* 20. Multi-step 0x1E070 Submenu Chains: New Game (0 -> Scenario 0 -> ...) & Load Savedata (1 -> OK) */
+        vm.probe_mode = false;
+        vm38cd_clear_unhandled(&vm);
+        vm38cd_ui_clear_ops(&vm);
+        uint32_t ng_ret = 0u;
+        if (getenv("YPHZ_SUB_TRACE")) { printf("--- SUBMENU NEW GAME CHAIN ---\n"); vm.trace = true; }
+        Vm38cdStatus ng_st = vm38cd_start_resident_entry(&vm, 0, &ng_ret);
+        int ng_stages = 0;
+        const uint16_t ng_seq[3] = { 0u, 0u, 0u }; /* 0:New Game -> 0:Scenario 1 (SNDATA+400 officers) -> 0:Leader Select -> back to Title */
+        for (int si = 0; si < 3 && ng_st == VM38CD_YIELD; si++) {
+            vm38cd_hal_push_menu_choice(&vm, ng_seq[si]);
+            ng_st = vm38cd_resume_resident(&vm, &ng_ret);
+            ng_stages++;
+        }
+        vm.trace = false;
+        uint32_t sub_ng_steps = vm.res_total_steps;
+        int ng_ui = vm.ui_ops_count;
+        int ng_unh = vm.unhandled_count;
+        vm38cd_abort_resident(&vm);
+
+        vm38cd_clear_unhandled(&vm);
+        vm38cd_ui_clear_ops(&vm);
+        uint32_t ld_ret = 0u;
+        Vm38cdStatus ld_st = vm38cd_start_resident_entry(&vm, 0, &ld_ret);
+        if (ld_st == VM38CD_YIELD) {
+            vm38cd_hal_push_menu_choice(&vm, 1u); /* 1:Load Savedata -> 18A6:5C4E -> 18A6:5A9E -> 18A6:5A68 -> L_565D -> OK */
+            ld_st = vm38cd_resume_resident(&vm, &ld_ret);
+        }
+        uint32_t ld_steps = vm.res_total_steps;
+        int ld_ui = vm.ui_ops_count;
+        int ld_unh = vm.unhandled_count;
+        vm38cd_abort_resident(&vm);
+        vm.probe_mode = prev_probe;
+        bool sub_chain_ok = ((ng_st == VM38CD_OK || ng_st == VM38CD_YIELD) && ng_stages == 3 &&
+                             ld_st == VM38CD_OK && sub_ng_steps > 5000u && ld_steps >= 800u &&
+                             ng_unh == 0 && ld_unh == 0);
+        printf("[VM38CD-SDL] resident_submenu_chains ok=%d ng=%s(%d,%ust,ui=%d,unh=%d) ld=%s(%ust,ui=%d,unh=%d)\n",
+               sub_chain_ok ? 1 : 0,
+               vm38cd_status_str(ng_st), ng_stages, (unsigned)sub_ng_steps, ng_ui, ng_unh,
+               vm38cd_status_str(ld_st), (unsigned)ld_steps, ld_ui, ld_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);

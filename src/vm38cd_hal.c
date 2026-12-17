@@ -879,6 +879,45 @@ static Vm38cdStatus th_43b3_0264_off_w29(Vm38cd *vm, const uint16_t *a, uint8_t 
     return VM38CD_OK;
 }
 
+static Vm38cdStatus th_43b3_02ae_off_set_w29(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 2 && a[0] < (uint16_t)VM38CD_MAX_OFFICERS) {
+        uint16_t off = officer_off(a[0]);
+        vm38cd_wr16(vm, VM38CD_OFFICER_SEG, (uint16_t)(off + 0x29u), a[1]);
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_3b1a_7ee4_off_status(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t oid = n ? a[0] : 0u;
+    if (oid >= (uint16_t)VM38CD_MAX_OFFICERS) { *r = 7u; return VM38CD_OK; }
+    uint16_t off = officer_off(oid);
+    *r = (uint32_t)(vm38cd_rd16(vm, VM38CD_OFFICER_SEG, (uint16_t)(off + 0x29u)) & 0x0Fu);
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_0578_off_max_trp(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t oid = n ? a[0] : 0u;
+    if (oid >= (uint16_t)VM38CD_MAX_OFFICERS) { *r = 0u; return VM38CD_OK; }
+    uint16_t off = officer_off(oid);
+    *r = vm38cd_rd16(vm, VM38CD_OFFICER_SEG, (uint16_t)(off + 0x42u));
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus th_43b3_05e2_off_set_trp(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 2 && a[0] < (uint16_t)VM38CD_MAX_OFFICERS) {
+        uint16_t off = officer_off(a[0]);
+        vm38cd_wr16(vm, VM38CD_OFFICER_SEG, (uint16_t)(off + 0x42u), a[1]);
+
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
 static Vm38cdStatus th_43b3_1bea_clan_sub0e(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
     (void)u;
     if (n >= 2 && a[0] < (uint16_t)VM38CD_MAX_CLANS) {
@@ -2598,6 +2637,17 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x43B3u, 0x1FA6u, th_far_table_copy,             4, VM38CD_RET_VOID, "cas_5c72_cpy",  (void *)(uintptr_t)((0x5C72u << 16) | 0x4Cu));
     vm38cd_register_native(vm, 0x43B3u, 0x1FF2u, th_far_table_copy,             4, VM38CD_RET_VOID, "tbl_5d2c_cpy",  (void *)(uintptr_t)((0x5D2Cu << 16) | 0x09u));
     vm38cd_register_native(vm, 0x43B3u, 0x4220u, th_far_table_copy,             4, VM38CD_RET_VOID, "tbl_5d31_cpy",  (void *)(uintptr_t)((0x5D31u << 16) | 0x12u));
+
+    /* Wave 17: 0x1E070 submenu & L_565D campaign-launch epilogue thunks */
+    vm38cd_register_native(vm, 0x43B3u, 0x02AEu, th_43b3_02ae_off_set_w29,      2, VM38CD_RET_VOID, "off_set_w29",   NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x556Au, th_ui_noop_void,               0, VM38CD_RET_VOID, "cwin_clr_all",  NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x63E4u, th_ui_noop_void,               0, VM38CD_RET_VOID, "vram_reset",    NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x2C76u, th_ui_sync_present,            0, VM38CD_RET_VOID, "ui_screen_rst", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x088Eu, th_ui_noop_void,               0, VM38CD_RET_VOID, "ui_cursor_rst", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x3690u, th_ui_sync_present,            0, VM38CD_RET_VOID, "cwin_flush",    NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x7EE4u, th_3b1a_7ee4_off_status,       1, VM38CD_RET_W16,  "off_status",    NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x0578u, th_43b3_0578_off_max_trp,      1, VM38CD_RET_W16,  "off_max_trp",   NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x05E2u, th_43b3_05e2_off_set_trp,      2, VM38CD_RET_VOID, "off_set_trp",   NULL);
 }
 
 /* ============================================================================

@@ -545,3 +545,21 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
 - `SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./bin/yphz_engine --vm38cd-sdl-selftest`: **ALL PASS** (19/19), including Test #19:
   - `[VM38CD-SDL] resident_real_branch_ui ok=1 choices=3/3 st=YIELD/YIELD/YIELD steps=1301/1541/1303 ui_ops=10 replay=4 unhandled=0`
 - `tools/run_regression.sh`: **243/243 PASS** (0 failed).
+
+## 33. `0x1E070` 2nd-Level Submenu Chains: New Game (`18A6:54D8` → `C:SNDATA.GP` → Leader Select) & Load Savedata (`18A6:5524` → `L_565D` → `VM38CD_OK`)
+
+### 33.1 `CFile::Open`/`Close` P-Code Arity & Extended Opcode `0xE6 0x02` (`src/vm38cd.c`)
+- In `dispatch_call_target()`, supplied exact P-Code arity for `544F:082C` (`CFile::Open`, `0x54D1C`, `nargs=3`) and `544F:08DC` (`CFile::Close`, `0x54DCC`, `nargs=1`) when `vm->enable_switch_w && nargs == 0`. Previously these `export_flags`-less internal P-Code calls popped `0` arguments, so `CFile::Open` received `mode=0` and `filename=0x0000`; with real `(this, mode, filename)` arguments, `544F:082C` executes its authentic `0xDE SWITCH_W` (`@0x54DBC`) and opens `"C:SAVEDATA.GP"` / `"C:SNDATA.GP"` on the first attempt.
+- Implemented extended opcode **`0xE6 0x02` (`38CD:0D2E` `PUSH_STRUCT_W`)** in `exec_ext_e6()`, verified byte-for-byte from `Main.exe` (`AC 8B FE 5E 8B C8 48 D1 E0 03 F0 FD 36 AD 50 E2`): pops near `SS` struct pointer `src`, reads `nwords = ram[p++]`, and pushes `nwords` words from `SS:[src + 2*(nwords-1)]` down to `SS:[src]` onto the operand stack. This unlocks `L_565D`'s campaign-launch epilogue in `0x1E070`.
+
+### 33.2 Wave 17 Native Thunks (`src/vm38cd_hal.c`)
+- Registered 9 native thunks completing both 2nd-level submenu chains with `unhandled=0`:
+  - **Load Savedata epilogue (`L_565D`)**: `3B1A:556A` (`cwin_clr_all`), `3B1A:63E4` (`vram_reset`), `1055:2C76` (`ui_screen_rst`), `3B1A:088E` (`ui_cursor_rst`), `3B1A:3690` (`cwin_flush`).
+  - **New Game 400-officer init (`18A6:5492` & `18A6:54B2`)**: `43B3:02AE` (`off_set_w29`), `3B1A:7EE4` (`off_status`), `43B3:0578` (`off_max_trp`), `43B3:05E2` (`off_set_trp`).
+- Raised `--vm38cd-sdl` default `vm.max_steps` from `5000u` to `25000u` so `18A6:5492` + `18A6:54B2`'s 400-officer initialization loops (`~12,946` authentic P-Code steps) run to completion without hitting `STEP_LIMIT`.
+
+### 33.3 Verified Multi-Step Submenu Chains & Regression
+- **Load Savedata chain (`choice=1`)**: `0x1E0B5 case 1` → `18A6:5524` → `18A6:5C98` → `18A6:5C4E` → `544F:082C` (`CFile::Open("C:SAVEDATA.GP")`) → `18A6:5A9E` (10-slot picker) → `18A6:5A68` (slot loader) → `L_565D` epilogue (`0xE6 0x02`) → clean **`VM38CD_OK`** (`890` steps, `ui=6`, `unhandled=0`).
+- **New Game multi-step chain (`choice=0 -> 0 -> 0`)**: `0x1E0B5 case 0` → `18A6:54D8` (Scenario Select) → `18A6:53A4` (`C:SNDATA.GP` 41,266B load via `544F:082C`/`091C`) → `18A6:5492` & `18A6:54B2` (all 400 officers initialized) → `18A6:5006` / `18A6:51EE` (Leader Select) → clean return to `18A6:5484` Title Menu (`12,946` steps, `ui=4`, `unhandled=0`).
+- `make clean && make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**, `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched.
+- `tools/run_regression.sh`: **244/244 PASS** (0 failed), including Test #20 (`resident_submenu_chains`).

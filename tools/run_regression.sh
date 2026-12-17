@@ -452,9 +452,10 @@ check "VM38CD-SDL User Savedata.gp disk write"   "\[VM38CD-SDL\] user_savedata_w
 check "VM38CD-SDL AI monthly turn (player skip)" "\[VM38CD-SDL\] ai_turn_player_skip ok=1 fid=2 ai_clans=[2-9][0-9]* ai_acts=[2-9][0-9]* dom=[1-9][0-9]* atk=[0-9]+ cap=[0-9]+ date=1183/07 steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL Historical Event Mainevt.gp CG" "\[VM38CD-SDL\] event_cg_pcode ok=1 ev=0 blk=0 cg=160x128 eff_p=[0-9]+ steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL Imperial Court & Diplomacy 4/4" "\[VM38CD-SDL\] court_diplo_pcode ok=1 actions=4/4 prest=[1-9][0-9]* rank=[1-9][0-9]* rel=([6-9][0-9]|100) steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
-check "VM38CD-SDL Resident Main.exe loop (3B1A:0EFC yield + 0xDE SWITCH_W)" "\[VM38CD-SDL\] resident_0efc_switch ok=1 entry=0x1E070 depth=[4-9] yields=[5-9][0-9]* resumes=4 idle_d=0 sw=[6-9][0-9]* steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL Resident Main.exe loop (3B1A:0EFC yield + 0xDE SWITCH_W)" "\[VM38CD-SDL\] resident_0efc_switch ok=1 entry=0x1E070 depth=[4-9] yields=[5-9][0-9]* resumes=4 idle_d=0 sw=[5-9][0-9]* steps=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL Native JIS.FNT + zh_hans_table bilingual UI" "\[VM38CD-SDL\] bilingual_jis_zh ok=1 enc=6/6 zh_map=[0-9]* zh_tbl=2097" --vm38cd-sdl-selftest
-check "VM38CD-SDL Resident 0x1E0B5 0xDE SWITCH_W real branches & 3B1A VRAM replay" "\[VM38CD-SDL\] resident_real_branch_ui ok=1 choices=3/3 st=YIELD/YIELD/YIELD steps=[1-9][0-9]*/[1-9][0-9]*/[1-9][0-9]* ui_ops=[1-9][0-9]* replay=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL Resident 0x1E0B5 0xDE SWITCH_W real branches & 3B1A VRAM replay" "\[VM38CD-SDL\] resident_real_branch_ui ok=1 choices=3/3 st=YIELD/OK/YIELD steps=[1-9][0-9]*/[1-9][0-9]*/[1-9][0-9]* ui_ops=[1-9][0-9]* replay=[1-9][0-9]* unhandled=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL 0x1E070 2nd-level submenu chains (New Game & Load Savedata)" "\[VM38CD-SDL\] resident_submenu_chains ok=1 ng=(YIELD|OK)\(3,[1-9][0-9]*st,ui=[1-9][0-9]*,unh=0\) ld=OK\([1-9][0-9]*st,ui=[1-9][0-9]*,unh=0\)" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

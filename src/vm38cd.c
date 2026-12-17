@@ -700,6 +700,9 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
         int est = (explicit_nargs >= 0) ? explicit_nargs : ((flag_nargs >= 0) ? flag_nargs : 0);
         if (est > 16) est = 16;
         vm38cd_record_unhandled(vm, tgt_seg, tgt_off, (uint8_t)est);
+        if (vm->trace) {
+            printf("  [UNH] %04X:%04X est=%d flg=0x%04X\n", tgt_seg, tgt_off, est, export_flags);
+        }
         if (!vm->probe_mode) {
             return VM38CD_ERR_UNHANDLED_NATIVE;
         }
@@ -722,6 +725,8 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     (void)flag_ret;
 
     int nargs = (explicit_nargs >= 0) ? explicit_nargs : ((flag_nargs >= 0) ? flag_nargs : 0);
+    if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54D1Cu && vm->osp >= 3) nargs = 3;
+    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54DCCu && vm->osp >= 1) nargs = 1;
     if (nargs > 16) nargs = 16;
     if (nargs > vm->osp) nargs = vm->osp;
 
@@ -729,6 +734,14 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     for (int i = 0; i < nargs; i++) {
         Vm38cdStatus st = pop_w(vm, &args[i]);
         if (st != VM38CD_OK) return st;
+    }
+    if (vm->trace) {
+        printf("  [PC ] %04X:%04X (0x%05X) exp=%d flg=0x%04X nargs=%d osp=%d top=(",
+               (unsigned)callee->seg, (unsigned)callee->off, (unsigned)callee->lin,
+               explicit_nargs, (unsigned)export_flags, nargs, vm->osp);
+        int show = (vm->osp > 4) ? 4 : vm->osp;
+        for (int ti = 0; ti < show; ti++) printf("%s0x%04X", ti ? "," : "", (unsigned)vm->ostk[vm->osp - 1 - ti]);
+        printf(")\n");
     }
     return push_pcode_frame(vm, callee, args, (uint8_t)nargs);
 }
@@ -852,6 +865,15 @@ static Vm38cdStatus exec_ext_e6(Vm38cd *vm, Vm38cdFrame *fr, uint8_t sub, uint32
             if ((st = pop_w(vm, &w2)) != VM38CD_OK || (st = pop_w(vm, &w1)) != VM38CD_OK) return st;
             st = push_w(vm, (uint16_t)(w1 ^ w2));
             break;
+        case 0x02: { /* 38CD:0D2E: PUSH_STRUCT_W (pop src, push N words from SS:[src + 2*(N-1)] down to SS:[src]) */
+            uint8_t nwords = vm->ram[p++];
+            if ((st = pop_w(vm, &w1)) != VM38CD_OK) return st;
+            for (int k = (int)nwords - 1; k >= 0; k--) {
+                uint16_t v = vm38cd_rd16(vm, vm->ss, (uint16_t)(w1 + (uint16_t)k * 2u));
+                if ((st = push_w(vm, v)) != VM38CD_OK) return st;
+            }
+            break;
+        }
         case 0x04: /* MUL_L */
             if ((st = pop_l(vm, &l2)) != VM38CD_OK || (st = pop_l(vm, &l1)) != VM38CD_OK) return st;
             st = push_l(vm, (uint32_t)((int32_t)l1 * (int32_t)l2));
@@ -1209,6 +1231,12 @@ static Vm38cdStatus exec_ext_e6(Vm38cd *vm, Vm38cdFrame *fr, uint8_t sub, uint32
         default:
             vm->last_bad_op = 0xE6u;
             vm->last_bad_ext = sub;
+            if (vm->trace) {
+                uint16_t h = vm38cd_rd16(vm, VM38CD_VM_SEG, (uint16_t)(0x022Cu + (uint16_t)sub * 2u));
+                printf("  [BAD-E6] sub=0x%02X @0x%05X handler=38CD:%04X bytes:", (unsigned)sub, (unsigned)p, (unsigned)h);
+                for (uint16_t bi = 0; bi < 16u; bi++) printf(" %02X", (unsigned)vm38cd_rd8(vm, VM38CD_VM_SEG, (uint16_t)(h + bi)));
+                printf("\n");
+            }
             return VM38CD_ERR_UNHANDLED_OP;
     }
 
