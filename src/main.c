@@ -4481,7 +4481,8 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
     const char *adv_s = (f_adv > 0) ? "ADV+25%" : ((f_adv < 0) ? "DIS-16%" : "EVEN");
 
     char b_hdr[64], b_frm[48], b_att[48], b_def[48];
-    snprintf(b_hdr, sizeof(b_hdr), "攻城戦 C#%02d->C#%02d [%s]",
+    snprintf(b_hdr, sizeof(b_hdr), "%s C#%02d->C#%02d [%s]",
+             ks->player_defends ? "防衛戦" : "攻城戦",
              ks->from_castle, ks->to_castle, stg);
     snprintf(b_frm, sizeof(b_frm), "F:%s vs %s [%s]",
              kassen_formation_ascii(att_form), kassen_formation_ascii(def_form), adv_s);
@@ -4511,14 +4512,21 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
     }
 
     if (ks->finished) {
-        const char *res_txt = ks->victory ? "勝利: 落城!"
-                             : (ks->retreated ? "撤退: 本城帰還"
-                                              : "敗北: 撃退");
-        uint8_t rcol = ks->victory ? 6u : 2u;
+        const char *res_txt = ks->player_defends
+                             ? (ks->victory ? "敗北: 居城陥落!" : "勝利: 敵軍撃退!")
+                             : (ks->victory ? "勝利: 落城!"
+                                            : (ks->retreated ? "撤退: 本城帰還" : "敗北: 撃退"));
+        uint8_t rcol = (ks->player_defends ? !ks->victory : ks->victory) ? 6u : 2u;
         hal_video_fill_rect(cx, my + 168, 286, 46, 0u);
         hal_video_draw_rect(cx, my + 168, 286, 46, rcol);
-        vm38cd_draw_ui_text(cx + 8, my + 174, res_txt, res_txt, rcol);
+        vm38cd_draw_ui_text(cx + 8, my + 172,
+                            (vm->msg_last_text[0] != '\0') ? vm->msg_last_text : res_txt,
+                            (vm->msg_last_text[0] != '\0') ? vm->msg_last_text : res_txt, rcol);
         hal_video_draw_string_8x16(cx + 8, my + 194, "ENTER/ESC: Return to Map", 7u);
+    } else if (vm->msg_last_text[0] != '\0') {
+        hal_video_fill_rect(cx, my + 168, 286, 46, 0u);
+        hal_video_draw_rect(cx, my + 168, 286, 46, 6u);
+        vm38cd_draw_ui_text(cx + 8, my + 174, vm->msg_last_text, vm->msg_last_text, 7u);
     }
 
     /* Right: 7-item Tactical Command Menu (Charge/Volley/Duel/Fire/Agitate/Retreat/Auto) */
@@ -5703,12 +5711,43 @@ static bool vm38cd_exec_strat_submenu_cmd(Vm38cd *vm,
     return (st == VM38CD_OK && vm->unhandled_count == 0);
 }
 
+static void vm38cd_format_battle_report_msg(Vm38cd *vm, const Scenario *sc, const KassenState *ks) {
+    if (!vm || !sc || !ks) return;
+    int att_lord = (ks->from_castle >= 0 && ks->from_castle < sc->num_castles)
+                       ? sc->castles[ks->from_castle].lord_officer_id : 0;
+    int def_lord = (ks->to_castle >= 0 && ks->to_castle < sc->num_castles)
+                       ? sc->castles[ks->to_castle].lord_officer_id : 1;
+    uint16_t win_oid = ks->victory ? (uint16_t)(att_lord >= 0 ? att_lord : 0)
+                                   : (uint16_t)(def_lord >= 0 ? def_lord : 1);
+    uint16_t los_oid = ks->victory ? (uint16_t)(def_lord >= 0 ? def_lord : 1)
+                                   : (uint16_t)(att_lord >= 0 ? att_lord : 0);
+    uint32_t merit_val = (uint32_t)(ks->victory ? (ks->att_troops > 0 ? ks->att_troops : 100)
+                                                : (ks->def_troops > 0 ? ks->def_troops : 100));
+    uint16_t rep_cid = (ks->to_castle >= 0 && ks->to_castle < sc->num_castles)
+                           ? (uint16_t)ks->to_castle : 0u;
+    vm38cd_hal_set_msg_context(vm, rep_cid, win_oid, los_oid, merit_val, (uint32_t)ks->turn, NULL, NULL);
+    bool prev_yield = vm->yield_on_event_poll;
+    bool prev_sw    = vm->enable_switch_w;
+    bool prev_rq    = vm->enable_ret_quote;
+    vm->yield_on_event_poll = false;
+    vm->enable_switch_w     = true;
+    vm->enable_ret_quote    = true;
+    uint16_t ma[1] = { 3039u }; /* %B1ﾉ勇名ｶﾞ%D1ﾆﾅﾘﾏｼﾀ */
+    uint32_t mret = 0u;
+    (void)vm38cd_call(vm, 0x2CCC2u, ma, 1, &mret);
+    vm->yield_on_event_poll = prev_yield;
+    vm->enable_switch_w     = prev_sw;
+    vm->enable_ret_quote    = prev_rq;
+}
+
 static bool vm38cd_enter_battle_from_strat(Vm38cd *vm,
                                            Scenario *sc,
                                            KassenState *ks,
                                            KassenGridState *gs,
                                            int src_cid,
                                            int tgt_cid,
+                                           int att_officer_override,
+                                           bool player_defends,
                                            Vm38cdStatus *out_phase_st,
                                            uint32_t *out_steps,
                                            char *out_log,
@@ -5719,7 +5758,7 @@ static bool vm38cd_enter_battle_from_strat(Vm38cd *vm,
         tgt_cid = (src_cid + 1) % sc->num_castles;
     }
 
-    int att_lord = sc->castles[src_cid].lord_officer_id;
+    int att_lord = (att_officer_override >= 0) ? att_officer_override : sc->castles[src_cid].lord_officer_id;
     int def_lord = sc->castles[tgt_cid].lord_officer_id;
     uint16_t att_fac = (uint16_t)((sc->castles[src_cid].faction_id >= 0 && sc->castles[src_cid].faction_id < MAX_FACTIONS)
                                   ? sc->castles[src_cid].faction_id : 0);
@@ -5779,6 +5818,7 @@ static bool vm38cd_enter_battle_from_strat(Vm38cd *vm,
     vm->enable_ret_quote    = prev_rq;
 
     kassen_begin(ks, sc, src_cid, tgt_cid, att_lord);
+    ks->player_defends = player_defends;
     kassen_grid_init(gs, ks);
 
     uint32_t dsteps = vm->steps - s0;
@@ -5786,7 +5826,9 @@ static bool vm38cd_enter_battle_from_strat(Vm38cd *vm,
     if (out_steps) *out_steps = dsteps;
     if (out_log && log_cap > 0) {
         snprintf(out_log, log_cap,
-                 "0x1EF7C->0x214E8 SIEGE C#%02d->C#%02d phase=%s (%u st unh=%d)",
+                 "%s->0x214E8 %s C#%02d->C#%02d phase=%s (%u st unh=%d)",
+                 player_defends ? "AI_INV" : "0x1EF7C",
+                 player_defends ? "DEFEND" : "SIEGE",
                  src_cid, tgt_cid, vm38cd_status_str(phase_st),
                  (unsigned)dsteps, vm->unhandled_count);
     }
@@ -6749,7 +6791,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         uint32_t s24_total_steps = 0u;
         char s24_log[128] = {0};
         bool s24_entered = vm38cd_enter_battle_from_strat(&vm, &sc, &s24_ks, &s24_gs,
-                                                          s24_src, s24_tgt,
+                                                          s24_src, s24_tgt, -1, false,
                                                           &s24_phase_st, &s24_enter_steps,
                                                           s24_log, sizeof(s24_log));
         s24_total_steps += s24_enter_steps;
@@ -6842,8 +6884,67 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                (unsigned)strlen(f_b0), (unsigned)strlen(f_b1), (unsigned)strlen(f_b2), (unsigned)strlen(f_b3),
                f_unh);
 
+        /* 26. AI Monthly Invasion (ai_rep.pending) -> 0x214E8 Battle Resident Loop + Message.gp Clash & Report */
+        vm.unhandled_count = 0;
+        vm.probe_mode = false;
+        vm38cd_map_scenario(&vm, &sc);
+        vm38cd_set_player_faction(&vm, &sc, 0, NULL);
+        uint32_t s26_ret = 0u;
+        Vm38cdStatus s26_start = vm38cd_start_resident_entry(&vm, 1, &s26_ret);
+        /* Locate an adjacent enemy->player pair mirroring AiPendingBattle */
+        int s26_src = 1, s26_tgt = 0;
+        for (int ci = 0; ci < sc.num_castles; ci++) {
+            if (sc.castles[ci].faction_id != 0) {
+                for (int cj = 0; cj < sc.num_castles; cj++) {
+                    if (cj != ci && sc.castles[cj].faction_id == 0 && scenario_are_adjacent(&sc, ci, cj)) {
+                        s26_src = ci; s26_tgt = cj;
+                        break;
+                    }
+                }
+                if (s26_src == ci) break;
+            }
+        }
+        int s26_off = sc.castles[s26_src].lord_officer_id;
+        KassenState s26_ks;
+        KassenGridState s26_gs;
+        Vm38cdStatus s26_phase_st = VM38CD_ERR_BAD_IMAGE;
+        uint32_t s26_steps = 0u, s26_enter_steps = 0u;
+        char s26_log[128] = {0};
+        bool s26_entered = vm38cd_enter_battle_from_strat(&vm, &sc, &s26_ks, &s26_gs,
+                                                          s26_src, s26_tgt, s26_off, true,
+                                                          &s26_phase_st, &s26_enter_steps,
+                                                          s26_log, sizeof(s26_log));
+        s26_steps += s26_enter_steps;
+        bool s26_clash_ok = (strlen(vm.msg_last_text) >= 12u && strchr(vm.msg_last_text, '%') == NULL);
+        int s26_turns = 0;
+        while (!s26_ks.finished && s26_turns < 24) {
+            uint32_t bs = 0u;
+            Vm38cdBattleAction ba = (s26_turns == 0) ? VM38CD_BAT_FIRE
+                                  : ((s26_turns % 2 == 0) ? VM38CD_BAT_CHARGE : VM38CD_BAT_VOLLEY);
+            vm38cd_battle_step_vm(&vm, &sc, &s26_ks, &s26_gs, ba, KASSEN_FORM_GYORIN, &bs, NULL, s26_log, sizeof(s26_log));
+            s26_steps += bs;
+            s26_turns++;
+        }
+        vm38cd_format_battle_report_msg(&vm, &sc, &s26_ks);
+        bool s26_rep_ok = (strlen(vm.msg_last_text) >= 12u && strchr(vm.msg_last_text, '%') == NULL);
+        vm38cd_map_scenario(&vm, &sc);
+        Vm38cdStatus s26_ret_st = vm38cd_start_resident_entry(&vm, 1, &s26_ret);
+        bool s26_efc = vm.yielded_at_0efc;
+        int s26_unh = vm.unhandled_count;
+        vm38cd_abort_resident(&vm);
+        vm.probe_mode = prev_probe;
+        const char *s26_res = s26_ks.victory ? "FALL" : "HELD";
+        bool ai_inv_bat_ok = (s26_start == VM38CD_YIELD && s26_entered && s26_ks.player_defends &&
+                              s26_phase_st == VM38CD_OK && s26_clash_ok && s26_rep_ok &&
+                              s26_turns >= 1 && s26_ks.finished &&
+                              s26_ret_st == VM38CD_YIELD && s26_efc && s26_unh == 0);
+        printf("[VM38CD-SDL] ai_invasion_battle_handoff ok=%d src=c%d tgt=c%d def=1 phase=0x214E8:%s clash=%d rep=%d turns=%d res=%s ret_st=%s efc=%d steps=%u unh=%d\n",
+               ai_inv_bat_ok ? 1 : 0, s26_src, s26_tgt, vm38cd_status_str(s26_phase_st),
+               s26_clash_ok ? 1 : 0, s26_rep_ok ? 1 : 0, s26_turns, s26_res,
+               vm38cd_status_str(s26_ret_st), s26_efc ? 1 : 0, (unsigned)s26_steps, s26_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -7100,7 +7201,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     Vm38cdStatus bst = VM38CD_OK;
                     uint32_t b_enter_steps = 0u;
                     (void)vm38cd_enter_battle_from_strat(&vm, &sc, &vm_ks, &vm_gs,
-                                                         sel_castle, cur_tgt,
+                                                         sel_castle, cur_tgt, -1, false,
                                                          &bst, &b_enter_steps,
                                                          last_log, sizeof(last_log));
                     last_steps = b_enter_steps;
@@ -7135,13 +7236,33 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 vm38cd_hal_push_key(&vm, 0x000Du);
                 res_last_st = vm38cd_resume_resident(&vm, &res_last_ret);
                 vm38cd_sync_scenario_from_ram(&vm, &sc);
-                uint32_t et_trp = 0u;
-                for (int ci = 0; ci < sc.num_castles; ci++) et_trp += (uint32_t)(sc.castles[ci].troops > 0 ? sc.castles[ci].troops : 0);
-                camp.total_troops = et_trp;
-                snprintf(last_log, sizeof(last_log),
-                         "0x1EF7C END TURN -> %s (y=%u ui=%d st=%u unh=%d)",
-                         vm38cd_status_str(res_last_st), (unsigned)vm.yield_count,
-                         vm.ui_ops_count, (unsigned)vm.res_total_steps, vm.unhandled_count);
+                int ai_clans = 0, ai_acts = 0;
+                uint32_t ai_stp = 0u;
+                AiReport ai_rep;
+                memset(&ai_rep, 0, sizeof(ai_rep));
+                (void)vm38cd_step_month_with_ai(&vm, &sc, &camp, player_fid,
+                                                &ai_clans, &ai_acts, &ai_rep, &ai_stp);
+                if (ai_rep.pending_count > 0) {
+                    const AiPendingBattle *pb = &ai_rep.pending[0];
+                    Vm38cdStatus bst = VM38CD_OK;
+                    uint32_t b_enter_steps = 0u;
+                    (void)vm38cd_enter_battle_from_strat(&vm, &sc, &vm_ks, &vm_gs,
+                                                         pb->from, pb->to, pb->officer, true,
+                                                         &bst, &b_enter_steps,
+                                                         last_log, sizeof(last_log));
+                    last_steps = b_enter_steps;
+                    bat_cmd_sel = 0;
+                    sel_castle = pb->to;
+                    resident_modal = false;
+                    battle_modal = true;
+                    battle_return_to_res = true;
+                    res_entry_idx = 4; /* 0x214E8 Battle Phase Loop */
+                } else {
+                    snprintf(last_log, sizeof(last_log),
+                             "0x1EF7C END %u/%02u AI:%d DOM=%d ATK=%d CAP=%d",
+                             (unsigned)camp.year, (unsigned)camp.month,
+                             ai_clans, ai_rep.domestic, ai_rep.attacks, ai_rep.captures);
+                }
                 need_redraw = true;
             } else if (vm38cd_is_resident_active(&vm)) {
                 res_last_st = vm38cd_resume_resident(&vm, &res_last_ret);
@@ -7903,6 +8024,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     }
                     camp.active_clans = clans;
                     camp.total_troops = tot_trp;
+                    vm38cd_format_battle_report_msg(&vm, &sc, &vm_ks);
                     snprintf(last_log, sizeof(last_log), "SIEGE END C#%02d->C#%02d: %s (T%d, %u st)",
                              vm_ks.from_castle, vm_ks.to_castle,
                              vm_ks.victory ? "CAPTURED" : (vm_ks.retreated ? "RETREATED" : "REPELLED"),
@@ -7958,15 +8080,16 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 last_st = ok_m ? VM38CD_OK : VM38CD_ERR_UNHANDLED_OP;
                 if (ai_rep.pending_count > 0) {
                     const AiPendingBattle *pb = &ai_rep.pending[0];
-                    kassen_begin(&vm_ks, &sc, pb->from, pb->to, pb->officer);
-                    vm_ks.player_defends = true;
-                    kassen_grid_init(&vm_gs, &vm_ks);
+                    Vm38cdStatus bst = VM38CD_OK;
+                    uint32_t b_enter_steps = 0u;
+                    (void)vm38cd_enter_battle_from_strat(&vm, &sc, &vm_ks, &vm_gs,
+                                                         pb->from, pb->to, pb->officer, true,
+                                                         &bst, &b_enter_steps,
+                                                         last_log, sizeof(last_log));
+                    last_steps = ai_stp + b_enter_steps;
                     bat_cmd_sel = 0;
                     battle_modal = true;
                     sel_castle = pb->to;
-                    snprintf(last_log, sizeof(last_log),
-                             "AI INVASION! C#%02d->YOUR C#%02d (DOM=%d ATK=%d CAP=%d)",
-                             pb->from, pb->to, ai_rep.domestic, ai_rep.attacks, ai_rep.captures);
                 } else {
                     snprintf(last_log, sizeof(last_log),
                              "%u/%02u AI:%d cln DOM=%d ATK=%d CAP=%d (P:F%02d %u st)",

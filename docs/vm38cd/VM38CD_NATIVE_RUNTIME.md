@@ -660,3 +660,19 @@ Completed authentic `28FD:3C7C` (`0x2CC48`) control-code dispatch and real-time 
 - **Self-Test & Regression**:
   - Added Test #25 (`message_gp_dynamic_fmt`) and Check #250 verifying `msg_id=0` (`%s`/`%u`), `msg_id=3000` (`%B2`/`%B1`), `msg_id=3039` (`%B1`/`%D1`), and `msg_id=409` (`K`/`H`) decode cleanly into `DS:0x158A` with authentic Shift-JIS `肥後国府`, `源頼朝`, `源義経`, and `150` (`cas=1 off=1 num=1 clean=1 subs=7 lens=33/51/29/26 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `250/250 PASS` in `tools/run_regression.sh`.
+
+
+## 40. AI Monthly Invasion (`ai_rep.pending_count > 0`) → `0x214E8` Original Battle Loop & `Message.gp` War Reports
+
+Unified AI monthly invasions against player castles with the `0x214E8` original battle resident main loop and live `Message.gp` formatted clash & post-battle report dialogue (`src/main.c`):
+
+- **Unified Battle Handoff & War Report (`vm38cd_enter_battle_from_strat()`, `vm38cd_format_battle_report_msg()`)**:
+  - Extended `vm38cd_enter_battle_from_strat()` with `att_officer_override` and `player_defends`, so both player offensive sorties (`player_defends=false`) and AI monthly invasions (`player_defends=true`) execute through `0x24B98`/`0x29C32`/`0x26FEE` → `0x214E8` (`kassen_outer_phase_loop`) → `0x2759A`/`0x219C4` and decode live `Message.gp` `msg_id=3000` (`守備側 %B2軍 対 攻撃側 %B1軍`) via `28FD:3CF2 → 28FD:3C7C`.
+  - Added `vm38cd_format_battle_report_msg()` invoked upon battle completion (`vm_ks.finished`), decoding `Message.gp` `msg_id=3039` (`%B1ﾉ勇名ｶﾞ%D1ﾆﾅﾘﾏｼﾀ`) with the victorious commander and remaining troops into `DS:0x158A` / `vm->msg_last_text`.
+- **Both End-Turn Paths Wired (`0x1EF7C` Resident & Standard Map `[C]`)**:
+  - `0x1EF7C` resident `do_end_turn` now runs `vm38cd_step_month_with_ai()` after resuming `18A6:616C`; if `ai_rep.pending_count > 0`, it hands off directly into `0x214E8` defensive battle (`battle_return_to_res = true`) and seamlessly returns to `0x1EF7C` afterward.
+  - Standard map `[C]` end-turn (`trigger_camp_step`) also routes `ai_rep.pending_count > 0` through `vm38cd_enter_battle_from_strat()` instead of bare `kassen_begin()`.
+  - Updated `vm38cd_draw_battle_modal()` to display `防衛戦` vs `攻城戦` and render live `vm->msg_last_text` clash/report lines.
+- **Self-Test & Regression**:
+  - Added Test #26 (`ai_invasion_battle_handoff`) and Check #251 verifying `src=c1 tgt=c0 def=1 phase=0x214E8:OK clash=1 rep=1 turns=2 res=FALL ret_st=YIELD efc=1 steps=10926 unh=0`.
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `251/251 PASS` in `tools/run_regression.sh`.
