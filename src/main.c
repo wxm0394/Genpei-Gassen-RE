@@ -5271,11 +5271,33 @@ static bool vm38cd_trigger_historical_event(Vm38cd *vm, Scenario *sc, int player
     event_apply_effect(evt_idx, sc, (player_fid >= 0 && player_fid < MAX_FACTIONS) ? player_fid : 0,
                        prestige_io, &eff);
     vm38cd_map_scenario(vm, sc);
+    /* Decode authentic Message.gp Entry 4 historical event dialogue via 28FD:3CF2 -> 28FD:3C7C */
+    {
+        uint16_t cid = vm38cd_rd16(vm, vm->ds, 0x91AEu);
+        if (cid >= (uint16_t)sc->num_castles) cid = 0u;
+        uint16_t oid = (sc->castles[cid].lord_officer_id >= 0) ? (uint16_t)sc->castles[cid].lord_officer_id : 0u;
+        vm38cd_hal_set_msg_context(vm, cid, oid, 1u,
+                                   (uint32_t)(eff.d_gold > 0 ? eff.d_gold : 100),
+                                   (uint32_t)(eff.d_prestige > 0 ? eff.d_prestige : 10),
+                                   NULL, NULL);
+        bool p_yield = vm->yield_on_event_poll;
+        bool p_sw    = vm->enable_switch_w;
+        bool p_rq    = vm->enable_ret_quote;
+        vm->yield_on_event_poll = false;
+        vm->enable_switch_w     = true;
+        vm->enable_ret_quote    = true;
+        uint16_t ma[1] = { (uint16_t)(4000u + (unsigned)(evt_idx % 9) * 5u) };
+        uint32_t mret = 0u;
+        (void)vm38cd_call(vm, 0x2CCC2u, ma, 1, &mret);
+        vm->yield_on_event_poll = p_yield;
+        vm->enable_switch_w     = p_sw;
+        vm->enable_ret_quote    = p_rq;
+    }
     if (out_eff) *out_eff = eff;
     return (st == VM38CD_OK && vm->unhandled_count == 0);
 }
 
-static void vm38cd_draw_event_modal(int evt_idx, const ImageDecoded *cg,
+static void vm38cd_draw_event_modal(const Vm38cd *vm, int evt_idx, const ImageDecoded *cg,
                                     const EventEffectResult *eff, uint32_t evt_steps) {
     const HistoricalEvent *e = event_at(evt_idx);
     const int mx = 48, my = 28, mw = 544, mh = 244;
@@ -5319,6 +5341,13 @@ static void vm38cd_draw_event_modal(int evt_idx, const ImageDecoded *cg,
     hal_video_draw_string_8x16(mx + 214, my + 84, cg_info, 7u);
     vm38cd_draw_ui_text(mx + 214, my + 112, eff1, eff1, 3u);
     vm38cd_draw_ui_text(mx + 214, my + 136, eff2, eff2, 5u);
+
+    /* Bottom narration strip: authentic Message.gp Entry 4 dialogue decoded via 28FD:3CF2 */
+    hal_video_fill_rect(mx + 16, my + 190, mw - 32, 24, 0u);
+    hal_video_draw_rect(mx + 16, my + 190, mw - 32, 24, 3u);
+    if (vm && vm->msg_last_text[0] != '\0') {
+        vm38cd_draw_ui_text(mx + 22, my + 194, vm->msg_last_text, vm->msg_last_text, 7u);
+    }
 
     hal_video_draw_string_8x16(mx + 14, my + 220, "L/R:Browse Events  ENTER:Trigger P-Code  ESC/H:Close", 5u);
 }
@@ -5925,15 +5954,15 @@ static void vm38cd_draw_resident_strat_hud(const Vm38cd *vm,
                             "左键点击地图城池->18A6:5F9A选中 / 1-4:执行子指令 / A,D:滚动地图", 7u);
     }
 
-    const char *cbtn_ja[3] = { "終了/次月", "切入口(TAB)", "退出(ESC)" };
-    const char *cbtn_zh[3] = { "结束/次月", "切入口(TAB)", "退出(ESC)" };
-    for (int i = 0; i < 3; i++) {
-        int cx = bx + 10 + i * 116;
+    const char *cbtn_ja[4] = { "終了/次月", "存/読(L)", "切入口(TAB)", "退出(ESC)" };
+    const char *cbtn_zh[4] = { "结束/次月", "存/读(L)", "切入口(TAB)", "退出(ESC)" };
+    for (int i = 0; i < 4; i++) {
+        int cx = bx + 10 + i * 112;
         int cy = by + 56;
-        uint8_t bg = (i == 2) ? 2u : ((i == 0) ? 6u : 3u);
-        hal_video_fill_rect(cx, cy, 108, 24, bg);
-        hal_video_draw_rect(cx, cy, 108, 24, 7u);
-        vm38cd_draw_ui_text(cx + 8, cy + 4, cbtn_ja[i], cbtn_zh[i], 0u);
+        uint8_t bg = (i == 3) ? 2u : ((i == 0) ? 6u : ((i == 1) ? 4u : 3u));
+        hal_video_fill_rect(cx, cy, 104, 24, bg);
+        hal_video_draw_rect(cx, cy, 104, 24, 7u);
+        vm38cd_draw_ui_text(cx + 6, cy + 4, cbtn_ja[i], cbtn_zh[i], 0u);
     }
 }
 
@@ -6435,7 +6464,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         memset(&ev_eff, 0, sizeof(ev_eff));
         uint32_t ev_steps = 0u;
         bool ev_ran = vm38cd_trigger_historical_event(&vm, &sc, 0, 0, &ev_prest, &ev_eff, &ev_steps);
-        vm38cd_draw_event_modal(0, &ev_cg, &ev_eff, ev_steps);
+        vm38cd_draw_event_modal(&vm, 0, &ev_cg, &ev_eff, ev_steps);
         bool evt_cg_ok = (cg_ok && ev_ran && ev_steps > 0u && vm.unhandled_count == 0);
         printf("[VM38CD-SDL] event_cg_pcode ok=%d ev=0 blk=%d cg=%dx%d eff_p=%d steps=%u unhandled=%d\n",
                evt_cg_ok ? 1 : 0, ev0 ? ev0->block : -1, ev_cg.width, ev_cg.height,
@@ -6943,8 +6972,60 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s26_clash_ok ? 1 : 0, s26_rep_ok ? 1 : 0, s26_turns, s26_res,
                vm38cd_status_str(s26_ret_st), s26_efc ? 1 : 0, (unsigned)s26_steps, s26_unh);
 
+        /* 27. 0x1EF7C Resident Historical Event (Mainevt.gp CG + Message.gp) & saves/Savedata.gp Round-Trip */
+        vm.unhandled_count = 0;
+        vm.probe_mode = false;
+        vm38cd_map_scenario(&vm, &sc);
+        vm38cd_set_player_faction(&vm, &sc, 0, NULL);
+        uint32_t s27_ret = 0u;
+        Vm38cdStatus s27_start = vm38cd_start_resident_entry(&vm, 1, &s27_ret);
+        int s27_prest = 100;
+        EventEffectResult s27_eff;
+        memset(&s27_eff, 0, sizeof(s27_eff));
+        uint32_t s27_ev_stp = 0u;
+        bool s27_ev_ran = vm38cd_trigger_historical_event(&vm, &sc, 0, 0, &s27_prest, &s27_eff, &s27_ev_stp);
+        ImageDecoded s27_cg;
+        memset(&s27_cg, 0, sizeof(s27_cg));
+        const HistoricalEvent *s27_e0 = event_at(0);
+        bool s27_cg_ok = (s27_e0 && evt_pack.data && npk_decode(&evt_pack, s27_e0->block, &s27_cg) &&
+                          s27_cg.width == 160 && s27_cg.height == 128);
+        bool s27_msg_ok = (strlen(vm.msg_last_text) >= 12u);
+        vm38cd_draw_event_modal(&vm, 0, &s27_cg, &s27_eff, s27_ev_stp);
+        free_decoded_image(&s27_cg);
+        /* Save & reload through saves/Savedata.gp slot 5 (idx 4), then resume 0x1EF7C cleanly */
+        Vm38cdCampaign s27_camp;
+        memset(&s27_camp, 0, sizeof(s27_camp));
+        s27_camp.year = (uint16_t)sc.year;
+        s27_camp.month = (uint8_t)sc.month;
+        uint32_t s27_sv_stp = 0u, s27_ld_stp = 0u, s27_ld_sw = 0u;
+        bool s27_sv_ok = vm38cd_save_dos_savedata_slot(&vm, &sc, &s27_camp, 0, 4,
+                                                       VM38CD_USER_SAVEDATA_PATH, &s27_sv_stp);
+        DosSaveInfo s27_linfo;
+        memset(&s27_linfo, 0, sizeof(s27_linfo));
+        bool s27_ld_ok = s27_sv_ok &&
+                         vm38cd_load_dos_savedata_slot_at(VM38CD_USER_SAVEDATA_PATH,
+                                                          &vm, &sc, &s27_camp, 4,
+                                                          &s27_linfo, &s27_ld_stp, &s27_ld_sw);
+        Vm38cdStatus s27_res_st = vm38cd_start_resident_entry(&vm, 1, &s27_ret);
+        bool s27_efc = vm.yielded_at_0efc;
+        uint16_t s27_cid = (s27_linfo.leader_castle >= 0 && s27_linfo.leader_castle < sc.num_castles)
+                               ? (uint16_t)s27_linfo.leader_castle : 0u;
+        (void)vm38cd_hal_strat_select_castle(&vm, s27_cid, 200u, 150u);
+        uint16_t s27_ds91ae = vm38cd_rd16(&vm, vm.ds, 0x91AEu);
+        int s27_unh = vm.unhandled_count;
+        vm38cd_abort_resident(&vm);
+        vm.probe_mode = prev_probe;
+        bool res_ev_sv_ok = (s27_start == VM38CD_YIELD && s27_ev_ran && s27_cg_ok && s27_msg_ok &&
+                             s27_sv_ok && s27_ld_ok &&
+                             s27_res_st == VM38CD_YIELD && s27_efc &&
+                             s27_ds91ae == s27_cid && s27_unh == 0);
+        printf("[VM38CD-SDL] resident_event_savedata_loop ok=%d ev=%d cg=%d msg=%d sv=%d ld=%d ret_st=%s efc=%d ds91ae=%u unh=%d\n",
+               res_ev_sv_ok ? 1 : 0, s27_ev_ran ? 1 : 0, s27_cg_ok ? 1 : 0, s27_msg_ok ? 1 : 0,
+               s27_sv_ok ? 1 : 0, s27_ld_ok ? 1 : 0, vm38cd_status_str(s27_res_st),
+               s27_efc ? 1 : 0, (unsigned)s27_ds91ae, s27_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -6974,6 +7055,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     int cmd_sel = 0;
     bool battle_modal = false;
     bool battle_return_to_res = false;
+    bool event_return_to_res = false;
+    bool savedata_return_to_res = false;
     int bat_cmd_sel = 0;
     int bat_att_form = KASSEN_FORM_GYORIN;
     bool officer_modal = false;
@@ -7118,6 +7201,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             need_redraw = true;
         } else if (resident_modal && res_entry_idx == 1 && map_view && japan_map) {
             bool do_end_turn = false;
+            bool do_savedata = false;
             bool do_switch   = false;
             bool do_exit     = false;
             int  run_sub     = -1;
@@ -7125,6 +7209,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 do_exit = true;
             } else if (inp.key == YPHZ_KEY_TAB) {
                 do_switch = true;
+            } else if (inp.key == YPHZ_KEY_L) {
+                do_savedata = true;
             } else if (inp.key == YPHZ_KEY_LEFT || inp.key == YPHZ_KEY_A) {
                 map_scroll_x -= 48;
                 if (map_scroll_x < 0) map_scroll_x = 0;
@@ -7164,11 +7250,12 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 } else if (inp.mouse_x >= 438 && inp.mouse_x < 628 && inp.mouse_y >= 106 && inp.mouse_y < 218) {
                     int r = (inp.mouse_y - 106) / 28;
                     if (r >= 0 && r < 4) run_sub = r;
-                } else if (inp.mouse_y >= 328 && inp.mouse_y < 352 && inp.mouse_x >= 22 && inp.mouse_x < 370) {
-                    int bi = (inp.mouse_x - 22) / 116;
+                } else if (inp.mouse_y >= 328 && inp.mouse_y < 352 && inp.mouse_x >= 22 && inp.mouse_x < 470) {
+                    int bi = (inp.mouse_x - 22) / 112;
                     if (bi == 0) do_end_turn = true;
-                    else if (bi == 1) do_switch = true;
-                    else if (bi == 2) do_exit = true;
+                    else if (bi == 1) do_savedata = true;
+                    else if (bi == 2) do_switch = true;
+                    else if (bi == 3) do_exit = true;
                 }
             } else if (inp.rbutton_pressed) {
                 int cx = inp.mouse_x < 0 ? 0 : (inp.mouse_x > 639 ? 639 : inp.mouse_x);
@@ -7225,6 +7312,15 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 resident_modal = false;
                 snprintf(last_log, sizeof(last_log), "RESIDENT LOOP EXITED -> MAP");
                 need_redraw = true;
+            } else if (do_savedata) {
+                dos_used_slots = vm38cd_scan_savedata_slots_at(vm38cd_active_savedata_path(), dos_slots);
+                resident_modal = false;
+                savedata_modal = true;
+                savedata_return_to_res = true;
+                snprintf(last_log, sizeof(last_log),
+                         "0x1EF7C SAVEDATA (%s: %d/%d used)",
+                         vm38cd_active_savedata_path(), dos_used_slots, DOS_SLOT_COUNT);
+                need_redraw = true;
             } else if (do_switch) {
                 res_entry_idx = (res_entry_idx + 1) % VM38CD_RES_ENTRY_COUNT;
                 res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
@@ -7262,6 +7358,22 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                              "0x1EF7C END %u/%02u AI:%d DOM=%d ATK=%d CAP=%d",
                              (unsigned)camp.year, (unsigned)camp.month,
                              ai_clans, ai_rep.domestic, ai_rep.attacks, ai_rep.captures);
+                    int ev_hit = event_match_date((int)camp.year, (int)camp.month);
+                    if (ev_hit >= 0 && !(evt_shown_mask & (1u << (unsigned)(ev_hit & 31)))) {
+                        cur_evt_idx = ev_hit;
+                        evt_shown_mask |= (1u << (unsigned)(ev_hit & 31));
+                        const HistoricalEvent *ev = event_at(cur_evt_idx);
+                        if (ev && evt_pack.data && ev->block != cur_evt_cg_blk) {
+                            free_decoded_image(&cur_evt_cg);
+                            if (npk_decode(&evt_pack, ev->block, &cur_evt_cg)) cur_evt_cg_blk = ev->block;
+                        }
+                        vm38cd_trigger_historical_event(&vm, &sc, player_fid, cur_evt_idx,
+                                                        &court_prestige, &last_evt_eff, &last_evt_steps);
+                        court_rank = turn_court_rank_for_prestige(court_prestige);
+                        resident_modal = false;
+                        event_modal = true;
+                        event_return_to_res = true;
+                    }
                 }
                 need_redraw = true;
             } else if (vm38cd_is_resident_active(&vm)) {
@@ -7540,7 +7652,12 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             bool exec_save = false;
             if (inp.key == YPHZ_KEY_ESCAPE) {
                 savedata_modal = false;
-                title_modal = true;
+                if (savedata_return_to_res) {
+                    savedata_return_to_res = false;
+                    resident_modal = true;
+                } else {
+                    title_modal = true;
+                }
                 need_redraw = true;
             } else if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
                 slot_sel = (slot_sel + DOS_SLOT_COUNT - 1) % DOS_SLOT_COUNT;
@@ -7607,6 +7724,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                         sel_castle = (linfo.leader_castle >= 0 && linfo.leader_castle < sc.num_castles)
                                      ? linfo.leader_castle : 0;
                         tgt_idx = 0; cur_portrait_oid = -1;
+                        if (savedata_return_to_res) {
+                            savedata_return_to_res = false;
+                            res_entry_idx = 1;
+                            res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
+                            (void)vm38cd_hal_strat_select_castle(&vm, (uint16_t)sel_castle, 200u, 150u);
+                            resident_modal = true;
+                        }
                         snprintf(last_log, sizeof(last_log),
                                  "LOADED S%02d (%u/%02u, 0xDE sw=%u, %u st): CLANS=%u TRP=%u",
                                  slot_sel + 1, (unsigned)camp.year, (unsigned)camp.month,
@@ -7622,6 +7746,16 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             int n_ev = event_count();
             if (inp.key == YPHZ_KEY_ESCAPE) {
                 event_modal = false;
+                if (event_return_to_res) {
+                    event_return_to_res = false;
+                    vm38cd_map_scenario(&vm, &sc);
+                    if (!vm38cd_is_resident_active(&vm)) {
+                        res_entry_idx = 1;
+                        res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
+                    }
+                    (void)vm38cd_hal_strat_select_castle(&vm, (uint16_t)sel_castle, 200u, 150u);
+                    resident_modal = true;
+                }
                 need_redraw = true;
             } else if (inp.key == YPHZ_KEY_LEFT || inp.key == YPHZ_KEY_A) {
                 cur_evt_idx = (cur_evt_idx + n_ev - 1) % n_ev;
@@ -8132,7 +8266,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             } else if (savedata_modal) {
                 vm38cd_draw_savedata_modal(dos_slots, slot_sel, vm38cd_active_savedata_path());
             } else if (event_modal) {
-                vm38cd_draw_event_modal(cur_evt_idx, &cur_evt_cg, &last_evt_eff, last_evt_steps);
+                vm38cd_draw_event_modal(&vm, cur_evt_idx, &cur_evt_cg, &last_evt_eff, last_evt_steps);
             } else if (resident_modal) {
                 if (res_entry_idx == 1 && map_view && japan_map) {
                     vm38cd_draw_resident_strat_hud(&vm, &sc, sel_castle, cur_tgt, res_strat_tab, res_last_st);

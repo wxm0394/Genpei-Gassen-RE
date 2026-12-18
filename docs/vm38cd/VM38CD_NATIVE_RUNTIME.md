@@ -676,3 +676,19 @@ Unified AI monthly invasions against player castles with the `0x214E8` original 
 - **Self-Test & Regression**:
   - Added Test #26 (`ai_invasion_battle_handoff`) and Check #251 verifying `src=c1 tgt=c0 def=1 phase=0x214E8:OK clash=1 rep=1 turns=2 res=FALL ret_st=YIELD efc=1 steps=10926 unh=0`.
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `251/251 PASS` in `tools/run_regression.sh`.
+
+
+## 41. `0x1EF7C` Monthly Historical Events (`Mainevt.gp` CG + `Message.gp`) & `saves/Savedata.gp` Shortcut
+
+Wired monthly historical event triggers (with `Mainevt.gp` CG popups + live `Message.gp` Entry 4 dialogue) and the `saves/Savedata.gp` Save/Load shortcut directly into the `0x1EF7C` resident strategic main loop (`src/main.c`):
+
+- **Historical Event Dialogue & CG Modal (`vm38cd_trigger_historical_event()`, `vm38cd_draw_event_modal()`)**:
+  - Updated `vm38cd_trigger_historical_event()` to bind live scenario context via `vm38cd_hal_set_msg_context()` and decode authentic `Message.gp` Entry 4 historical event narration (`msg_id = 4000 + (evt_idx % 9) * 5`) through `0x2CCC2` (`28FD:3CF2 -> 28FD:3C7C`) into `DS:0x158A` / `vm->msg_last_text`.
+  - Updated `vm38cd_draw_event_modal(const Vm38cd *vm, ...)` to render `vm->msg_last_text` in a dedicated bottom narration strip below the 160x128 `Mainevt.gp` CG frame.
+  - Wired `0x1EF7C` resident `do_end_turn` to check `event_match_date((int)camp.year, (int)camp.month)` when no AI invasion intercepts the month, automatically decoding the `Mainevt.gp` CG, firing `vm38cd_trigger_historical_event()`, and opening `event_modal` (`event_return_to_res = true`) with seamless ESC return back into `0x1EF7C`.
+- **Resident `saves/Savedata.gp` Save/Load Shortcut (`savedata_return_to_res`)**:
+  - Expanded the `0x1EF7C` HUD bottom bar (`vm38cd_draw_resident_strat_hud()`) to 4 action buttons: `終了/次月`, `存/読(L)`, `切入口(TAB)`, and `退出(ESC)`.
+  - Pressing `L` (`YPHZ_KEY_L`) or clicking `存/読(L)` inside `0x1EF7C` opens the 10-slot `saves/Savedata.gp` Save/Load modal (`savedata_return_to_res = true`); closing (`ESC`) or loading a slot syncs the restored `Scenario` into `Main.exe` RAM, re-enters `0x1EF7C`, re-selects `DS:0x91AE` via `18A6:5F9A`, and resumes the resident strategic HUD.
+- **Self-Test & Regression**:
+  - Added Test #27 (`resident_event_savedata_loop`) and Check #252 verifying `0x1EF7C` → historical event `evt_idx=0` (`Mainevt.gp` 160x128 CG + `Message.gp` Entry 4 dialogue) → `saves/Savedata.gp` slot 5 (index 4) export & reload → seamless `0x1EF7C` resume (`ev=1 cg=1 msg=1 sv=1 ld=1 ret_st=YIELD efc=1 ds91ae=30 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `252/252 PASS` in `tools/run_regression.sh`.
