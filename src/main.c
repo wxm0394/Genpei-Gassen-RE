@@ -5915,6 +5915,64 @@ static bool vm38cd_enter_battle_from_strat(Vm38cd *vm,
     return ((phase_st == VM38CD_OK || phase_st == VM38CD_YIELD) && vm->unhandled_count == 0);
 }
 
+static bool vm38cd_bgm_sync_for_resident_state(FmdrvPlayer *pl,
+                                               const FmdrvBank *bank,
+                                               bool title_modal,
+                                               bool resident_modal,
+                                               int res_entry_idx,
+                                               bool battle_modal,
+                                               const KassenState *ks,
+                                               bool event_modal,
+                                               bool court_modal,
+                                               bool officer_modal,
+                                               bool savedata_modal,
+                                               int month,
+                                               int *io_cur_track,
+                                               const char **out_label) {
+    int target = 0;
+    const char *lbl = "SPRING";
+    if (title_modal || (resident_modal && res_entry_idx == 0)) {
+        target = fmdrv_scene_track(FMDRV_SCENE_OPENING);
+        lbl = "OPENING";
+    } else if (battle_modal) {
+        if (ks && ks->finished && ks->victory) {
+            target = 12; /* Music.gp[12] battle victory */
+            lbl = "BAT_WIN";
+        } else if (ks && ks->finished && !ks->victory) {
+            target = 13; /* Music.gp[13] battle defeat / retreat */
+            lbl = "BAT_LOSE";
+        } else if (ks && ks->duel_active) {
+            target = fmdrv_scene_track(FMDRV_SCENE_DUEL);
+            lbl = "DUEL";
+        } else {
+            target = fmdrv_scene_track(FMDRV_SCENE_BATTLE);
+            lbl = "BATTLE";
+        }
+    } else if (event_modal) {
+        target = fmdrv_scene_track(FMDRV_SCENE_EVENT);
+        lbl = "EVENT";
+    } else if (court_modal || officer_modal || savedata_modal) {
+        target = fmdrv_scene_track(FMDRV_SCENE_COUNCIL);
+        lbl = "COUNCIL";
+    } else {
+        FmdrvScene sc_m = fmdrv_map_scene_for_month(month);
+        target = fmdrv_scene_track(sc_m);
+        if (sc_m == FMDRV_SCENE_MAP_SPRING) lbl = "SPRING";
+        else if (sc_m == FMDRV_SCENE_MAP_SUMMER) lbl = "SUMMER";
+        else if (sc_m == FMDRV_SCENE_MAP_AUTUMN) lbl = "AUTUMN";
+        else lbl = "WINTER";
+    }
+    if (out_label) *out_label = lbl;
+    if (!pl || !bank || bank->num_tracks <= 0) return false;
+    if (target < 0 || target >= bank->num_tracks) target = 0;
+    if (io_cur_track && *io_cur_track == target && pl->playing && pl->current_track == target) {
+        return false;
+    }
+    bool ok = fmdrv_play_track(pl, bank, target, true);
+    if (ok && io_cur_track) *io_cur_track = target;
+    return ok;
+}
+
 static void vm38cd_draw_resident_strat_hud(const Vm38cd *vm,
                                            const Scenario *sc,
                                            int sel_castle,
@@ -7122,8 +7180,55 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                (s28_off_msg && s28_crt_msg) ? 1 : 0, vm38cd_status_str(s28_res_st),
                s28_efc ? 1 : 0, (unsigned)s28_ds91ae, s28_unh);
 
+        /* 29. Resident loop OPL2 BGM routing: 0x1E070 / 4-season 0x1EF7C / event_modal / court / 0x214E8 battle+win+lose */
+        bool res_bgm_ok = false;
+        int s29_seasons = 0, s29_ev = -1, s29_crt = -1, s29_bat = -1, s29_win = -1, s29_lose = -1;
+        int s29_dedup = 0, s29_se = 0, s29_peak = 0;
+        if (fmbank_ok) {
+            int s29_trk = -1;
+            const char *s29_lbl = NULL;
+            KassenState s29_ks;
+            memset(&s29_ks, 0, sizeof(s29_ks));
+            bool t_op = vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, false, true, 0, false, &s29_ks, false, false, false, false, 9, &s29_trk, &s29_lbl) && s29_trk == 23;
+            const int smonths[4] = { 4, 7, 10, 1 };
+            const int strks[4]   = { 0, 1, 2, 3 };
+            for (int si = 0; si < 4; si++) {
+                if (vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, false, true, 1, false, &s29_ks, false, false, false, false, smonths[si], &s29_trk, &s29_lbl) && s29_trk == strks[si]) {
+                    s29_seasons++;
+                }
+            }
+            /* Dedup check on same season (winter, month 1) */
+            if (!vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, false, true, 1, false, &s29_ks, false, false, false, false, 1, &s29_trk, &s29_lbl)) {
+                s29_dedup = 1;
+            }
+            if (vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, false, false, 1, false, &s29_ks, true, false, false, false, 9, &s29_trk, &s29_lbl)) s29_ev = s29_trk;
+            if (vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, false, false, 1, false, &s29_ks, false, true, false, false, 9, &s29_trk, &s29_lbl)) s29_crt = s29_trk;
+            if (vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, false, false, 4, true, &s29_ks, false, false, false, false, 9, &s29_trk, &s29_lbl)) s29_bat = s29_trk;
+            int16_t s29_pcm[1024];
+            fmdrv_render_samples(&fmdrv, s29_pcm, 1024);
+            for (int i = 0; i < 1024; i++) {
+                int a = s29_pcm[i] < 0 ? -s29_pcm[i] : s29_pcm[i];
+                if (a > s29_peak) s29_peak = a;
+            }
+            s29_ks.finished = true; s29_ks.victory = true;
+            if (vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, false, false, 4, true, &s29_ks, false, false, false, false, 9, &s29_trk, &s29_lbl)) s29_win = s29_trk;
+            if (fmdrv_play_se(&fmdrv, OPL2_SE_FANFARE, true)) s29_se = 1;
+            fmdrv_render_samples(&fmdrv, s29_pcm, 1024);
+            for (int i = 0; i < 1024; i++) {
+                int a = s29_pcm[i] < 0 ? -s29_pcm[i] : s29_pcm[i];
+                if (a > s29_peak) s29_peak = a;
+            }
+            s29_ks.victory = false;
+            if (vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, false, false, 4, true, &s29_ks, false, false, false, false, 9, &s29_trk, &s29_lbl)) s29_lose = s29_trk;
+            bool t_ret = vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, false, true, 1, false, &s29_ks, false, false, false, false, 9, &s29_trk, &s29_lbl) && s29_trk == 2;
+            res_bgm_ok = (t_op && s29_seasons == 4 && s29_dedup == 1 && s29_ev == 6 && s29_crt == 4 &&
+                          s29_bat == 8 && s29_win == 12 && s29_lose == 13 && s29_se == 1 && s29_peak > 0 && t_ret);
+        }
+        printf("[VM38CD-SDL] resident_bgm_routing ok=%d seasons=%d/4 ev=%d crt=%d bat=%d win=%d lose=%d dedup=%d se=%d peak=%d\n",
+               res_bgm_ok ? 1 : 0, s29_seasons, s29_ev, s29_crt, s29_bat, s29_win, s29_lose, s29_dedup, s29_se, s29_peak);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -7136,12 +7241,14 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     /* Interactive 60 FPS SDL2 PC-98 VM runtime window */
     int cur_sc_idx = 0;
     bool bgm_muted = false;
-    FmdrvScene cur_bgm_scene = FMDRV_SCENE_COUNT;
+    int cur_bgm_track = -1;
+    const char *cur_bgm_label = "OPENING";
     Vm38cdCampaign camp;
     vm38cd_campaign_init(&camp, &vm, &sc, cur_sc_idx);
     if (fmbank_ok) {
-        cur_bgm_scene = fmdrv_map_scene_for_month((int)camp.month);
-        fmdrv_player_sync_scene(&fmdrv, &fmbank, cur_bgm_scene);
+        vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, true, false, 0, false, NULL,
+                                           false, false, false, false, (int)camp.month,
+                                           &cur_bgm_track, &cur_bgm_label);
     }
     int sel = 11; /* Default highlight: cmd_waka_banquet */
     int scroll = 0;
@@ -7412,6 +7519,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     battle_modal = true;
                     battle_return_to_res = true;
                     res_entry_idx = 4; /* 0x214E8 Battle Phase Loop */
+                    if (fmbank_ok) fmdrv_play_se(&fmdrv, OPL2_SE_HORN, !bgm_muted);
                     need_redraw = true;
                 } else if (res_strat_tab == 3 && run_sub == 3) {
                     do_end_turn = true;
@@ -7583,8 +7691,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                         if (mx_c > 1696 - 640) mx_c = 1696 - 640;
                         map_scroll_x = mx_c;
                         if (fmbank_ok) {
-                            cur_bgm_scene = fmdrv_map_scene_for_month((int)camp.month);
-                            fmdrv_player_sync_scene(&fmdrv, &fmbank, cur_bgm_scene);
+                            vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, title_modal, resident_modal, res_entry_idx,
+                                                               battle_modal, &vm_ks, event_modal, court_modal, officer_modal,
+                                                               savedata_modal, (int)camp.month, &cur_bgm_track, &cur_bgm_label);
                         }
                         title_modal = false;
                         res_entry_idx = 1; /* Seamless handoff: 0x1E070 OK -> 0x1EF7C Main Map Loop */
@@ -8299,6 +8408,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     camp.active_clans = clans;
                     camp.total_troops = tot_trp;
                     vm38cd_format_battle_report_msg(&vm, &sc, &vm_ks);
+                    if (fmbank_ok) {
+                        fmdrv_play_se(&fmdrv, vm_ks.victory ? OPL2_SE_FANFARE : OPL2_SE_SWORD, !bgm_muted);
+                    }
                     snprintf(last_log, sizeof(last_log), "SIEGE END C#%02d->C#%02d: %s (T%d, %u st)",
                              vm_ks.from_castle, vm_ks.to_castle,
                              vm_ks.victory ? "CAPTURED" : (vm_ks.retreated ? "RETREATED" : "REPELLED"),
@@ -8430,12 +8542,15 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                                           &cur_portrait);
             }
             if (fmbank_ok) {
-                FmdrvScene want_sc = battle_modal ? FMDRV_SCENE_BATTLE
-                                   : (officer_modal ? FMDRV_SCENE_COUNCIL
-                                                    : fmdrv_map_scene_for_month((int)camp.month));
-                if (want_sc != cur_bgm_scene) {
-                    cur_bgm_scene = want_sc;
-                    fmdrv_player_sync_scene(&fmdrv, &fmbank, cur_bgm_scene);
+                vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, title_modal, resident_modal, res_entry_idx,
+                                                   battle_modal, &vm_ks, event_modal, court_modal, officer_modal,
+                                                   savedata_modal, (int)camp.month, &cur_bgm_track, &cur_bgm_label);
+                if (resident_modal && res_entry_idx == 1 && map_view && japan_map) {
+                    char bgm_tag[32];
+                    snprintf(bgm_tag, sizeof(bgm_tag), "BGM:%sT%02d %s",
+                             bgm_muted ? "M/" : "", cur_bgm_track >= 0 ? cur_bgm_track : 0,
+                             cur_bgm_label ? cur_bgm_label : "");
+                    hal_video_draw_string_8x16(474, 332, bgm_tag, bgm_muted ? 5u : 6u);
                 }
             }
             if (vm.last_ui_text[0] != '\0') {

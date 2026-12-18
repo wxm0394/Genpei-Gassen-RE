@@ -708,3 +708,19 @@ Wired both the interactive **Officer Personnel / Reward** panel (`officer_modal`
 - **Self-Test & Regression**:
   - Added Test #28 (`resident_court_officer_loop`) and Check #253 verifying `0x1EF7C` → Officer Reward (`0x34DFE`+`0x35230` + `Message.gp`) → `0x1EF7C` → Imperial Tribute & Diplomatic Gift (`0x21E34`+`0x18CDC` + `Message.gp`) → seamless `0x1EF7C` resume (`off=1 crt=1 dip=1 msg=1 ret_st=YIELD efc=1 ds91ae=0 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `253/253 PASS` in `tools/run_regression.sh`.
+
+
+## 43. Resident Loop OPL2 BGM Track Routing (`0x1E070` / `0x1EF7C` / `0x214E8` / `event_modal` + Victory/Defeat & Seasons)
+
+Wired full scene-driven YM3812 OPL2 BGM track routing and hardware sound effects across the entire resident playable loop (`src/main.c`):
+
+- **Unified Resident BGM Resolver (`vm38cd_bgm_sync_for_resident_state()`)**:
+  - Routes `title_modal` / `0x1E070` (`res_entry_idx == 0`) → `Opmusic.gp[1]` (Track `23`, `OPENING`).
+  - Routes `0x1EF7C` (`res_entry_idx == 1`) & standard map across all 4 seasonal themes via `fmdrv_map_scene_for_month(camp.month)`: Spring (`0`), Summer (`1`), Autumn (`2`), Winter (`3`).
+  - Routes `event_modal` (`Mainevt.gp` CG + `Message.gp` Entry 4) → `Music.gp[6]` (Track `6`, `EVENT`).
+  - Routes `court_modal`, `officer_modal`, and `savedata_modal` → `Music.gp[4]` (Track `4`, `COUNCIL`).
+  - Routes `0x214E8` `battle_modal` → `Music.gp[8]` (Track `8`, `BATTLE`, or Track `10`, `DUEL` when `duel_active`), switching automatically upon battle resolution to `Music.gp[12]` (`BAT_WIN`) on victory and `Music.gp[13]` (`BAT_LOSE`) on defeat/retreat.
+  - Deduplicates track transitions and renders the live `BGM:T<nn> <LABEL>` indicator in the `0x1EF7C` bottom status bar, while triggering YM3812 OPL2 hardware SEs (`OPL2_SE_HORN` on battle entry, `OPL2_SE_FANFARE` / `OPL2_SE_SWORD` on battle outcome).
+- **Self-Test & Regression**:
+  - Added Test #29 (`resident_bgm_routing`) and Check #254 verifying `0x1E070` (`23`), 4-season `0x1EF7C` (`0/1/2/3` + dedup), `event_modal` (`6`), `court_modal` (`4`), `0x214E8` battle (`8`), victory (`12` + `OPL2_SE_FANFARE`), defeat (`13`), and live OPL2 PCM peak (`seasons=4/4 ev=6 crt=4 bat=8 win=12 lose=13 dedup=1 se=1 peak=4198`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `254/254 PASS` in `tools/run_regression.sh`.
