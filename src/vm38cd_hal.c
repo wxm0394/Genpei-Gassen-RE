@@ -2634,8 +2634,204 @@ void vm38cd_hal_detach_messages(Vm38cd *vm) {
     vm->msg_stream_pos = 0u;
 }
 
+static size_t vm_read_castle_name_sjis(const Vm38cd *vm, uint16_t cid, char *out, size_t cap) {
+    if (!out || cap == 0u) return 0u;
+    out[0] = '\0';
+    if (!vm || !vm->ram || cid >= (uint16_t)VM38CD_MAX_CASTLES) return 0u;
+    uint16_t coff = castle_off(cid);
+    size_t n = 0u;
+    for (uint16_t i = 0u; i < 8u && n + 1u < cap; i++) {
+        uint8_t b = vm38cd_rd8(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + i));
+        if (b == 0u) break;
+        out[n++] = (char)b;
+    }
+    out[n] = '\0';
+    return n;
+}
+
+static size_t vm_read_officer_name_sjis(const Vm38cd *vm, uint16_t oid, bool surname_only, char *out, size_t cap) {
+    if (!out || cap == 0u) return 0u;
+    out[0] = '\0';
+    if (!vm || !vm->ram || oid >= (uint16_t)VM38CD_MAX_OFFICERS) return 0u;
+    uint16_t ooff = officer_off(oid);
+    size_t n = 0u;
+    /* Surname at +0x02 (up to 6 bytes) */
+    for (uint16_t i = 0u; i < 6u && n + 1u < cap; i++) {
+        uint8_t b = vm38cd_rd8(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 0x02u + i));
+        if (b == 0u) break;
+        out[n++] = (char)b;
+    }
+    if (!surname_only) {
+        /* Given name at +0x10 (up to 6 bytes) */
+        for (uint16_t i = 0u; i < 6u && n + 1u < cap; i++) {
+            uint8_t b = vm38cd_rd8(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 0x10u + i));
+            if (b == 0u) break;
+            out[n++] = (char)b;
+        }
+    }
+    out[n] = '\0';
+    return n;
+}
+
+void vm38cd_hal_set_msg_context(Vm38cd *vm,
+                                uint16_t castle_id,
+                                uint16_t officer_id,
+                                uint16_t officer2_id,
+                                uint32_t val1,
+                                uint32_t val2,
+                                const char *str1,
+                                const char *str2) {
+    if (!vm) return;
+    vm->msg_ctx_castle_id   = castle_id;
+    vm->msg_ctx_officer_id  = officer_id;
+    vm->msg_ctx_officer2_id = officer2_id;
+    vm->msg_ctx_value       = val1;
+    vm->msg_ctx_value2      = val2;
+    if (str1 && str1[0] != '\0') {
+        snprintf(vm->msg_ctx_str1, sizeof(vm->msg_ctx_str1), "%s", str1);
+    } else {
+        vm->msg_ctx_str1[0] = '\0';
+    }
+    if (str2 && str2[0] != '\0') {
+        snprintf(vm->msg_ctx_str2, sizeof(vm->msg_ctx_str2), "%s", str2);
+    } else {
+        vm->msg_ctx_str2[0] = '\0';
+    }
+}
+
+size_t vm38cd_hal_format_msg_buf(Vm38cd *vm, const char *in, char *out, size_t out_cap) {
+    if (!out || out_cap == 0u) return 0u;
+    out[0] = '\0';
+    if (!vm || !in) return 0u;
+
+    uint16_t cid = vm->msg_ctx_castle_id;
+    if (cid >= (uint16_t)VM38CD_MAX_CASTLES) {
+        cid = vm38cd_rd16(vm, vm->ds, 0x91AEu);
+        if (cid >= (uint16_t)VM38CD_MAX_CASTLES) cid = 0u;
+    }
+    uint16_t oid1 = vm->msg_ctx_officer_id;
+    if (oid1 >= (uint16_t)VM38CD_MAX_OFFICERS) {
+        oid1 = vm38cd_rd16(vm, VM38CD_CASTLE_SEG, (uint16_t)(castle_off(cid) + 0x20u));
+        if (oid1 >= (uint16_t)VM38CD_MAX_OFFICERS) oid1 = 0u;
+    }
+    uint16_t oid2 = vm->msg_ctx_officer2_id;
+    if (oid2 >= (uint16_t)VM38CD_MAX_OFFICERS) oid2 = (oid1 == 0u) ? 1u : 0u;
+
+    char cas_name[24], off1_name[24], off2_name[24], off1_sur[16];
+    (void)vm_read_castle_name_sjis(vm, cid, cas_name, sizeof(cas_name));
+    (void)vm_read_officer_name_sjis(vm, oid1, false, off1_name, sizeof(off1_name));
+    (void)vm_read_officer_name_sjis(vm, oid2, false, off2_name, sizeof(off2_name));
+    (void)vm_read_officer_name_sjis(vm, oid1, true,  off1_sur,  sizeof(off1_sur));
+
+    const char *s1 = (vm->msg_ctx_str1[0] != '\0') ? vm->msg_ctx_str1 : cas_name;
+    const char *s2 = (vm->msg_ctx_str2[0] != '\0') ? vm->msg_ctx_str2 : off1_name;
+
+    size_t w = 0u;
+    int s_used = 0;
+    int u_used = 0;
+    for (size_t i = 0u; in[i] != '\0' && w + 1u < out_cap; ) {
+        uint8_t c = (uint8_t)in[i];
+        /* Strip PC-98 inline color/wait ESC sequences emitted by 28FD:3C78 ('C'/'W') */
+        if (c == 0x1Bu && in[i + 1u] != '\0') {
+            uint8_t cmd = (uint8_t)in[i + 1u];
+            if (cmd == 'C' || cmd == 'W') {
+                i += 2u;
+                if (in[i] >= '0' && in[i] <= '9') i++;
+                continue;
+            }
+            i += 2u;
+            continue;
+        }
+        /* Shift-JIS 2-byte character: copy verbatim so trail bytes never trigger '%' */
+        if ((c >= 0x81u && c <= 0x9Fu) || (c >= 0xE0u && c <= 0xFCu)) {
+            if (in[i + 1u] != '\0' && w + 2u < out_cap) {
+                out[w++] = in[i++];
+                out[w++] = in[i++];
+                continue;
+            }
+        }
+        if (c == '%' && in[i + 1u] != '\0') {
+            const char *rep = NULL;
+            char numbuf[32];
+            size_t adv = 2u;
+            char t1 = in[i + 1u];
+            char t2 = in[i + 2u];
+            if (t1 == 's') {
+                rep = (s_used == 0) ? s1 : s2;
+                s_used++;
+            } else if (t1 == 'u' || t1 == 'd') {
+                uint32_t v = (u_used == 0) ? vm->msg_ctx_value : vm->msg_ctx_value2;
+                snprintf(numbuf, sizeof(numbuf), "%u", (unsigned)v);
+                rep = numbuf;
+                u_used++;
+            } else if (t1 >= '1' && t1 <= '9' && (t2 == 'u' || t2 == 'd')) {
+                uint32_t v = (u_used == 0) ? vm->msg_ctx_value : vm->msg_ctx_value2;
+                snprintf(numbuf, sizeof(numbuf), "%u", (unsigned)v);
+                rep = numbuf;
+                u_used++;
+                adv = 3u;
+            } else if (t1 == 'B' && (t2 == '1' || t2 == '2')) {
+                rep = (t2 == '1') ? off1_name : off2_name;
+                adv = 3u;
+            } else if (t1 == 'N' && (t2 == '1' || t2 == '2')) {
+                rep = (t2 == '1') ? cas_name : ((vm->msg_ctx_str2[0] != '\0') ? vm->msg_ctx_str2 : off2_name);
+                adv = 3u;
+            } else if (t1 == 'W' && (t2 == '1' || t2 == '2')) {
+                rep = (vm->msg_ctx_str1[0] != '\0') ? vm->msg_ctx_str1 : off1_sur;
+                adv = 3u;
+            } else if (t1 == 'D' && (t2 == '1' || t2 == '2')) {
+                uint32_t v = (t2 == '1') ? vm->msg_ctx_value : vm->msg_ctx_value2;
+                snprintf(numbuf, sizeof(numbuf), "%u", (unsigned)v);
+                rep = numbuf;
+                adv = 3u;
+            }
+            if (rep) {
+                vm->msg_fmt_subs++;
+                for (size_t k = 0u; rep[k] != '\0' && w + 1u < out_cap; k++) {
+                    out[w++] = rep[k];
+                }
+                i += adv;
+                continue;
+            }
+        }
+        out[w++] = in[i++];
+    }
+    out[w] = '\0';
+    return w;
+}
+
+static void vm_format_ds158a_inplace(Vm38cd *vm) {
+    if (!vm || !vm->ram) return;
+    uint16_t cur_len = vm38cd_rd16(vm, vm->ds, 0x4EC6u);
+    if (cur_len > 250u) cur_len = 250u;
+    char raw[256];
+    size_t rlen = 0u;
+    for (uint16_t i = 0u; i < cur_len && rlen + 1u < sizeof(raw); i++) {
+        uint8_t b = vm38cd_rd8(vm, vm->ds, (uint16_t)(0x158Au + i));
+        if (b == 0u) break;
+        raw[rlen++] = (char)b;
+    }
+    raw[rlen] = '\0';
+    if (rlen == 0u) {
+        rlen = vm_read_ds_str(vm, 0x158Au, raw, sizeof(raw));
+    }
+    char formatted[256];
+    size_t flen = vm38cd_hal_format_msg_buf(vm, raw, formatted, sizeof(formatted));
+    if (flen > 250u) flen = 250u;
+    for (size_t i = 0u; i < flen; i++) {
+        vm38cd_wr8(vm, vm->ds, (uint16_t)(0x158Au + i), (uint8_t)formatted[i]);
+    }
+    vm38cd_wr8(vm, vm->ds, (uint16_t)(0x158Au + flen), 0u);
+    vm38cd_wr16(vm, vm->ds, 0x4EC2u, (uint16_t)(0x158Au + flen));
+    vm38cd_wr16(vm, vm->ds, 0x4EC6u, (uint16_t)flen);
+    if (flen > 0u) {
+        memcpy(vm->msg_last_text, formatted, flen + 1u);
+    }
+}
+
 static void vm_capture_ds158a_msg(Vm38cd *vm) {
     if (!vm) return;
+    vm_format_ds158a_inplace(vm);
     char buf[256];
     size_t len = vm_read_ds_str(vm, 0x158Au, buf, sizeof(buf));
     if (len > 0u) {
@@ -2690,11 +2886,90 @@ static Vm38cdStatus th_28fd_394c_msg_getc(Vm38cd *vm, const uint16_t *a, uint8_t
     if (vm->msg_stream_ptr && vm->msg_stream_pos < vm->msg_stream_len) {
         uint8_t b = vm->msg_stream_ptr[vm->msg_stream_pos++];
         vm->msg_bytes_read++;
-        /* Map NUL terminator to KOEI EOT (0x02) so 28FD:3C78 exits cleanly */
-        *r = (b == 0x00u) ? 0x0002u : (uint32_t)b;
+        /* Map NUL terminator to KOEI EOT (0x05) so 28FD:3C78 formats & exits cleanly */
+        *r = (b == 0x00u) ? 0x0005u : (uint32_t)b;
         return VM38CD_OK;
     }
-    *r = 0x0002u; /* EOT */
+    *r = 0x0005u; /* EOT */
+    return VM38CD_OK;
+}
+
+/* 28FD:39AE (0x2C97E): msg_ungetc(n) -> rewinds Message.gp stream position for 28FD:39E0 dakuten lookahead. */
+static Vm38cdStatus th_28fd_39ae_msg_ungetc(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t cnt = (n >= 1) ? a[0] : 1u;
+    if (vm->msg_stream_pos >= (size_t)cnt) {
+        vm->msg_stream_pos -= (size_t)cnt;
+    } else {
+        vm->msg_stream_pos = 0u;
+    }
+    uint16_t off = vm38cd_rd16(vm, vm->ds, 0x4EC0u);
+    vm38cd_wr16(vm, vm->ds, 0x4EC0u, (uint16_t)(off - cnt));
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+/* 28FD:3BD6 (0x2CBA6): checks if 0x05 EOT sequence terminates current Message.gp slice. */
+static Vm38cdStatus th_28fd_3bd6_is_eot(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)a; (void)n; (void)u;
+    /* Consume any consecutive trailing 0x05 wait bytes and signal EOT to 28FD:3C78 */
+    while (vm->msg_stream_ptr && vm->msg_stream_pos < vm->msg_stream_len &&
+           vm->msg_stream_ptr[vm->msg_stream_pos] == 0x05u) {
+        vm->msg_stream_pos++;
+    }
+    *r = 1u;
+    return VM38CD_OK;
+}
+
+/* 28FD:3C54 (0x2CC24): EOT epilogue in 28FD:3C78 -> applies dynamic castle/officer/number formatting in DS:0x158A. */
+static Vm38cdStatus th_28fd_3c54_msg_eot_fmt(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)a; (void)n; (void)u;
+    vm_format_ds158a_inplace(vm);
+    *r = 1u; /* Return 1 so 28FD:3C78 exits 28FD:3CF2 cleanly */
+    return VM38CD_OK;
+}
+
+/* 28FD:3ACA (0x2CA9A): 28FD:3C78 case 0x02 dynamic token evaluator -> writes name into DS:a[0] or returns number. */
+static Vm38cdStatus th_28fd_3aca_eval_token(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t dst = (n >= 1) ? a[0] : 0u;
+    uint8_t sel = 0u;
+    if (vm->msg_stream_ptr && vm->msg_stream_pos < vm->msg_stream_len) {
+        sel = vm->msg_stream_ptr[vm->msg_stream_pos++];
+    }
+    char tmp[32];
+    tmp[0] = '\0';
+    if (sel == 'N' || sel == 'C') {
+        (void)vm_read_castle_name_sjis(vm, vm->msg_ctx_castle_id, tmp, sizeof(tmp));
+    } else if (sel == 'B' || sel == 'O') {
+        (void)vm_read_officer_name_sjis(vm, vm->msg_ctx_officer_id, false, tmp, sizeof(tmp));
+    }
+    if (dst != 0u && tmp[0] != '\0') {
+        for (size_t i = 0u; tmp[i] != '\0' && i < 30u; i++) {
+            vm38cd_wr8(vm, vm->ds, (uint16_t)(dst + i), (uint8_t)tmp[i]);
+        }
+        vm38cd_wr8(vm, vm->ds, (uint16_t)(dst + strlen(tmp)), 0u);
+        vm->msg_fmt_subs++;
+        *r = 0u;
+    } else {
+        if (dst != 0u) vm38cd_wr8(vm, vm->ds, dst, 0u);
+        *r = (uint32_t)(vm->msg_ctx_value & 0xFFFFu);
+    }
+    return VM38CD_OK;
+}
+
+/* 3B1A:591A (0x40ABA): itoa(dst_off, val) used by 28FD:39B8 (msg_put_u16) inside 28FD:3C78. */
+static Vm38cdStatus th_3b1a_591a_itoa(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    if (n >= 2 && a[0] != 0u) {
+        char num[16];
+        snprintf(num, sizeof(num), "%u", (unsigned)a[1]);
+        for (size_t i = 0u; num[i] != '\0'; i++) {
+            vm38cd_wr8(vm, vm->ds, (uint16_t)(a[0] + i), (uint8_t)num[i]);
+        }
+        vm38cd_wr8(vm, vm->ds, (uint16_t)(a[0] + strlen(num)), 0u);
+    }
+    *r = 0u;
     return VM38CD_OK;
 }
 
@@ -2979,8 +3254,12 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x28FDu, 0x3950u, th_28fd_394c_msg_getc,         0, VM38CD_RET_W16,  "msg_getc",      NULL);
     vm38cd_register_native(vm, 0x28FDu, 0x3A80u, th_28fd_3a80_msg_seek,         1, VM38CD_RET_VOID, "msg_seek",      NULL);
     vm38cd_register_native(vm, 0x31CAu, 0x5DB2u, th_31ca_5db2_is_sjis_lead,     1, VM38CD_RET_W16,  "is_sjis_lead",  NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x39AEu, th_28fd_39ae_msg_ungetc,       1, VM38CD_RET_VOID, "msg_ungetc",    NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x3BD6u, th_28fd_3bd6_is_eot,           0, VM38CD_RET_W16,  "msg_is_eot",    NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x3C54u, th_28fd_3c54_msg_eot_fmt,      0, VM38CD_RET_W16,  "msg_eot_fmt",   NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x3ACAu, th_28fd_3aca_eval_token,       1, VM38CD_RET_W16,  "msg_eval_tok",  NULL);
     vm38cd_register_native(vm, 0x28FDu, 0x3E88u, th_28fd_3e88_msg_finish,       2, VM38CD_RET_VOID, "msg_finish",    NULL);
-    vm38cd_register_native(vm, 0x3B1Au, 0x591Au, th_ui_noop_void,               2, VM38CD_RET_VOID, "cwin_draw591a", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x591Au, th_3b1a_591a_itoa,             2, VM38CD_RET_VOID, "msg_itoa_591a", NULL);
     vm38cd_register_native(vm, 0x18A6u, 0x2706u, th_far_table_copy,             4, VM38CD_RET_VOID, "tbl_5e51_cpy",  (void *)(uintptr_t)((0x5E51u << 16) | 0x13u));
     vm38cd_register_native(vm, 0x43B3u, 0x16EEu, th_far_table_copy,             4, VM38CD_RET_VOID, "clan_5c5e_cpy", (void *)(uintptr_t)((0x5C5Eu << 16) | 0x14u));
     vm38cd_register_native(vm, 0x43B3u, 0x1FA6u, th_far_table_copy,             4, VM38CD_RET_VOID, "cas_5c72_cpy",  (void *)(uintptr_t)((0x5C72u << 16) | 0x4Cu));

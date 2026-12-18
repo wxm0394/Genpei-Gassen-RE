@@ -5673,6 +5673,19 @@ static bool vm38cd_exec_strat_submenu_cmd(Vm38cd *vm,
         }
     }
 
+    /* Decode & dynamically format authentic Message.gp dialogue via 28FD:3CF2 -> 28FD:3C7C */
+    {
+        uint16_t lord = (sc->castles[cid].lord_officer_id >= 0) ? (uint16_t)sc->castles[cid].lord_officer_id : 0u;
+        uint16_t tlord = (sc->castles[tgt].lord_officer_id >= 0) ? (uint16_t)sc->castles[tgt].lord_officer_id : 1u;
+        uint32_t mval = (ret & 0xFFFFu) ? (uint32_t)(ret & 0xFFFFu) : 50u;
+        vm38cd_hal_set_msg_context(vm, (uint16_t)cid, lord, tlord, mval, 100u, NULL, NULL);
+        vm->enable_switch_w  = true;
+        vm->enable_ret_quote = true;
+        uint16_t ma[1] = { (tab == 1 && sub_idx >= 1) ? 3000u : 0u };
+        uint32_t mret = 0u;
+        (void)vm38cd_call(vm, 0x2CCC2u, ma, 1, &mret);
+    }
+
     vm->yield_on_event_poll = prev_yield;
     vm->enable_switch_w     = prev_sw;
     vm->enable_ret_quote    = prev_rq;
@@ -5746,6 +5759,19 @@ static bool vm38cd_enter_battle_from_strat(Vm38cd *vm,
         uint16_t a_cmd[1] = { 0u };
         (void)vm38cd_call(vm, 0x2759Au, a_cmd, 1, &r_tmp); /* kassen_outer_cmd_master */
         (void)vm38cd_call(vm, 0x219C4u, NULL,  0, &r_tmp); /* kassen_outer_end_check */
+    }
+
+    /* Decode authentic battle clash dialogue (msg_id=3000: %B2 vs %B1) via 28FD:3CF2 -> 28FD:3C7C */
+    {
+        vm38cd_hal_set_msg_context(vm, (uint16_t)src_cid,
+                                   (uint16_t)(att_lord >= 0 ? att_lord : 0),
+                                   (uint16_t)(def_lord >= 0 ? def_lord : 1),
+                                   (uint32_t)att_trp, (uint32_t)def_trp, NULL, NULL);
+        vm->enable_switch_w  = true;
+        vm->enable_ret_quote = true;
+        uint16_t ma[1] = { 3000u };
+        uint32_t mret = 0u;
+        (void)vm38cd_call(vm, 0x2CCC2u, ma, 1, &mret);
     }
 
     vm->yield_on_event_poll = prev_yield;
@@ -6756,8 +6782,68 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s24_turns, s24_res, vm38cd_status_str(s24_ret_st),
                s24_efc ? 1 : 0, (unsigned)s24_total_steps, s24_unh);
 
+        /* 25. 28FD:3C7C Dynamic Control-Code Formatting (Castle/Officer/Number into Message.gp) */
+        vm.unhandled_count = 0;
+        vm.probe_mode = false;
+        vm.enable_switch_w = true;
+        vm.enable_ret_quote = true;
+        uint32_t f_subs_before = vm.msg_fmt_subs;
+        vm38cd_hal_set_msg_context(&vm, 0u, 0u, 1u, 150u, 200u, NULL, NULL);
+        uint32_t f_r0 = 0u, f_r1 = 0u, f_r2 = 0u, f_r3 = 0u;
+        uint16_t f_id0[1] = { 0u };    /* %sﾉ%sｶﾞ%u上ｶﾞﾘﾏｼﾀ */
+        uint16_t f_id1[1] = { 3000u }; /* 守備側 %B2軍 対 攻撃側 %B1軍 */
+        uint16_t f_id2[1] = { 3039u }; /* %B1ﾉ勇名ｶﾞ%D1ﾆﾅﾘﾏｼﾀ */
+        uint16_t f_id3[1] = { 409u };  /* \x1bK / \x1bH Katakana/Hiragana switch */
+        char f_b0[128] = {0}, f_b1[128] = {0}, f_b2[128] = {0}, f_b3[128] = {0};
+        Vm38cdStatus f_st0 = vm38cd_call(&vm, 0x2CCC2u, f_id0, 1, &f_r0);
+        for (size_t k = 0u; k + 1u < sizeof(f_b0); k++) {
+            uint8_t ch = vm38cd_rd8(&vm, vm.ds, (uint16_t)(0x158Au + k));
+            f_b0[k] = (char)ch;
+            if (ch == 0u) break;
+        }
+        Vm38cdStatus f_st1 = vm38cd_call(&vm, 0x2CCC2u, f_id1, 1, &f_r1);
+        for (size_t k = 0u; k + 1u < sizeof(f_b1); k++) {
+            uint8_t ch = vm38cd_rd8(&vm, vm.ds, (uint16_t)(0x158Au + k));
+            f_b1[k] = (char)ch;
+            if (ch == 0u) break;
+        }
+        Vm38cdStatus f_st2 = vm38cd_call(&vm, 0x2CCC2u, f_id2, 1, &f_r2);
+        for (size_t k = 0u; k + 1u < sizeof(f_b2); k++) {
+            uint8_t ch = vm38cd_rd8(&vm, vm.ds, (uint16_t)(0x158Au + k));
+            f_b2[k] = (char)ch;
+            if (ch == 0u) break;
+        }
+        Vm38cdStatus f_st3 = vm38cd_call(&vm, 0x2CCC2u, f_id3, 1, &f_r3);
+        for (size_t k = 0u; k + 1u < sizeof(f_b3); k++) {
+            uint8_t ch = vm38cd_rd8(&vm, vm.ds, (uint16_t)(0x158Au + k));
+            f_b3[k] = (char)ch;
+            if (ch == 0u) break;
+        }
+        uint32_t f_subs = vm.msg_fmt_subs - f_subs_before;
+        int f_unh = vm.unhandled_count;
+        vm.enable_switch_w = false;
+        vm.enable_ret_quote = false;
+        vm.probe_mode = prev_probe;
+        /* Authentic Shift-JIS needles: 肥後国府, 源頼朝, 源義経, "150" */
+        const char sj_cas0[] = { (char)0x94, (char)0xEC, (char)0x8C, (char)0xE3, 0 };
+        const char sj_off0[] = { (char)0x8C, (char)0xB9, (char)0x97, (char)0x8A, (char)0x92, (char)0xA9, 0 };
+        const char sj_off1[] = { (char)0x8C, (char)0xB9, (char)0x8B, (char)0x60, (char)0x8C, (char)0x6F, 0 };
+        bool f_has_cas = (strstr(f_b0, sj_cas0) != NULL);
+        bool f_has_off = (strstr(f_b1, sj_off0) != NULL && strstr(f_b1, sj_off1) != NULL && strstr(f_b2, sj_off0) != NULL);
+        bool f_has_num = (strstr(f_b0, "150") != NULL && strstr(f_b2, "150") != NULL);
+        bool f_no_raw  = (strchr(f_b0, '%') == NULL && strchr(f_b1, '%') == NULL && strchr(f_b2, '%') == NULL);
+        bool msg_fmt_ok = (f_st0 == VM38CD_OK && f_st1 == VM38CD_OK && f_st2 == VM38CD_OK && f_st3 == VM38CD_OK &&
+                           f_r0 == 0x158Au && f_r1 == 0x158Au && f_r2 == 0x158Au && f_r3 == 0x158Au &&
+                           f_has_cas && f_has_off && f_has_num && f_no_raw &&
+                           strlen(f_b3) >= 16u && f_subs >= 7u && f_unh == 0);
+        printf("[VM38CD-SDL] message_gp_dynamic_fmt ok=%d cas=%d off=%d num=%d clean=%d subs=%u lens=%u/%u/%u/%u unh=%d\n",
+               msg_fmt_ok ? 1 : 0, f_has_cas ? 1 : 0, f_has_off ? 1 : 0, f_has_num ? 1 : 0,
+               f_no_raw ? 1 : 0, (unsigned)f_subs,
+               (unsigned)strlen(f_b0), (unsigned)strlen(f_b1), (unsigned)strlen(f_b2), (unsigned)strlen(f_b3),
+               f_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);

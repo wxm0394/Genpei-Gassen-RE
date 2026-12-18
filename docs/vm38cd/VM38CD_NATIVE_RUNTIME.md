@@ -643,3 +643,20 @@ Wired the **軍事 → 3:出陣合戦** (`tab == 1, run_sub == 2`) branch of the
 - **Self-Test & Regression**:
   - Added Test #24 (`resident_strat_battle_handoff`) and Check #249 verifying the complete round-trip: `0x1EF7C` → `18A6:5F9A` (`c0`) → `0x214E8:OK` → 3 battle turns (`WIN`) → `0x1EF7C` (`ret_st=YIELD efc=1 steps=12278 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `249/249 PASS` in `tools/run_regression.sh`.
+
+
+## 39. `28FD:3C7C` Dynamic Control-Code Formatting (`Message.gp` Castle/Officer/Number Substitution)
+
+Completed authentic `28FD:3C7C` (`0x2CC48`) control-code dispatch and real-time dynamic parameter formatting directly into `DS:0x158A` for `Message.gp` dialogue (`include/vm38cd.h`, `src/vm38cd_hal.c`, `src/main.c`):
+
+- **Lossless Half-Width Kana Lookahead & `itoa` Thunks (`src/vm38cd_hal.c`)**:
+  - Registered `28FD:39AE` (`th_28fd_39ae_msg_ungetc`, `nargs=1`) to rewind `vm->msg_stream_pos` and `DS:0x4EC0` when `28FD:39E0` peeks ahead for dakuten/handakuten (`0xDE`/`0xDF`), preventing dropped bytes after half-width kana.
+  - Replaced `3B1A:591A` placeholder with `th_3b1a_591a_itoa` (`nargs=2`), enabling `28FD:39B8` (`msg_put_u16`) to emit decimal ASCII numbers into `DS:0x158A`.
+  - Registered `28FD:3ACA` (`th_28fd_3aca_eval_token`, `nargs=1`) for `28FD:3C7C` `case 0x02`, plus `28FD:3BD6` (`th_28fd_3bd6_is_eot`) and `28FD:3C54` (`th_28fd_3c54_msg_eot_fmt`) for `28FD:3C7C` `case 0x05` (KOEI `0x05` EOT).
+- **Live RAM-Backed Parameter Substitution (`vm38cd_hal_set_msg_context()`, `vm38cd_hal_format_msg_buf()`)**:
+  - Reads authentic Shift-JIS castle names from `0x5C72+0x00`, officer full names from `0x556F+0x02` + `+0x10`, officer surnames from `0x556F+0x02`, and live numeric values (`msg_ctx_value`/`msg_ctx_value2`).
+  - Resolves `%s`, `%u`, `%4u`, `%B1`/`%B2`, `%N1`/`%N2`, `%W1`, and `%D1` in-place at `DS:0x158A` upon `28FD:3C7C` `case 0x05` (`28FD:3C54`) and `28FD:3E88`, while stripping inline PC-98 `C`/`W` escape prefixes and preserving `28FD:3C7C`'s `K`/`H` Katakana/Hiragana mode toggle (`DS:0x4EC4`).
+  - Wired into both `vm38cd_exec_strat_submenu_cmd()` and `vm38cd_enter_battle_from_strat()` so `0x1EF7C` strategic commands and battle launches display live formatted `Message.gp` dialogue in the SDL2 HUD bottom bar.
+- **Self-Test & Regression**:
+  - Added Test #25 (`message_gp_dynamic_fmt`) and Check #250 verifying `msg_id=0` (`%s`/`%u`), `msg_id=3000` (`%B2`/`%B1`), `msg_id=3039` (`%B1`/`%D1`), and `msg_id=409` (`K`/`H`) decode cleanly into `DS:0x158A` with authentic Shift-JIS `肥後国府`, `源頼朝`, `源義経`, and `150` (`cas=1 off=1 num=1 clean=1 subs=7 lens=33/51/29/26 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `250/250 PASS` in `tools/run_regression.sh`.

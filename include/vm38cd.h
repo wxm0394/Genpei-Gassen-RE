@@ -256,6 +256,14 @@ struct Vm38cd {
     uint16_t         msg_last_id;
     uint32_t         msg_bytes_read;
     uint32_t         msg_decoded_count;
+    uint32_t         msg_fmt_subs;
+    uint16_t         msg_ctx_castle_id;
+    uint16_t         msg_ctx_officer_id;
+    uint16_t         msg_ctx_officer2_id;
+    uint32_t         msg_ctx_value;
+    uint32_t         msg_ctx_value2;
+    char             msg_ctx_str1[48];
+    char             msg_ctx_str2[48];
     char             msg_last_text[256];
     uint32_t         res_entry_lin;
     int              res_base_depth;
@@ -307,6 +315,15 @@ void vm38cd_hal_push_mouse_click(Vm38cd *vm, uint16_t x, uint16_t y, uint16_t bt
 Vm38cdStatus vm38cd_hal_strat_select_castle(Vm38cd *vm, uint16_t castle_id, uint16_t mx, uint16_t my);
 bool vm38cd_hal_attach_messages(Vm38cd *vm, const char *message_gp_path);
 void vm38cd_hal_detach_messages(Vm38cd *vm);
+void vm38cd_hal_set_msg_context(Vm38cd *vm,
+                                uint16_t castle_id,
+                                uint16_t officer_id,
+                                uint16_t officer2_id,
+                                uint32_t val1,
+                                uint32_t val2,
+                                const char *str1,
+                                const char *str2);
+size_t vm38cd_hal_format_msg_buf(Vm38cd *vm, const char *in, char *out, size_t out_cap);
 void vm38cd_ui_clear_ops(Vm38cd *vm);
 int  vm38cd_ui_replay_to_hal_video(const Vm38cd *vm, int vx, int vy, int vw, int vh);
 
