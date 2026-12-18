@@ -466,6 +466,7 @@ check "VM38CD-SDL AI Monthly Invasion -> 0x214E8 Battle Loop & Message.gp Report
 check "VM38CD-SDL 0x1EF7C Historical Event (Mainevt.gp + Message.gp) & Savedata.gp Round-Trip" "\[VM38CD-SDL\] resident_event_savedata_loop ok=1 ev=1 cg=1 msg=1 sv=1 ld=1 ret_st=YIELD efc=1 ds91ae=[0-9]+ unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x1EF7C Officer Personnel & Imperial Court/Diplomacy Submenu Round-Trip" "\[VM38CD-SDL\] resident_court_officer_loop ok=1 off=1 crt=1 dip=1 msg=1 ret_st=YIELD efc=1 ds91ae=0 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL Resident Loop OPL2 BGM Routing (Seasons/Event/Court/Battle/Win/Lose)" "\[VM38CD-SDL\] resident_bgm_routing ok=1 seasons=4/4 ev=6 crt=4 bat=8 win=12 lose=13 dedup=1 se=1 peak=[1-9][0-9]*" --vm38cd-sdl-selftest
+check "VM38CD-SDL 0x1EF7C Campaign Ending (Unification/Defeat) -> Edmusic.gp T24/T25 -> 0x1E070" "\[VM38CD-SDL\] resident_ending_loop ok=1 unif=1 var=[A-Za-z_]+ trk_u=24 def=1 trk_d=25 cg=128x128 peak=[1-9][0-9]* ret_0x1e070=YIELD unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

@@ -724,3 +724,20 @@ Wired full scene-driven YM3812 OPL2 BGM track routing and hardware sound effects
 - **Self-Test & Regression**:
   - Added Test #29 (`resident_bgm_routing`) and Check #254 verifying `0x1E070` (`23`), 4-season `0x1EF7C` (`0/1/2/3` + dedup), `event_modal` (`6`), `court_modal` (`4`), `0x214E8` battle (`8`), victory (`12` + `OPL2_SE_FANFARE`), defeat (`13`), and live OPL2 PCM peak (`seasons=4/4 ev=6 crt=4 bat=8 win=12 lose=13 dedup=1 se=1 peak=4198`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `254/254 PASS` in `tools/run_regression.sh`.
+
+
+## 44. `0x1EF7C` Campaign Ending Loop (Unification / Faction Fall + `Edmusic.gp` T24/T25 → `0x1E070` Return)
+
+Closed the full end-to-end playable campaign loop (**`0x1E070` Title → `0x1EF7C` Strategy / Personnel / Court / Diplomacy → `0x214E8` Battle → `Mainevt.gp` Events → `saves/Savedata.gp` Save/Load → Unification / Defeat Ending (`Edmusic.gp` T24/T25) → `0x1E070` Title**) inside `src/main.c`:
+
+- **Campaign Outcome Evaluation (`vm38cd_check_campaign_ending()`)**:
+  - Scans live `Scenario` castle ownership after every `0x214E8` battle resolution and `0x1EF7C` monthly AI settlement.
+  - Detects **National Unification (`VM38CD_END_UNIFIED`)** when `player_castles > 0 && enemy_castles == 0`, scoring the campaign via `event_eval_ending_variant()` across all 5 historical endings (`Kamakura`, `Heike`, `Asahi`, `Oshu`, `Unified`).
+  - Detects **Faction Extinction (`VM38CD_END_DEFEAT`)** when `player_castles == 0`.
+- **Ending Screen & `Edmusic.gp` Track 24/25 Routing (`vm38cd_draw_ending_modal()`, `vm38cd_bgm_sync_for_resident_state()`)**:
+  - Decodes `Mainevt.gp` block `4` (128×128 unification CG) or block `5` (128×128 defeat CG), displays the bilingual ending banner, historical variant title, score/grade/months/castles, and live `Message.gp` epilogue box.
+  - Routes OPL2 BGM automatically to `Edmusic.gp[0]` (Track `24`, `ENDING`) on unification and `Edmusic.gp[1]` (Track `25`, `DEFEAT`) on faction fall, with `OPL2_SE_FANFARE` / `OPL2_SE_SWORD`.
+  - Pressing `ENTER` / `SPACE` / `ESC` or clicking resets cleanly back to `0x1E070` Title/Start Menu (`Opmusic.gp[1]` Track `23`).
+- **Self-Test & Regression**:
+  - Added Test #30 (`resident_ending_loop`) and Check #255 verifying unification (`var=Kamakura`, `trk_u=24`), faction fall (`def=1`, `trk_d=25`), `Mainevt.gp` `128x128` CG, live `Edmusic.gp` OPL2 PCM peak (`peak=3800`), and seamless `0x1E070` Title return (`ret_0x1e070=YIELD unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `255/255 PASS` in `tools/run_regression.sh`.
