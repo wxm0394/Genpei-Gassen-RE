@@ -464,6 +464,7 @@ check "VM38CD-SDL 0x1EF7C Military Sortie -> 0x214E8 Battle Resident Loop & Retu
 check "VM38CD-SDL 28FD:3C7C Dynamic Control-Code Formatting (Castle/Officer/Num)" "\[VM38CD-SDL\] message_gp_dynamic_fmt ok=1 cas=1 off=1 num=1 clean=1 subs=[7-9][0-9]* lens=[1-9][0-9]*/[1-9][0-9]*/[1-9][0-9]*/[1-9][0-9]* unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL AI Monthly Invasion -> 0x214E8 Battle Loop & Message.gp Report" "\[VM38CD-SDL\] ai_invasion_battle_handoff ok=1 src=c[0-9]+ tgt=c[0-9]+ def=1 phase=0x214E8:OK clash=1 rep=1 turns=[1-9][0-9]* res=(FALL|HELD) ret_st=YIELD efc=1 steps=[1-9][0-9]* unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x1EF7C Historical Event (Mainevt.gp + Message.gp) & Savedata.gp Round-Trip" "\[VM38CD-SDL\] resident_event_savedata_loop ok=1 ev=1 cg=1 msg=1 sv=1 ld=1 ret_st=YIELD efc=1 ds91ae=[0-9]+ unh=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL 0x1EF7C Officer Personnel & Imperial Court/Diplomacy Submenu Round-Trip" "\[VM38CD-SDL\] resident_court_officer_loop ok=1 off=1 crt=1 dip=1 msg=1 ret_st=YIELD efc=1 ds91ae=0 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

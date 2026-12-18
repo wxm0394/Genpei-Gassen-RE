@@ -692,3 +692,19 @@ Wired monthly historical event triggers (with `Mainevt.gp` CG popups + live `Mes
 - **Self-Test & Regression**:
   - Added Test #27 (`resident_event_savedata_loop`) and Check #252 verifying `0x1EF7C` → historical event `evt_idx=0` (`Mainevt.gp` 160x128 CG + `Message.gp` Entry 4 dialogue) → `saves/Savedata.gp` slot 5 (index 4) export & reload → seamless `0x1EF7C` resume (`ev=1 cg=1 msg=1 sv=1 ld=1 ret_st=YIELD efc=1 ds91ae=30 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `252/252 PASS` in `tools/run_regression.sh`.
+
+
+## 42. `0x1EF7C` Resident Submenu: Imperial Court / Diplomacy (`court_diplo_pcode`) & Officer Personnel / Reward Panels
+
+Wired both the interactive **Officer Personnel / Reward** panel (`officer_modal`) and the **Imperial Court / Diplomacy** panel (`court_modal`) directly into the `0x1EF7C` resident strategic submenu with live `Message.gp` dialogue and seamless round-trip return (`src/main.c`):
+
+- **Resident Submenu Entry & Keyboard Shortcuts**:
+  - Tab 2 (`人事`) Row 2 (`3:武将人事 [OFF]`, or shortcut `O` inside `0x1EF7C`) refreshes the selected castle's stationed officers and opens `officer_modal` with `officer_return_to_res = true`.
+  - Tab 3 (`外交`) Row 2 (`3:朝廷外交 [CRT]`, or shortcut `I` inside `0x1EF7C`) ensures a non-self target clan and opens `court_modal` with `court_return_to_res = true`.
+  - Closing `officer_modal` (`ESC` / `O`) or `court_modal` (`ESC` / `I`) syncs the updated `Scenario` back into `Main.exe` RAM (`vm38cd_map_scenario()`), re-enters `0x1EF7C` (`res_entry_idx = 1`), re-selects `sel_castle` via `18A6:5F9A` (`DS:0x91AE`), restores the active submenu tab (`2` or `3`), and resumes the resident strategic HUD.
+- **Cooperative Yield Guard & Live `Message.gp` Dialogue**:
+  - Both `vm38cd_exec_officer_action()` (`0x34DFE` / `0x35230` / `0x330FA` / `0x1C292`) and `vm38cd_exec_court_diplomacy()` (`0x21E34` / `0x2ADFE` / `0x18CDC`) now save/restore `vm->yield_on_event_poll`, `vm->enable_switch_w`, and `vm->enable_ret_quote` when invoked from `0x1EF7C`.
+  - Both bind live scenario context via `vm38cd_hal_set_msg_context()` and decode authentic `Message.gp` dialogue through `0x2CCC2` (`28FD:3CF2 -> 28FD:3C7C`) into `DS:0x158A` / `vm->msg_last_text`.
+- **Self-Test & Regression**:
+  - Added Test #28 (`resident_court_officer_loop`) and Check #253 verifying `0x1EF7C` → Officer Reward (`0x34DFE`+`0x35230` + `Message.gp`) → `0x1EF7C` → Imperial Tribute & Diplomatic Gift (`0x21E34`+`0x18CDC` + `Message.gp`) → seamless `0x1EF7C` resume (`off=1 crt=1 dip=1 msg=1 ret_st=YIELD efc=1 ds91ae=0 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `253/253 PASS` in `tools/run_regression.sh`.

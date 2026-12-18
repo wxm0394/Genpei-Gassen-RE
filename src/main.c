@@ -4684,11 +4684,19 @@ static Vm38cdStatus vm38cd_exec_officer_action(Vm38cd *vm, Scenario *sc,
     if (!vm || !sc || oid < 0 || oid >= sc->num_officers || cid < 0 || cid >= sc->num_castles) {
         return VM38CD_ERR_UNHANDLED_OP;
     }
+    bool prev_yield = vm->yield_on_event_poll;
+    bool prev_sw    = vm->enable_switch_w;
+    bool prev_rq    = vm->enable_ret_quote;
+    vm->yield_on_event_poll = false;
+    vm->enable_switch_w     = false;
+    vm->enable_ret_quote    = false;
+
     uint32_t prev = vm->steps;
     uint32_t ret = 0u;
     Vm38cdStatus st = VM38CD_OK;
     uint16_t ooff = (uint16_t)((uint32_t)oid * VM38CD_OFFICER_STRIDE);
     uint16_t coff = (uint16_t)((uint32_t)cid * VM38CD_CASTLE_STRIDE);
+    uint32_t msg_val = 50u;
 
     if (act_idx == 0) { /* Reward (+LOY via 0x34DFE + 0x35230) */
         uint16_t a_eval[2] = { (uint16_t)oid, 254u };
@@ -4732,9 +4740,29 @@ static Vm38cdStatus vm38cd_exec_officer_action(Vm38cd *vm, Scenario *sc,
                      oid, cid, dst, (unsigned)(vm->steps - prev));
         }
     } else {
+        vm->yield_on_event_poll = prev_yield;
+        vm->enable_switch_w     = prev_sw;
+        vm->enable_ret_quote    = prev_rq;
         return VM38CD_ERR_UNHANDLED_OP;
     }
 
+    /* Decode authentic Message.gp dialogue for officer personnel action */
+    if (st == VM38CD_OK) {
+        if (act_idx == 0) msg_val = (uint32_t)vm38cd_rd8(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 56u));
+        else if (act_idx == 1) msg_val = (uint32_t)vm38cd_rd16(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 66u));
+        else msg_val = (uint32_t)((tgt_cid >= 0 && tgt_cid < sc->num_castles) ? tgt_cid : 0);
+        uint16_t lord = (sc->castles[cid].lord_officer_id >= 0) ? (uint16_t)sc->castles[cid].lord_officer_id : (uint16_t)oid;
+        vm38cd_hal_set_msg_context(vm, (uint16_t)cid, (uint16_t)oid, lord, msg_val, 100u, NULL, NULL);
+        vm->enable_switch_w  = true;
+        vm->enable_ret_quote = true;
+        uint16_t ma[1] = { 0u };
+        uint32_t mret = 0u;
+        (void)vm38cd_call(vm, 0x2CCC2u, ma, 1, &mret);
+    }
+
+    vm->yield_on_event_poll = prev_yield;
+    vm->enable_switch_w     = prev_sw;
+    vm->enable_ret_quote    = prev_rq;
     if (out_steps) *out_steps = vm->steps - prev;
     return st;
 }
@@ -5365,8 +5393,12 @@ static bool vm38cd_exec_court_diplomacy(Vm38cd *vm, Scenario *sc, int player_fid
     int pol = (lord >= 0 && lord < sc->num_officers) ? sc->officers[lord].politics : 75;
     int chm = (lord >= 0 && lord < sc->num_officers) ? sc->officers[lord].charm : 75;
 
-    bool prev_sw = vm->enable_switch_w;
-    vm->enable_switch_w = false;
+    bool prev_yield = vm->yield_on_event_poll;
+    bool prev_sw    = vm->enable_switch_w;
+    bool prev_rq    = vm->enable_ret_quote;
+    vm->yield_on_event_poll = false;
+    vm->enable_switch_w     = false;
+    vm->enable_ret_quote    = false;
     uint32_t prev_steps = vm->steps;
     uint32_t rv = 0u;
     Vm38cdStatus st = VM38CD_OK;
@@ -5437,7 +5469,26 @@ static bool vm38cd_exec_court_diplomacy(Vm38cd *vm, Scenario *sc, int player_fid
 
     uint16_t coff = (uint16_t)((uint32_t)cid * VM38CD_CASTLE_STRIDE);
     vm38cd_wr16(vm, VM38CD_CASTLE_SEG, (uint16_t)(coff + 0x2Cu), (uint16_t)sc->castles[cid].gold);
-    vm->enable_switch_w = prev_sw;
+    if (st == VM38CD_OK) {
+        uint16_t off1 = (lord >= 0) ? (uint16_t)lord : 0u;
+        uint16_t off2 = 1u;
+        for (int ci = 0; ci < sc->num_castles; ci++) {
+            if (sc->castles[ci].faction_id == target_fid && sc->castles[ci].lord_officer_id >= 0) {
+                off2 = (uint16_t)sc->castles[ci].lord_officer_id;
+                break;
+            }
+        }
+        uint32_t mval = (action_idx <= 1) ? (uint32_t)(*prestige_io) : (uint32_t)diplo_rel[target_fid];
+        vm38cd_hal_set_msg_context(vm, (uint16_t)cid, off1, off2, mval, (uint32_t)cost, NULL, NULL);
+        vm->enable_switch_w  = true;
+        vm->enable_ret_quote = true;
+        uint16_t ma[1] = { 0u };
+        uint32_t mret = 0u;
+        (void)vm38cd_call(vm, 0x2CCC2u, ma, 1, &mret);
+    }
+    vm->yield_on_event_poll = prev_yield;
+    vm->enable_switch_w     = prev_sw;
+    vm->enable_ret_quote    = prev_rq;
     if (out_steps) *out_steps = vm->steps - prev_steps;
     return (st == VM38CD_OK && vm->unhandled_count == 0);
 }
@@ -5910,14 +5961,14 @@ static void vm38cd_draw_resident_strat_hud(const Vm38cd *vm,
     const char *sub_ja[4][4] = {
         { "1:開発/徴税 [1C292]", "2:流鏑馬    [330FA]", "3:社寺参拝  [33BF2]", "4:和歌の宴  [35230]" },
         { "1:徴兵/訓練 [330FA]", "2:城防評価  [29C32]", "3:出陣合戦  [214E8]", "4:目標切替  [TGT]  " },
-        { "1:武将褒美  [35230]", "2:城内巡検  [120E4]", "3:武将一覧  [OFF]  ", "4:次城選択  [NEXT] " },
-        { "1:朝廷献金  [208AC]", "2:同盟親善  [20AF8]", "3:朝廷画面  [CRT]  ", "4:次月進行  [END]  " }
+        { "1:武将褒美  [35230]", "2:城内巡検  [120E4]", "3:武将人事  [OFF]  ", "4:次城選択  [NEXT] " },
+        { "1:朝廷献金  [208AC]", "2:同盟親善  [20AF8]", "3:朝廷外交  [CRT]  ", "4:次月進行  [END]  " }
     };
     const char *sub_zh[4][4] = {
         { "1:开发/征税 [1C292]", "2:流镝马    [330FA]", "3:社寺参拜  [33BF2]", "4:和歌之宴  [35230]" },
         { "1:征兵/训练 [330FA]", "2:城防评估  [29C32]", "3:出阵合战  [214E8]", "4:切换目标  [TGT]  " },
-        { "1:武将褒奖  [35230]", "2:城内巡检  [120E4]", "3:武将一览  [OFF]  ", "4:切换城池  [NEXT] " },
-        { "1:朝廷献金  [208AC]", "2:同盟亲善  [20AF8]", "3:朝廷界面  [CRT]  ", "4:结束回合  [END]  " }
+        { "1:武将褒奖  [35230]", "2:城内巡检  [120E4]", "3:武将人事  [OFF]  ", "4:切换城池  [NEXT] " },
+        { "1:朝廷献金  [208AC]", "2:同盟亲善  [20AF8]", "3:朝廷外交  [CRT]  ", "4:结束回合  [END]  " }
     };
     int cur_t = (tab >= 0 && tab < 4) ? tab : 0;
     for (int r = 0; r < 4; r++) {
@@ -7024,8 +7075,55 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s27_sv_ok ? 1 : 0, s27_ld_ok ? 1 : 0, vm38cd_status_str(s27_res_st),
                s27_efc ? 1 : 0, (unsigned)s27_ds91ae, s27_unh);
 
+        /* 28. 0x1EF7C -> Officer Personnel/Reward & Court/Diplomacy -> seamless 0x1EF7C return */
+        prev_probe = vm.probe_mode;
+        vm.probe_mode = false;
+        vm.unhandled_count = 0;
+        vm38cd_map_scenario(&vm, &sc);
+        uint32_t s28_ret = 0u;
+        Vm38cdStatus s28_start = vm38cd_start_resident_entry(&vm, 1, &s28_ret);
+        (void)vm38cd_hal_strat_select_castle(&vm, 0u, 200u, 150u);
+        int s28_oids[MAX_OFFICERS];
+        int s28_noff = vm38cd_collect_castle_officers(&sc, &vm, 0, s28_oids);
+        int s28_oid = (s28_noff > 0) ? s28_oids[0] : 0;
+        uint32_t s28_ostp = 0u;
+        char s28_olog[96] = {0};
+        vm.msg_last_text[0] = '\0';
+        Vm38cdStatus s28_ost = vm38cd_exec_officer_action(&vm, &sc, 0, 1, s28_oid, 0, &s28_ostp, s28_olog, sizeof(s28_olog));
+        bool s28_off_msg = (strlen(vm.msg_last_text) >= 12u);
+        bool s28_off_ok = (s28_ost == VM38CD_OK && s28_ostp > 0u && s28_off_msg);
+        /* Return to 0x1EF7C then enter Court/Diplomacy (Tribute + Goodwill Gift) */
+        vm38cd_map_scenario(&vm, &sc);
+        Vm38cdStatus s28_mid_st = vm38cd_start_resident_entry(&vm, 1, &s28_ret);
+        int s28_prest = 50, s28_rank = 0;
+        uint8_t s28_rel[MAX_FACTIONS];
+        for (int i = 0; i < MAX_FACTIONS; i++) s28_rel[i] = 50u;
+        uint32_t s28_cstp1 = 0u, s28_cstp2 = 0u;
+        char s28_clog[96] = {0};
+        vm.msg_last_text[0] = '\0';
+        bool s28_crt_ok = vm38cd_exec_court_diplomacy(&vm, &sc, 0, 0, 1, 0, &s28_prest, &s28_rank, s28_rel, &s28_cstp1, s28_clog, sizeof(s28_clog))
+                          && (s28_prest > 50);
+        bool s28_dip_ok = vm38cd_exec_court_diplomacy(&vm, &sc, 0, 0, 1, 2, &s28_prest, &s28_rank, s28_rel, &s28_cstp2, s28_clog, sizeof(s28_clog))
+                          && (s28_rel[1] > 50u);
+        bool s28_crt_msg = (strlen(vm.msg_last_text) >= 12u);
+        vm38cd_map_scenario(&vm, &sc);
+        Vm38cdStatus s28_res_st = vm38cd_start_resident_entry(&vm, 1, &s28_ret);
+        bool s28_efc = vm.yielded_at_0efc;
+        (void)vm38cd_hal_strat_select_castle(&vm, 0u, 200u, 150u);
+        uint16_t s28_ds91ae = vm38cd_rd16(&vm, vm.ds, 0x91AEu);
+        int s28_unh = vm.unhandled_count;
+        vm38cd_abort_resident(&vm);
+        vm.probe_mode = prev_probe;
+        bool res_crt_off_ok = (s28_start == VM38CD_YIELD && s28_mid_st == VM38CD_YIELD &&
+                               s28_off_ok && s28_crt_ok && s28_dip_ok && s28_crt_msg &&
+                               s28_res_st == VM38CD_YIELD && s28_efc && s28_ds91ae == 0u && s28_unh == 0);
+        printf("[VM38CD-SDL] resident_court_officer_loop ok=%d off=%d crt=%d dip=%d msg=%d ret_st=%s efc=%d ds91ae=%u unh=%d\n",
+               res_crt_off_ok ? 1 : 0, s28_off_ok ? 1 : 0, s28_crt_ok ? 1 : 0, s28_dip_ok ? 1 : 0,
+               (s28_off_msg && s28_crt_msg) ? 1 : 0, vm38cd_status_str(s28_res_st),
+               s28_efc ? 1 : 0, (unsigned)s28_ds91ae, s28_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -7057,6 +7155,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     bool battle_return_to_res = false;
     bool event_return_to_res = false;
     bool savedata_return_to_res = false;
+    bool court_return_to_res = false;
+    bool officer_return_to_res = false;
     int bat_cmd_sel = 0;
     int bat_att_form = KASSEN_FORM_GYORIN;
     bool officer_modal = false;
@@ -7174,7 +7274,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 }
             }
             need_redraw = true;
-        } else if (inp.key == YPHZ_KEY_I && !title_modal && !faction_modal && !savedata_modal && !battle_modal && !resident_modal) {
+        } else if (inp.key == YPHZ_KEY_I && !title_modal && !faction_modal && !savedata_modal && !battle_modal && !resident_modal && !court_modal) {
             court_modal = !court_modal;
             if (court_modal) {
                 event_modal = false;
@@ -7211,6 +7311,12 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 do_switch = true;
             } else if (inp.key == YPHZ_KEY_L) {
                 do_savedata = true;
+            } else if (inp.key == YPHZ_KEY_O) {
+                res_strat_tab = 2;
+                run_sub = 2;
+            } else if (inp.key == YPHZ_KEY_I) {
+                res_strat_tab = 3;
+                run_sub = 2;
             } else if (inp.key == YPHZ_KEY_LEFT || inp.key == YPHZ_KEY_A) {
                 map_scroll_x -= 48;
                 if (map_scroll_x < 0) map_scroll_x = 0;
@@ -7271,9 +7377,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     if (cur_tgt_cnt > 0) tgt_idx = (tgt_idx + 1) % cur_tgt_cnt;
                     need_redraw = true;
                 } else if (res_strat_tab == 2 && run_sub == 2) {
+                    cur_noff = vm38cd_collect_castle_officers(&sc, &vm, sel_castle, cur_oids);
                     resident_modal = false;
                     officer_modal = true;
+                    officer_return_to_res = true;
                     off_sel = 0;
+                    snprintf(last_log, sizeof(last_log),
+                             "0x1EF7C->OFFICER PANEL C#%02d (%d stationed)", sel_castle, cur_noff);
                     need_redraw = true;
                 } else if (res_strat_tab == 2 && run_sub == 3) {
                     int nxt = (sel_castle + 1) % sc.num_castles;
@@ -7281,8 +7391,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     sel_castle = nxt; tgt_idx = 0;
                     need_redraw = true;
                 } else if (res_strat_tab == 3 && run_sub == 2) {
+                    if (court_target_fid == player_fid) court_target_fid = (player_fid + 1) % MAX_FACTIONS;
                     resident_modal = false;
                     court_modal = true;
+                    court_return_to_res = true;
+                    snprintf(last_log, sizeof(last_log),
+                             "0x1EF7C->COURT/DIPLO F#%02d (PREST=%d RANK=%s)",
+                             player_fid, court_prestige, turn_court_rank_ascii(court_rank));
                     need_redraw = true;
                 } else if (res_strat_tab == 1 && run_sub == 2) {
                     Vm38cdStatus bst = VM38CD_OK;
@@ -7785,8 +7900,21 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             }
         } else if (court_modal) {
             bool exec_cd = false;
-            if (inp.key == YPHZ_KEY_ESCAPE) {
+            if (inp.key == YPHZ_KEY_ESCAPE || inp.key == YPHZ_KEY_I) {
                 court_modal = false;
+                if (court_return_to_res) {
+                    court_return_to_res = false;
+                    vm38cd_map_scenario(&vm, &sc);
+                    res_entry_idx = 1;
+                    res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
+                    (void)vm38cd_hal_strat_select_castle(&vm, (uint16_t)sel_castle, 200u, 150u);
+                    res_strat_tab = 3;
+                    resident_modal = true;
+                    snprintf(last_log, sizeof(last_log),
+                             "COURT->0x1EF7C RETURN C#%02d %s (PREST=%d unh=%d)",
+                             sel_castle, vm38cd_status_str(res_last_st),
+                             court_prestige, vm.unhandled_count);
+                }
                 need_redraw = true;
             } else if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
                 court_sel = (court_sel + 3) % 4;
@@ -7826,6 +7954,18 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         } else if (officer_modal) {
             if (inp.key == YPHZ_KEY_ESCAPE || inp.key == YPHZ_KEY_O) {
                 officer_modal = false;
+                if (officer_return_to_res) {
+                    officer_return_to_res = false;
+                    vm38cd_map_scenario(&vm, &sc);
+                    res_entry_idx = 1;
+                    res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
+                    (void)vm38cd_hal_strat_select_castle(&vm, (uint16_t)sel_castle, 200u, 150u);
+                    res_strat_tab = 2;
+                    resident_modal = true;
+                    snprintf(last_log, sizeof(last_log),
+                             "OFFICER->0x1EF7C RETURN C#%02d %s (unh=%d)",
+                             sel_castle, vm38cd_status_str(res_last_st), vm.unhandled_count);
+                }
                 need_redraw = true;
             } else if (cur_noff > 0) {
                 if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
