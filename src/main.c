@@ -5458,6 +5458,7 @@ static const Vm38cdResidentEntry k_vm38cd_res_entries[] = {
     { "m4_campaign_main_loop", "18A6:651C (0x1EF7C) Main Map Loop",     0x1EF7Cu, 0, { 0, 0 } },
     { "m1_castle_select_ui",   "1055:763A (0x17B8A) Castle Select",     0x17B8Au, 1, { 0, 0 } },
     { "m0_officer_inspect",    "1055:71FE (0x1774E) Officer Inspect",   0x1774Eu, 0, { 0, 0 } },
+    { "kassen_outer_phase_loop","2078:0D68 (0x214E8) Battle Phase Loop",0x214E8u, 0, { 0, 0 } },
 };
 #define VM38CD_RES_ENTRY_COUNT ((int)(sizeof(k_vm38cd_res_entries) / sizeof(k_vm38cd_res_entries[0])))
 
@@ -5689,6 +5690,83 @@ static bool vm38cd_exec_strat_submenu_cmd(Vm38cd *vm,
     return (st == VM38CD_OK && vm->unhandled_count == 0);
 }
 
+static bool vm38cd_enter_battle_from_strat(Vm38cd *vm,
+                                           Scenario *sc,
+                                           KassenState *ks,
+                                           KassenGridState *gs,
+                                           int src_cid,
+                                           int tgt_cid,
+                                           Vm38cdStatus *out_phase_st,
+                                           uint32_t *out_steps,
+                                           char *out_log,
+                                           size_t log_cap) {
+    if (!vm || !sc || !ks || !gs) return false;
+    if (src_cid < 0 || src_cid >= sc->num_castles) src_cid = 0;
+    if (tgt_cid < 0 || tgt_cid >= sc->num_castles || tgt_cid == src_cid) {
+        tgt_cid = (src_cid + 1) % sc->num_castles;
+    }
+
+    int att_lord = sc->castles[src_cid].lord_officer_id;
+    int def_lord = sc->castles[tgt_cid].lord_officer_id;
+    uint16_t att_fac = (uint16_t)((sc->castles[src_cid].faction_id >= 0 && sc->castles[src_cid].faction_id < MAX_FACTIONS)
+                                  ? sc->castles[src_cid].faction_id : 0);
+    uint16_t def_fac = (uint16_t)((sc->castles[tgt_cid].faction_id >= 0 && sc->castles[tgt_cid].faction_id < MAX_FACTIONS)
+                                  ? sc->castles[tgt_cid].faction_id : 1);
+    uint16_t att_trp = (uint16_t)(sc->castles[src_cid].troops > 0 ? sc->castles[src_cid].troops : 400);
+    uint16_t def_trp = (uint16_t)(sc->castles[tgt_cid].troops > 0 ? sc->castles[tgt_cid].troops : 400);
+
+    /* Park/exit 0x1EF7C cleanly before entering original battle resident loop */
+    if (vm38cd_is_resident_active(vm)) {
+        vm38cd_abort_resident(vm);
+    }
+
+    uint32_t s0 = vm->steps;
+    vm38cd_set_unit(vm, 0, (uint16_t)(att_lord >= 0 ? att_lord : 0), att_fac, att_trp, 85u, 1u);
+    vm38cd_set_unit(vm, 1, (uint16_t)(def_lord >= 0 ? def_lord : 1), def_fac, def_trp, 80u, 1u);
+
+    bool prev_yield = vm->yield_on_event_poll;
+    bool prev_sw    = vm->enable_switch_w;
+    bool prev_rq    = vm->enable_ret_quote;
+    vm->yield_on_event_poll = false;
+    vm->enable_switch_w     = false;
+    vm->enable_ret_quote    = false;
+
+    uint32_t r_tmp = 0u;
+    uint16_t a_march[1] = { 0u };
+    uint16_t a_siege[2] = { (uint16_t)src_cid, (uint16_t)tgt_cid };
+    uint16_t a_agit[2]  = { 0u, 1u };
+    (void)vm38cd_call(vm, 0x24B98u, a_march, 1, &r_tmp); /* kassen_unit_march_check */
+    (void)vm38cd_call(vm, 0x29C32u, a_siege, 2, &r_tmp); /* kassen_siege_assault_eval */
+    (void)vm38cd_call(vm, 0x26FEEu, a_agit,  2, &r_tmp); /* kassen_agitate_prob */
+
+    /* Launch original battle resident main loop (2078:0D68 / 0x214E8) */
+    uint32_t phase_ret = 0u;
+    Vm38cdStatus phase_st = vm38cd_start_resident(vm, 0x214E8u, NULL, 0, &phase_ret);
+    if (phase_st == VM38CD_OK) {
+        uint16_t a_cmd[1] = { 0u };
+        (void)vm38cd_call(vm, 0x2759Au, a_cmd, 1, &r_tmp); /* kassen_outer_cmd_master */
+        (void)vm38cd_call(vm, 0x219C4u, NULL,  0, &r_tmp); /* kassen_outer_end_check */
+    }
+
+    vm->yield_on_event_poll = prev_yield;
+    vm->enable_switch_w     = prev_sw;
+    vm->enable_ret_quote    = prev_rq;
+
+    kassen_begin(ks, sc, src_cid, tgt_cid, att_lord);
+    kassen_grid_init(gs, ks);
+
+    uint32_t dsteps = vm->steps - s0;
+    if (out_phase_st) *out_phase_st = phase_st;
+    if (out_steps) *out_steps = dsteps;
+    if (out_log && log_cap > 0) {
+        snprintf(out_log, log_cap,
+                 "0x1EF7C->0x214E8 SIEGE C#%02d->C#%02d phase=%s (%u st unh=%d)",
+                 src_cid, tgt_cid, vm38cd_status_str(phase_st),
+                 (unsigned)dsteps, vm->unhandled_count);
+    }
+    return ((phase_st == VM38CD_OK || phase_st == VM38CD_YIELD) && vm->unhandled_count == 0);
+}
+
 static void vm38cd_draw_resident_strat_hud(const Vm38cd *vm,
                                            const Scenario *sc,
                                            int sel_castle,
@@ -5734,13 +5812,13 @@ static void vm38cd_draw_resident_strat_hud(const Vm38cd *vm,
     /* Active Submenu Commands (4 rows, y=70..182) */
     const char *sub_ja[4][4] = {
         { "1:開発/徴税 [1C292]", "2:流鏑馬    [330FA]", "3:社寺参拝  [33BF2]", "4:和歌の宴  [35230]" },
-        { "1:徴兵/訓練 [330FA]", "2:城防評価  [29C32]", "3:出陣合戦  [26FEE]", "4:目標切替  [TGT]  " },
+        { "1:徴兵/訓練 [330FA]", "2:城防評価  [29C32]", "3:出陣合戦  [214E8]", "4:目標切替  [TGT]  " },
         { "1:武将褒美  [35230]", "2:城内巡検  [120E4]", "3:武将一覧  [OFF]  ", "4:次城選択  [NEXT] " },
         { "1:朝廷献金  [208AC]", "2:同盟親善  [20AF8]", "3:朝廷画面  [CRT]  ", "4:次月進行  [END]  " }
     };
     const char *sub_zh[4][4] = {
         { "1:开发/征税 [1C292]", "2:流镝马    [330FA]", "3:社寺参拜  [33BF2]", "4:和歌之宴  [35230]" },
-        { "1:征兵/训练 [330FA]", "2:城防评估  [29C32]", "3:出阵合战  [26FEE]", "4:切换目标  [TGT]  " },
+        { "1:征兵/训练 [330FA]", "2:城防评估  [29C32]", "3:出阵合战  [214E8]", "4:切换目标  [TGT]  " },
         { "1:武将褒奖  [35230]", "2:城内巡检  [120E4]", "3:武将一览  [OFF]  ", "4:切换城池  [NEXT] " },
         { "1:朝廷献金  [208AC]", "2:同盟亲善  [20AF8]", "3:朝廷界面  [CRT]  ", "4:结束回合  [END]  " }
     };
@@ -6621,8 +6699,65 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                (unsigned)m_len0, (unsigned)m_len1, (unsigned)m_bytes,
                (unsigned)vm.msg_bytes_read, m_unh);
 
+        /* 24. 0x1EF7C Military Submenu Sortie/Siege -> 0x214E8 Battle Resident Loop & Seamless Return */
+        vm.unhandled_count = 0;
+        vm.probe_mode = false;
+        vm38cd_map_scenario(&vm, &sc);
+        vm38cd_set_player_faction(&vm, &sc, 0, NULL);
+        uint32_t s24_ret = 0u;
+        Vm38cdStatus s24_start = vm38cd_start_resident_entry(&vm, 1, &s24_ret);
+        int s24_src = 0;
+        (void)vm38cd_hal_strat_select_castle(&vm, (uint16_t)s24_src, 120u, 150u);
+        int s24_tgts[8] = {0};
+        int s24_ntgt = 0;
+        for (int ci = 0; ci < sc.num_castles && s24_ntgt < 8; ci++) {
+            if (ci != s24_src && scenario_are_adjacent(&sc, s24_src, ci)) {
+                s24_tgts[s24_ntgt++] = ci;
+            }
+        }
+        int s24_tgt = (s24_ntgt > 0) ? s24_tgts[0] : ((s24_src + 1) % sc.num_castles);
+        KassenState s24_ks;
+        KassenGridState s24_gs;
+        Vm38cdStatus s24_phase_st = VM38CD_ERR_BAD_IMAGE;
+        uint32_t s24_enter_steps = 0u;
+        uint32_t s24_total_steps = 0u;
+        char s24_log[128] = {0};
+        bool s24_entered = vm38cd_enter_battle_from_strat(&vm, &sc, &s24_ks, &s24_gs,
+                                                          s24_src, s24_tgt,
+                                                          &s24_phase_st, &s24_enter_steps,
+                                                          s24_log, sizeof(s24_log));
+        s24_total_steps += s24_enter_steps;
+        int s24_turns = 0;
+        while (!s24_ks.finished && s24_turns < 24) {
+            uint32_t bs = 0u;
+            Vm38cdBattleAction ba = (s24_turns == 0) ? VM38CD_BAT_FIRE
+                                  : ((s24_turns == 1) ? VM38CD_BAT_AGITATE
+                                                      : ((s24_turns % 2 == 0) ? VM38CD_BAT_CHARGE : VM38CD_BAT_VOLLEY));
+            vm38cd_battle_step_vm(&vm, &sc, &s24_ks, &s24_gs, ba, KASSEN_FORM_GYORIN, &bs, NULL, s24_log, sizeof(s24_log));
+            s24_total_steps += bs;
+            s24_turns++;
+        }
+        /* Seamlessly return from battle back into 0x1EF7C resident main-map loop */
+        vm38cd_map_scenario(&vm, &sc);
+        Vm38cdStatus s24_ret_st = vm38cd_start_resident_entry(&vm, 1, &s24_ret);
+        bool s24_efc = vm.yielded_at_0efc;
+        (void)vm38cd_hal_strat_select_castle(&vm, (uint16_t)s24_src, 120u, 150u);
+        int s24_unh = vm.unhandled_count;
+        vm38cd_abort_resident(&vm);
+        vm.probe_mode = prev_probe;
+        const char *s24_res = s24_ks.victory ? "WIN" : (s24_ks.retreated ? "RET" : "LOSE");
+        bool strat_bat_ok = (s24_start == VM38CD_YIELD && s24_entered &&
+                             s24_phase_st == VM38CD_OK &&
+                             s24_turns >= 1 && s24_ks.finished &&
+                             s24_ret_st == VM38CD_YIELD && s24_efc &&
+                             s24_total_steps > 500u && s24_unh == 0);
+        printf("[VM38CD-SDL] resident_strat_battle_handoff ok=%d src=c%d tgt=c%d phase=0x214E8:%s turns=%d res=%s ret_st=%s efc=%d steps=%u unh=%d\n",
+               strat_bat_ok ? 1 : 0, s24_src, s24_tgt, vm38cd_status_str(s24_phase_st),
+               s24_turns, s24_res, vm38cd_status_str(s24_ret_st),
+               s24_efc ? 1 : 0, (unsigned)s24_total_steps, s24_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -6651,6 +6786,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     int tgt_idx = 0;
     int cmd_sel = 0;
     bool battle_modal = false;
+    bool battle_return_to_res = false;
     int bat_cmd_sel = 0;
     int bat_att_form = KASSEN_FORM_GYORIN;
     bool officer_modal = false;
@@ -6873,6 +7009,20 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 } else if (res_strat_tab == 3 && run_sub == 2) {
                     resident_modal = false;
                     court_modal = true;
+                    need_redraw = true;
+                } else if (res_strat_tab == 1 && run_sub == 2) {
+                    Vm38cdStatus bst = VM38CD_OK;
+                    uint32_t b_enter_steps = 0u;
+                    (void)vm38cd_enter_battle_from_strat(&vm, &sc, &vm_ks, &vm_gs,
+                                                         sel_castle, cur_tgt,
+                                                         &bst, &b_enter_steps,
+                                                         last_log, sizeof(last_log));
+                    last_steps = b_enter_steps;
+                    bat_cmd_sel = 0;
+                    resident_modal = false;
+                    battle_modal = true;
+                    battle_return_to_res = true;
+                    res_entry_idx = 4; /* 0x214E8 Battle Phase Loop */
                     need_redraw = true;
                 } else if (res_strat_tab == 3 && run_sub == 3) {
                     do_end_turn = true;
@@ -7376,6 +7526,22 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             if (inp.key == YPHZ_KEY_ESCAPE ||
                 (vm_ks.finished && (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE || inp.lbutton_pressed))) {
                 battle_modal = false;
+                if (battle_return_to_res) {
+                    battle_return_to_res = false;
+                    vm38cd_map_scenario(&vm, &sc);
+                    res_entry_idx = 1; /* Return to 0x1EF7C Main Map Loop */
+                    res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
+                    if (vm_ks.victory && vm_ks.to_castle >= 0 && vm_ks.to_castle < sc.num_castles) {
+                        sel_castle = vm_ks.to_castle;
+                        tgt_idx = 0;
+                    }
+                    (void)vm38cd_hal_strat_select_castle(&vm, (uint16_t)sel_castle, 200u, 150u);
+                    resident_modal = true;
+                    snprintf(last_log, sizeof(last_log),
+                             "0x214E8->0x1EF7C RETURN C#%02d %s (st=%u unh=%d)",
+                             sel_castle, vm38cd_status_str(res_last_st),
+                             (unsigned)vm.res_total_steps, vm.unhandled_count);
+                }
                 need_redraw = true;
             } else if (!vm_ks.finished) {
                 if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {

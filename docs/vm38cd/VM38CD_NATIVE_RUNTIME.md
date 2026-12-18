@@ -627,3 +627,19 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
   - `28FD:3E88` (`th_28fd_3e88_msg_finish`, `nargs=2`): captures the completed Shift-JIS dialogue from `DS:0x158A` into `vm->msg_last_text` and emits a `VM38CD_UI_OP_TEXT` op rendered in `vm38cd_draw_resident_strat_hud()` via native `JIS.FNT` + `zh_hans_table`.
 - Added Test #23 (`message_gp_stream_decode`) and Check #248: `st=OK/OK ret=0x158A/0x158A len=22/59 bytes=69 total_rd=969 unh=0`.
 - `make clean && make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**; `tools/run_regression.sh`: **248/248 PASS**.
+
+
+## 38. `0x1EF7C` Military Sortie/Siege → `0x214E8` Original Battle Resident Main Loop Handoff
+
+Wired the **軍事 → 3:出陣合戦** (`tab == 1, run_sub == 2`) branch of the `0x1EF7C` resident strategic HUD directly into `Main.exe`'s original battle resident phase loop (`kassen_outer_phase_loop` @ `2078:0D68` / `0x214E8`) and seamlessly back into `0x1EF7C` upon battle completion or retreat (`src/main.c`):
+
+- **Resident Entry Registration (`k_vm38cd_res_entries[]`)**:
+  - Added `kassen_outer_phase_loop` (`2078:0D68`, `0x214E8`) as resident entry #5 (index `4`).
+- **Sortie/Siege Handoff Helper (`vm38cd_enter_battle_from_strat()`)**:
+  - Cleanly aborts the parked `0x1EF7C` frame, seeds Unit 0 (attacker) and Unit 1 (defender) into `Main.exe` `0x5F81` RAM, runs live pre-battle checks (`0x24B98` march check, `0x29C32` siege assault eval, `0x26FEE` agitate prob), launches `vm38cd_start_resident(vm, 0x214E8u, ...)`, executes `0x2759A` (`kassen_outer_cmd_master`) and `0x219C4` (`kassen_outer_end_check`), and initializes `KassenState` / `KassenGridState` for the interactive Battle Modal.
+- **Interactive Seamless Return (`battle_return_to_res`)**:
+  - Updated the `0x1EF7C` Military submenu label to `3:出陣合戦 [214E8]` / `3:出阵合战 [214E8]`.
+  - When leaving or finishing a battle launched from `0x1EF7C`, syncs the updated `Scenario` back into `Main.exe` RAM (`vm38cd_map_scenario()`), re-enters `0x1EF7C` (`res_entry_idx = 1`), updates `sel_castle` to the captured target castle on victory, re-selects it via `18A6:5F9A` (`DS:0x91AE`), and restores the resident strategic HUD.
+- **Self-Test & Regression**:
+  - Added Test #24 (`resident_strat_battle_handoff`) and Check #249 verifying the complete round-trip: `0x1EF7C` → `18A6:5F9A` (`c0`) → `0x214E8:OK` → 3 battle turns (`WIN`) → `0x1EF7C` (`ret_st=YIELD efc=1 steps=12278 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `249/249 PASS` in `tools/run_regression.sh`.
