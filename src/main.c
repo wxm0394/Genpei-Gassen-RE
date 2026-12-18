@@ -3430,6 +3430,7 @@ static void vm38cd_hal_selftest_run(void) {
 
     vm38cd_register_data_thunks(&vm);
     vm38cd_register_hal_thunks(&vm);
+    (void)vm38cd_hal_attach_messages(&vm, "games/yphz/Message.gp");
 
     /* 1. Verify Sndata.gp -> 0x556F / 0x5C72 / DGROUP mapping via live 43B3:* thunks */
     uint16_t yr = vm38cd_rd16(&vm, vm.ds, VM38CD_DS_YEAR);
@@ -5770,9 +5771,13 @@ static void vm38cd_draw_resident_strat_hud(const Vm38cd *vm,
     snprintf(b1, sizeof(b1), "0x1EF7C [18A6:616C->1055:5DF8] %s D:%d Y:%u R:%u",
              st_lbl, vm->depth, (unsigned)vm->yield_count, (unsigned)vm->res_resume_count);
     hal_video_draw_string_8x16(bx + 10, by + 8, b1, 6u);
-    vm38cd_draw_ui_text(bx + 10, by + 30,
-                        "地図の城を左クリック->18A6:5F9A選択 / 1-4:実行 / A,D:地図スクロール",
-                        "左键点击地图城池->18A6:5F9A选中 / 1-4:执行子指令 / A,D:滚动地图", 7u);
+    if (vm->msg_last_text[0] != '\0') {
+        vm38cd_draw_ui_text(bx + 10, by + 30, vm->msg_last_text, vm->msg_last_text, 7u);
+    } else {
+        vm38cd_draw_ui_text(bx + 10, by + 30,
+                            "地図の城を左クリック->18A6:5F9A選択 / 1-4:実行 / A,D:地図スクロール",
+                            "左键点击地图城池->18A6:5F9A选中 / 1-4:执行子指令 / A,D:滚动地图", 7u);
+    }
 
     const char *cbtn_ja[3] = { "終了/次月", "切入口(TAB)", "退出(ESC)" };
     const char *cbtn_zh[3] = { "结束/次月", "切入口(TAB)", "退出(ESC)" };
@@ -5915,6 +5920,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     vm38cd_attach_hal(&vm, &hal);
     vm38cd_register_data_thunks(&vm);
     vm38cd_register_hal_thunks(&vm);
+    (void)vm38cd_hal_attach_messages(&vm, "games/yphz/Message.gp");
     vm.probe_mode = true;
     vm.max_steps = 25000u;
 
@@ -6573,8 +6579,50 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s22_sub_ok, s22_still_yield ? 1 : 0, vm38cd_status_str(s22_st),
                (unsigned)s22_steps, s22_unh);
 
+        /* 23. Authentic Message.gp LS11 Stream Decode via 28FD:3A80 -> 28FD:3950 -> 28FD:3CF2 -> DS:0x158A */
+        vm.unhandled_count = 0;
+        vm.probe_mode = false;
+        vm.enable_switch_w = true;
+        vm.enable_ret_quote = true;
+        uint32_t m_bytes_before = vm.msg_bytes_read;
+        uint32_t m_ret0 = 0u, m_ret1 = 0u;
+        uint16_t m_a0[1] = { 0u };      /* entry 0, index 0 */
+        uint16_t m_a1[1] = { 0x041Cu }; /* entry 1, index 52 (1052) */
+        Vm38cdStatus m_st0 = vm38cd_call(&vm, 0x2CCC2u, m_a0, 1, &m_ret0);
+        char m_s0[128];
+        size_t m_len0 = 0u;
+        while (m_len0 + 1u < sizeof(m_s0)) {
+            uint8_t ch = vm38cd_rd8(&vm, vm.ds, (uint16_t)(0x158Au + m_len0));
+            if (ch == 0u) break;
+            m_s0[m_len0++] = (char)ch;
+        }
+        m_s0[m_len0] = '\0';
+        Vm38cdStatus m_st1 = vm38cd_call(&vm, 0x2CCC2u, m_a1, 1, &m_ret1);
+        char m_s1[128];
+        size_t m_len1 = 0u;
+        while (m_len1 + 1u < sizeof(m_s1)) {
+            uint8_t ch = vm38cd_rd8(&vm, vm.ds, (uint16_t)(0x158Au + m_len1));
+            if (ch == 0u) break;
+            m_s1[m_len1++] = (char)ch;
+        }
+        m_s1[m_len1] = '\0';
+        uint32_t m_bytes = vm.msg_bytes_read - m_bytes_before;
+        int m_unh = vm.unhandled_count;
+        vm.enable_switch_w = false;
+        vm.enable_ret_quote = false;
+        vm.probe_mode = prev_probe;
+        bool msg_stream_ok = (m_st0 == VM38CD_OK && m_st1 == VM38CD_OK &&
+                              m_ret0 == 0x158Au && m_ret1 == 0x158Au &&
+                              m_len0 >= 4u && m_len1 >= 4u &&
+                              m_bytes >= 16u && m_unh == 0);
+        printf("[VM38CD-SDL] message_gp_stream_decode ok=%d st=%s/%s ret=0x%04X/0x%04X len=%u/%u bytes=%u total_rd=%u unh=%d\n",
+               msg_stream_ok ? 1 : 0, vm38cd_status_str(m_st0), vm38cd_status_str(m_st1),
+               (unsigned)(m_ret0 & 0xFFFFu), (unsigned)(m_ret1 & 0xFFFFu),
+               (unsigned)m_len0, (unsigned)m_len1, (unsigned)m_bytes,
+               (unsigned)vm.msg_bytes_read, m_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);

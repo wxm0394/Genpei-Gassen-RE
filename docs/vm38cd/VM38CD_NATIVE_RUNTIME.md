@@ -612,3 +612,18 @@ Expanded live `Main.exe` 38CD P-Code coverage to **50/50** in `--run-vm38cd-turn
 - Left-clicking any castle on the map runs `vm38cd_hit_test_castle()` → `vm38cd_hal_strat_select_castle()` (`18A6:5F9A`, updating `DS:0x91AE`) and opens its Domestic/Military/Personnel/Diplomacy submenus; clicking submenu rows (`1`–`4`) runs live `Main.exe` P-Code (`0x1C292`, `0x330FA`, `0x33BF2`, `0x35230`, `0x29C32`, `0x26FEE`, `0x120E4`, `0x208AC`, `0x20AF8`) synced back to `Scenario` while remaining parked inside `18A6:616C`; clicking **終了** (`0x000D`) resumes `0x1EF7C` to advance the turn.
 - Added Test #22 (`resident_strat_click_submenu`) and Check #247: `hit=c0@95,218 ds91ae=0 sub=4/4 parked=1 end_st=YIELD steps=18844 unh=0`.
 - `make clean && make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**; `tools/run_regression.sh`: **247/247 PASS**.
+
+## 37. Authentic `Message.gp` LS11 Dialogue Stream Decoding (`28FD:3A80` / `28FD:3950` / `28FD:3CF2` → `DS:0x158A`)
+
+### 37.1 Post-Add `vm->tmp` Fix (`0x97`/`0x98`) & Message Stream Arities (`src/vm38cd.c`)
+- Fixed MSVC 1.52 P-Code `ADD_L` (`0x97`) and `ADD_G` (`0x98`) in `src/vm38cd.c` to store the pre-increment value into `vm->tmp` before writing the incremented word (`*ptr++ = ch` idiom used by `28FD:3978` `msg_putc`: `ADD_G DS:0x4EC2 += 1; STB_TMP`), so decoded Shift-JIS bytes write directly into `DS:0x158A` instead of `DS:0x0000`.
+- Added exact P-Code arities in `dispatch_call_target()` for `28FD:3CF2` (`0x2CCC2`, `nargs=1`), `28FD:3E94` (`0x2CE64`, `nargs=1`), and `28FD:39E4` (`0x2C9B4`, `nargs=1`), and wired `vm38cd_hal_detach_messages()` into `vm38cd_destroy()` for leak-free cleanup.
+
+### 37.2 Live `Message.gp` LS11 Stream HAL & Bilingual HUD (`include/vm38cd.h`, `src/vm38cd_hal.c`, `src/main.c`)
+- Replaced the `28FD:3950` EOT placeholder with a live `Message.gp` LS11 stream attached via `vm38cd_hal_attach_messages(&vm, "games/yphz/Message.gp")` (`src/message.c` `message_load()`):
+  - `28FD:3A80` (`th_28fd_3a80_msg_seek`, `nargs=1`): decodes `entry = msg_id / 1000`, `index = msg_id % 1000` (matching `28FD:3A7C` verbatim), updates `DS:0x4EBE`/`DS:0x4EC0`, and positions the stream cursor onto the exact decompressed string slice in `Message.gp`.
+  - `28FD:3950` (`th_28fd_394c_msg_getc`, `nargs=0`): streams authentic Shift-JIS and control bytes from `Message.gp` (mapping NUL/end-of-slice to KOEI `0x0002` EOT).
+  - `31CA:5DB2` (`th_31ca_5db2_is_sjis_lead`, `nargs=1`): authentic Shift-JIS lead-byte check `(0x81..0x9F || 0xE0..0xFC)`.
+  - `28FD:3E88` (`th_28fd_3e88_msg_finish`, `nargs=2`): captures the completed Shift-JIS dialogue from `DS:0x158A` into `vm->msg_last_text` and emits a `VM38CD_UI_OP_TEXT` op rendered in `vm38cd_draw_resident_strat_hud()` via native `JIS.FNT` + `zh_hans_table`.
+- Added Test #23 (`message_gp_stream_decode`) and Check #248: `st=OK/OK ret=0x158A/0x158A len=22/59 bytes=69 total_rd=969 unh=0`.
+- `make clean && make -j$(nproc)` (`-Wall -Wextra -O2`): **0 warnings**; `tools/run_regression.sh`: **248/248 PASS**.

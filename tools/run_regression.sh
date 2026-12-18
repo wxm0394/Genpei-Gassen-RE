@@ -459,6 +459,7 @@ check "VM38CD-SDL 0x1E070 2nd-level submenu chains to OK & Map Sync" "\[VM38CD-S
 check "VM38CD-SDL Seamless 0x1E070 -> 0x1EF7C Player Command Loop (18A6:616C -> 1055:5DF8)" "\[VM38CD-SDL\] resident_mainmap_handoff ok=1 chain=0x1E070->0x1EF7C sc=2 st=YIELD efc=1 idle_d=0 depth=[3-9] res=2 mouse=320,200->160,120 steps=[1-9][0-9]* ui=([6-9]|[1-9][0-9]+) unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x1EF7C Mouse Click Coordinate Routing (DS:08AC/08AE)" "\[VM38CD-SDL\] resident_mainmap_handoff ok=1 .*mouse=320,200->160,120.*unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 18A6:616C Direct Map-Click Castle Select & Domestic/Military Submenu" "\[VM38CD-SDL\] resident_strat_click_submenu ok=1 hit=c0@[0-9]+,[0-9]+ ds91ae=0 sub=4/4 parked=1 end_st=YIELD steps=[1-9][0-9]* unh=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL Authentic Message.gp LS11 Stream Decode (28FD:3A80/3950/3CF2 -> DS:158A)" "\[VM38CD-SDL\] message_gp_stream_decode ok=1 st=OK/OK ret=0x158A/0x158A len=[1-9][0-9]*/[1-9][0-9]* bytes=[1-9][0-9]* total_rd=[1-9][0-9]* unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

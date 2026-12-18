@@ -249,6 +249,14 @@ struct Vm38cd {
     uint16_t         mouse_x;
     uint16_t         mouse_y;
     uint16_t         mouse_btn;
+    void            *msg_file;
+    const uint8_t   *msg_stream_ptr;
+    size_t           msg_stream_len;
+    size_t           msg_stream_pos;
+    uint16_t         msg_last_id;
+    uint32_t         msg_bytes_read;
+    uint32_t         msg_decoded_count;
+    char             msg_last_text[256];
     uint32_t         res_entry_lin;
     int              res_base_depth;
     int              res_base_osp;
@@ -297,6 +305,8 @@ bool vm38cd_hal_push_key(Vm38cd *vm, uint16_t key_code);
 bool vm38cd_hal_push_menu_choice(Vm38cd *vm, uint16_t choice);
 void vm38cd_hal_push_mouse_click(Vm38cd *vm, uint16_t x, uint16_t y, uint16_t btn);
 Vm38cdStatus vm38cd_hal_strat_select_castle(Vm38cd *vm, uint16_t castle_id, uint16_t mx, uint16_t my);
+bool vm38cd_hal_attach_messages(Vm38cd *vm, const char *message_gp_path);
+void vm38cd_hal_detach_messages(Vm38cd *vm);
 void vm38cd_ui_clear_ops(Vm38cd *vm);
 int  vm38cd_ui_replay_to_hal_video(const Vm38cd *vm, int vx, int vy, int vw, int vh);
 

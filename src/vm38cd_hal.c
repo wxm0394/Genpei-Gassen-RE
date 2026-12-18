@@ -1,4 +1,5 @@
 #include "vm38cd.h"
+#include "message.h"
 #include "hal_video.h"
 
 #include <stdio.h>
@@ -2604,10 +2605,112 @@ static Vm38cdStatus th_18a6_1672_tile_to_pt(Vm38cd *vm, const uint16_t *a, uint8
     return VM38CD_OK;
 }
 
-/* 28FD:394C (0x2C91C): message-script byte reader; returns 0x0002 (KOEI EOT) when stream is empty/unopened so 28FD:3C78 exits cleanly. */
+bool vm38cd_hal_attach_messages(Vm38cd *vm, const char *message_gp_path) {
+    if (!vm || !message_gp_path) return false;
+    vm38cd_hal_detach_messages(vm);
+    MessageFile *mf = (MessageFile *)calloc(1, sizeof(MessageFile));
+    if (!mf) return false;
+    if (!message_load(message_gp_path, mf)) {
+        free(mf);
+        return false;
+    }
+    vm->msg_file = mf;
+    vm->msg_stream_ptr = NULL;
+    vm->msg_stream_len = 0u;
+    vm->msg_stream_pos = 0u;
+    return true;
+}
+
+void vm38cd_hal_detach_messages(Vm38cd *vm) {
+    if (!vm) return;
+    if (vm->msg_file) {
+        MessageFile *mf = (MessageFile *)vm->msg_file;
+        message_free(mf);
+        free(mf);
+        vm->msg_file = NULL;
+    }
+    vm->msg_stream_ptr = NULL;
+    vm->msg_stream_len = 0u;
+    vm->msg_stream_pos = 0u;
+}
+
+static void vm_capture_ds158a_msg(Vm38cd *vm) {
+    if (!vm) return;
+    char buf[256];
+    size_t len = vm_read_ds_str(vm, 0x158Au, buf, sizeof(buf));
+    if (len > 0u) {
+        memcpy(vm->msg_last_text, buf, len + 1u);
+        vm->msg_decoded_count++;
+        Vm38cdUiOp op;
+        memset(&op, 0, sizeof(op));
+        op.kind = VM38CD_UI_OP_TEXT;
+        op.x = 16; op.y = 32; op.fg = 7u;
+        size_t clen = (len < sizeof(op.text) - 1u) ? len : (sizeof(op.text) - 1u);
+        memcpy(op.text, buf, clen);
+        op.text[clen] = '\0';
+        vm_ui_push_op(vm, &op);
+        vm->ui_text_draws++;
+    }
+}
+
+/* 28FD:3A80 (0x2CA50): msg_seek(msg_id) -> positions Message.gp LS11 stream at (msg_id/1000, msg_id%1000). */
+static Vm38cdStatus th_28fd_3a80_msg_seek(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t msg_id = (n >= 1) ? a[0] : 0u;
+    vm->msg_last_id = msg_id;
+    vm->msg_stream_ptr = NULL;
+    vm->msg_stream_len = 0u;
+    vm->msg_stream_pos = 0u;
+    MessageFile *mf = (MessageFile *)vm->msg_file;
+    if (mf && mf->loaded) {
+        int entry = (int)(msg_id / 1000u);
+        int idx   = (int)(msg_id % 1000u);
+        if (entry >= 0 && entry < mf->num_entries) {
+            const MessageEntry *e = &mf->entries[entry];
+            if (e->raw && e->offsets && idx >= 0 && idx < e->count) {
+                uint16_t s0 = e->offsets[idx];
+                uint16_t s1 = e->offsets[idx + 1];
+                if (s1 > s0 && (size_t)s1 <= e->raw_size) {
+                    vm->msg_stream_ptr = e->raw + s0;
+                    vm->msg_stream_len = (size_t)(s1 - s0);
+                    vm->msg_stream_pos = 0u;
+                    vm38cd_wr16(vm, vm->ds, 0x4EBEu, (uint16_t)entry);
+                    vm38cd_wr16(vm, vm->ds, 0x4EC0u, s0);
+                }
+            }
+        }
+    }
+    *r = 0u;
+    return VM38CD_OK;
+}
+
+/* 28FD:3950 (0x2C920): authentic Message.gp byte stream reader for 28FD:3CF2 / 28FD:3C78. */
 static Vm38cdStatus th_28fd_394c_msg_getc(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
-    (void)vm; (void)a; (void)n; (void)u;
-    *r = 0x0002u;
+    (void)a; (void)n; (void)u;
+    if (vm->msg_stream_ptr && vm->msg_stream_pos < vm->msg_stream_len) {
+        uint8_t b = vm->msg_stream_ptr[vm->msg_stream_pos++];
+        vm->msg_bytes_read++;
+        /* Map NUL terminator to KOEI EOT (0x02) so 28FD:3C78 exits cleanly */
+        *r = (b == 0x00u) ? 0x0002u : (uint32_t)b;
+        return VM38CD_OK;
+    }
+    *r = 0x0002u; /* EOT */
+    return VM38CD_OK;
+}
+
+/* 31CA:5DB2 (0x37A52): Shift-JIS lead-byte check for 28FD:3CF2. */
+static Vm38cdStatus th_31ca_5db2_is_sjis_lead(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)u;
+    uint8_t b = (uint8_t)(n ? (a[0] & 0xFFu) : 0u);
+    *r = ((b >= 0x81u && b <= 0x9Fu) || (b >= 0xE0u && b <= 0xFCu)) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 28FD:3E88 (0x2CE58): finalize message box display from DS:0x158A. */
+static Vm38cdStatus th_28fd_3e88_msg_finish(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)a; (void)n; (void)u;
+    vm_capture_ds158a_msg(vm);
+    *r = 0u;
     return VM38CD_OK;
 }
 
@@ -2874,6 +2977,9 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x43B3u, 0x420Au, th_ui_noop_void,               1, VM38CD_RET_VOID, "tbl_5d31_load", NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x2746u, th_3b1a_2746_mouse_query,      4, VM38CD_RET_VOID, "cwin_mouse_pt", NULL);
     vm38cd_register_native(vm, 0x28FDu, 0x3950u, th_28fd_394c_msg_getc,         0, VM38CD_RET_W16,  "msg_getc",      NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x3A80u, th_28fd_3a80_msg_seek,         1, VM38CD_RET_VOID, "msg_seek",      NULL);
+    vm38cd_register_native(vm, 0x31CAu, 0x5DB2u, th_31ca_5db2_is_sjis_lead,     1, VM38CD_RET_W16,  "is_sjis_lead",  NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x3E88u, th_28fd_3e88_msg_finish,       2, VM38CD_RET_VOID, "msg_finish",    NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x591Au, th_ui_noop_void,               2, VM38CD_RET_VOID, "cwin_draw591a", NULL);
     vm38cd_register_native(vm, 0x18A6u, 0x2706u, th_far_table_copy,             4, VM38CD_RET_VOID, "tbl_5e51_cpy",  (void *)(uintptr_t)((0x5E51u << 16) | 0x13u));
     vm38cd_register_native(vm, 0x43B3u, 0x16EEu, th_far_table_copy,             4, VM38CD_RET_VOID, "clan_5c5e_cpy", (void *)(uintptr_t)((0x5C5Eu << 16) | 0x14u));

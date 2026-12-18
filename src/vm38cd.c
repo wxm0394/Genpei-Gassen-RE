@@ -93,6 +93,7 @@ bool vm38cd_init(Vm38cd *vm) {
 
 void vm38cd_destroy(Vm38cd *vm) {
     if (!vm) return;
+    vm38cd_hal_detach_messages(vm);
     free(vm->ram);
     memset(vm, 0, sizeof(*vm));
 }
@@ -735,6 +736,9 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2C966u && vm->osp >= 1) nargs = 1;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2C948u && vm->osp >= 1) nargs = 1;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2C988u && vm->osp >= 2) nargs = 2;
+    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2CCC2u && vm->osp >= 1) nargs = 1;
+    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2CE64u && vm->osp >= 1) nargs = 1;
+    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2C9B4u && vm->osp >= 1) nargs = 1;
     if (nargs > 16) nargs = 16;
     if (nargs > vm->osp) nargs = vm->osp;
 
@@ -1657,17 +1661,21 @@ static Vm38cdStatus vm38cd_run_loop(Vm38cd *vm,
             p += 2u;
             if ((st = pop_w(vm, &w1)) == VM38CD_OK) st = push_w(vm, (uint16_t)((int)w1 + (int)v));
         } else if (op == 0x97u) {
-            /* ADD_L */
+            /* ADD_L (post-add sets vm->tmp = old value for *p++ = v idioms) */
             int loc = ((int)vm->ram[p++] - 256) * 2;
             int8_t d = (int8_t)vm->ram[p++];
             uint16_t a = (uint16_t)((int)vm->bp + loc);
-            vm38cd_wr16(vm, vm->ss, a, (uint16_t)((int)vm38cd_rd16(vm, vm->ss, a) + (int)d));
+            uint16_t old_v = vm38cd_rd16(vm, vm->ss, a);
+            vm->tmp = (uint32_t)old_v;
+            vm38cd_wr16(vm, vm->ss, a, (uint16_t)((int)old_v + (int)d));
         } else if (op == 0x98u) {
-            /* ADD_G */
+            /* ADD_G (post-add sets vm->tmp = old value for *p++ = v idioms) */
             uint8_t idx = vm->ram[p++];
             int8_t d = (int8_t)vm->ram[p++];
             uint16_t goff = resolve_meta_global_off(vm, mod, idx);
-            vm38cd_wr16(vm, vm->ds, goff, (uint16_t)((int)vm38cd_rd16(vm, vm->ds, goff) + (int)d));
+            uint16_t old_v = vm38cd_rd16(vm, vm->ds, goff);
+            vm->tmp = (uint32_t)old_v;
+            vm38cd_wr16(vm, vm->ds, goff, (uint16_t)((int)old_v + (int)d));
         } else if (op == 0x99u) {
             /* LEA_L byte */
             int loc = ((int)vm->ram[p++] - 256) * 2;
