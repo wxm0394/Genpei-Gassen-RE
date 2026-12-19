@@ -5915,6 +5915,103 @@ static bool vm38cd_enter_battle_from_strat(Vm38cd *vm,
     return ((phase_st == VM38CD_OK || phase_st == VM38CD_YIELD) && vm->unhandled_count == 0);
 }
 
+static const char *vm38cd_pcode_event_label(uint16_t bit) {
+    switch (bit) {
+        case EVT_BIT_KISEGAWA:        return "Kisegawa: Yoshitsune joins Yoritomo";
+        case EVT_BIT_RETURN_KYOTO:    return "Return of Capital to Kyoto";
+        case EVT_BIT_KIYOMORI_DEATH:  return "Death of Taira no Kiyomori";
+        case EVT_BIT_YOSHINAKA_KYOTO: return "Kiso Yoshinaka Enters Kyoto";
+        case EVT_BIT_FUJIKAWA:        return "Battle of Fujikawa Waterfowl";
+        case EVT_BIT_KURIKARA:        return "Kurikara Pass Fire Oxen";
+        case EVT_BIT_ICHINOTANI:      return "Ichinotani Hiyodorigoe Raid";
+        case EVT_BIT_YASHIMA_FAN:     return "Yashima: Nasu Yoichi Shoots Fan";
+        case EVT_BIT_ASARI_ARROW:     return "Asari Yoichi Longbow Volley";
+        default:                      return "Historical Event";
+    }
+}
+
+static int vm38cd_pcode_event_idx(uint16_t bit) {
+    switch (bit) {
+        case EVT_BIT_KISEGAWA:        return 0;
+        case EVT_BIT_RETURN_KYOTO:    return 1;
+        case EVT_BIT_KIYOMORI_DEATH:  return 2;
+        case EVT_BIT_YOSHINAKA_KYOTO: return 3;
+        case EVT_BIT_FUJIKAWA:        return 4;
+        case EVT_BIT_KURIKARA:        return 5;
+        case EVT_BIT_ICHINOTANI:      return 6;
+        case EVT_BIT_YASHIMA_FAN:     return 7;
+        case EVT_BIT_ASARI_ARROW:     return 8;
+        default:                      return 0;
+    }
+}
+
+static uint16_t vm38cd_eval_battle_pcode_event(Vm38cd *vm,
+                                               const Scenario *sc,
+                                               KassenState *ks,
+                                               uint16_t *fired_mask,
+                                               uint32_t *rng,
+                                               CampaignChronicle *chron,
+                                               int year,
+                                               int month,
+                                               char *out_log,
+                                               size_t log_sz) {
+    if (!vm || !sc || !ks || !fired_mask || !rng) return 0u;
+    if (ks->from_castle < 0 || ks->from_castle >= sc->num_castles) return 0u;
+    if (ks->to_castle < 0 || ks->to_castle >= sc->num_castles) return 0u;
+    int atk_fid = sc->castles[ks->from_castle].faction_id;
+    int def_fid = sc->castles[ks->to_castle].faction_id;
+    int atk_oid = ks->attacker_officer;
+    int def_oid = (ks->defender_officer >= 0) ? ks->defender_officer : sc->castles[ks->to_castle].lord_officer_id;
+    int def_stat = (def_oid >= 0 && def_oid < sc->num_officers) ? sc->officers[def_oid].war : 65;
+    bool has_nasu = false, has_asari = false;
+    if (sc->num_officers > 40 && sc->officers[40].is_active &&
+        (sc->officers[40].castle_id == ks->from_castle || sc->officers[40].faction_id == atk_fid)) {
+        has_nasu = true;
+    }
+    if (sc->num_officers > 10 && sc->officers[10].is_active &&
+        (sc->officers[10].castle_id == ks->from_castle || sc->officers[10].faction_id == atk_fid)) {
+        has_asari = true;
+    }
+    int d_atk = 0, d_def = 0;
+    uint16_t bit = event_check_battle_pcode(atk_fid, atk_oid, ks->att_morale,
+                                            def_fid, def_stat, ks->def_morale,
+                                            has_nasu, has_asari,
+                                            fired_mask, &d_atk, &d_def, rng);
+    if (bit == 0u) return 0u;
+    ks->att_morale += d_atk;
+    if (ks->att_morale < 0) ks->att_morale = 0;
+    if (ks->att_morale > 100) ks->att_morale = 100;
+    ks->def_morale += d_def;
+    if (ks->def_morale < 0) ks->def_morale = 0;
+    if (ks->def_morale > 100) ks->def_morale = 100;
+
+    /* Decode authentic Message.gp Entry 4 narration via 0x2CCC2 */
+    bool prev_yield = vm->yield_on_event_poll;
+    bool prev_sw    = vm->enable_switch_w;
+    bool prev_rq    = vm->enable_ret_quote;
+    vm->yield_on_event_poll = false;
+    vm->enable_switch_w     = true;
+    vm->enable_ret_quote    = true;
+    uint16_t off1 = (atk_oid >= 0) ? (uint16_t)atk_oid : 0u;
+    uint16_t off2 = (def_oid >= 0) ? (uint16_t)def_oid : 1u;
+    vm38cd_hal_set_msg_context(vm, (uint16_t)ks->to_castle, off1, off2,
+                               (uint32_t)ks->att_morale, (uint32_t)ks->def_morale, NULL, NULL);
+    uint16_t ma[1] = { (uint16_t)(4000u + (uint16_t)(vm38cd_pcode_event_idx(bit) % 9) * 5u) };
+    uint32_t mret = 0u;
+    (void)vm38cd_call(vm, 0x2CCC2u, ma, 1, &mret);
+    vm->yield_on_event_poll = prev_yield;
+    vm->enable_switch_w     = prev_sw;
+    vm->enable_ret_quote    = prev_rq;
+
+    const char *lbl = vm38cd_pcode_event_label(bit);
+    if (chron) event_chronicle_add(chron, year, month, 0, lbl);
+    if (out_log && log_sz > 0) {
+        snprintf(out_log, log_sz, "BATTLE EVENT [0x%04X] %s (ATK%+d DEF%+d)",
+                 (unsigned)bit, lbl, d_atk, d_def);
+    }
+    return bit;
+}
+
 typedef enum {
     VM38CD_END_NONE    = 0,
     VM38CD_END_UNIFIED = 1,
@@ -7424,8 +7521,68 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                res_end_ok ? 1 : 0, s30_unif, s30_var, s30_trk_u, s30_def, s30_trk_d,
                s30_cg_w, s30_cg_h, s30_peak, vm38cd_status_str(s30_ret_st), s30_unh);
 
+        /* 31. 9-bit Main.exe P-Code Strategic/Battle Events + CampaignChronicle inside 0x1EF7C */
+        bool res_pcode_chron_ok = false;
+        uint16_t s31_sbit = 0u, s31_bbit = 0u;
+        int s31_mor0 = 70, s31_mor1 = 70, s31_entries = 0, s31_unh = 0;
+        bool s31_msg = false, s31_efc = false;
+        Vm38cdStatus s31_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        {
+            Scenario s31_sc;
+            (void)scenario_load("games/yphz/Sndata.gp", 0, &s31_sc); /* Scenario 0 (1180) */
+            vm38cd_map_scenario(&vm, &s31_sc);
+            CampaignChronicle s31_ch;
+            event_chronicle_init(&s31_ch);
+            event_chronicle_add(&s31_ch, 1180, 9, 0, "Campaign Begun (0x1EF7C)");
+            uint16_t s31_mask = 0u;
+            uint32_t s31_rng = 0x11800901u;
+            s31_sbit = event_check_strategic_pcode(&s31_sc, 0, 1180, 11, 50, &s31_mask);
+            if (s31_sbit != 0u) {
+                event_chronicle_add(&s31_ch, 1180, 11, 0, vm38cd_pcode_event_label(s31_sbit));
+            }
+            /* Trigger Yashima Fan (EVT_BIT_YASHIMA_FAN: #1 Yoshitsune + #40 Nasu Yoichi vs Taira) */
+            KassenState s31_ks;
+            memset(&s31_ks, 0, sizeof(s31_ks));
+            s31_ks.from_castle = 0;
+            s31_ks.to_castle = 1;
+            s31_sc.castles[0].faction_id = 0;
+            s31_sc.castles[1].faction_id = 1;
+            s31_sc.officers[40].is_active = true;
+            s31_sc.officers[40].castle_id = 0;
+            s31_sc.officers[40].faction_id = 0;
+            s31_ks.attacker_officer = 1;
+            s31_ks.defender_officer = -1;
+            s31_ks.att_morale = s31_mor0;
+            s31_ks.def_morale = 70;
+            prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            vm.msg_last_text[0] = '\0';
+            char s31_log[96] = {0};
+            s31_bbit = vm38cd_eval_battle_pcode_event(&vm, &s31_sc, &s31_ks, &s31_mask, &s31_rng,
+                                                      &s31_ch, 1185, 2, s31_log, sizeof(s31_log));
+            s31_mor1 = s31_ks.att_morale;
+            s31_msg = (strlen(vm.msg_last_text) >= 12u);
+            s31_entries = s31_ch.count;
+            hud_chronicle_render(&s31_ch, 0);
+            uint32_t s31_ret = 0u;
+            s31_ret_st = vm38cd_start_resident_entry(&vm, 1, &s31_ret);
+            s31_efc = vm.yielded_at_0efc;
+            s31_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+            vm38cd_map_scenario(&vm, &sc);
+            res_pcode_chron_ok = (s31_sbit == EVT_BIT_KISEGAWA && s31_bbit == EVT_BIT_YASHIMA_FAN &&
+                                  s31_mor1 == 100 && s31_msg && s31_entries == 3 &&
+                                  s31_ret_st == VM38CD_YIELD && s31_efc && s31_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_pcode_events_chronicle ok=%d strat_bit=0x%04X bat_bit=0x%04X mor=%d->%d msg=%d entries=%d ret_st=%s efc=%d unh=%d\n",
+               res_pcode_chron_ok ? 1 : 0, (unsigned)s31_sbit, (unsigned)s31_bbit,
+               s31_mor0, s31_mor1, s31_msg ? 1 : 0, s31_entries,
+               vm38cd_status_str(s31_ret_st), s31_efc ? 1 : 0, s31_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -7469,6 +7626,14 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     int cur_end_cg_blk = -1;
     int camp_start_year = sc.year;
     int camp_start_month = sc.month;
+    CampaignChronicle res_chronicle;
+    event_chronicle_init(&res_chronicle);
+    event_chronicle_add(&res_chronicle, sc.year, sc.month, 0, "Campaign Begun (0x1EF7C)");
+    bool chronicle_modal = false;
+    bool chronicle_return_to_res = false;
+    int chronicle_scroll = 0;
+    uint16_t pcode_evt_mask = 0u;
+    uint32_t pcode_evt_rng = 0x11800901u;
     int bat_cmd_sel = 0;
     int bat_att_form = KASSEN_FORM_GYORIN;
     bool officer_modal = false;
@@ -7590,6 +7755,24 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                          vm38cd_status_str(res_last_st));
                 need_redraw = true;
             }
+        } else if (chronicle_modal) {
+            if (inp.key == YPHZ_KEY_ESCAPE || inp.key == YPHZ_KEY_C) {
+                chronicle_modal = false;
+                if (chronicle_return_to_res) {
+                    chronicle_return_to_res = false;
+                    res_entry_idx = 1;
+                    res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
+                    (void)vm38cd_hal_strat_select_castle(&vm, (uint16_t)sel_castle, 200u, 150u);
+                    resident_modal = true;
+                }
+                need_redraw = true;
+            } else if ((inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) && chronicle_scroll > 0) {
+                chronicle_scroll--;
+                need_redraw = true;
+            } else if ((inp.key == YPHZ_KEY_DOWN || inp.key == YPHZ_KEY_S) && chronicle_scroll + 1 < res_chronicle.count) {
+                chronicle_scroll++;
+                need_redraw = true;
+            }
         } else if (inp.key == YPHZ_KEY_H && !title_modal && !faction_modal && !savedata_modal && !battle_modal) {
             event_modal = !event_modal;
             if (event_modal) {
@@ -7645,6 +7828,12 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             } else if (inp.key == YPHZ_KEY_I) {
                 res_strat_tab = 3;
                 run_sub = 2;
+            } else if (inp.key == YPHZ_KEY_C) {
+                resident_modal = false;
+                chronicle_modal = true;
+                chronicle_return_to_res = true;
+                chronicle_scroll = (res_chronicle.count > 12) ? (res_chronicle.count - 12) : 0;
+                need_redraw = true;
             } else if (inp.key == YPHZ_KEY_LEFT || inp.key == YPHZ_KEY_A) {
                 map_scroll_x -= 48;
                 if (map_scroll_x < 0) map_scroll_x = 0;
@@ -7817,8 +8006,15 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                              "0x1EF7C END %u/%02u AI:%d DOM=%d ATK=%d CAP=%d",
                              (unsigned)camp.year, (unsigned)camp.month,
                              ai_clans, ai_rep.domestic, ai_rep.attacks, ai_rep.captures);
-                    int ev_hit = event_match_date((int)camp.year, (int)camp.month);
-                    if (ev_hit >= 0 && !(evt_shown_mask & (1u << (unsigned)(ev_hit & 31)))) {
+                    uint16_t p_bit = event_check_strategic_pcode(&sc, cur_sc_idx,
+                                                                 (int)camp.year, (int)camp.month,
+                                                                 (int)diplo_rel[1], &pcode_evt_mask);
+                    int ev_hit = (p_bit != 0u) ? vm38cd_pcode_event_idx(p_bit)
+                                               : event_match_date((int)camp.year, (int)camp.month);
+                    if (ev_hit >= 0 && (p_bit != 0u || !(evt_shown_mask & (1u << (unsigned)(ev_hit & 31))))) {
+                        event_chronicle_add(&res_chronicle, (int)camp.year, (int)camp.month, 0,
+                                            (p_bit != 0u) ? vm38cd_pcode_event_label(p_bit)
+                                                          : (event_at(ev_hit) ? event_at(ev_hit)->name_ascii : "Historical Event"));
                         cur_evt_idx = ev_hit;
                         evt_shown_mask |= (1u << (unsigned)(ev_hit & 31));
                         const HistoricalEvent *ev = event_at(cur_evt_idx);
@@ -8651,7 +8847,21 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                                           bat_att_form, &b_stp, NULL, bdet, sizeof(bdet));
                 }
                 last_steps = b_stp;
+                if (!vm_ks.finished) {
+                    char bevt_log[96] = {0};
+                    if (vm38cd_eval_battle_pcode_event(&vm, &sc, &vm_ks, &pcode_evt_mask, &pcode_evt_rng,
+                                                       &res_chronicle, (int)camp.year, (int)camp.month,
+                                                       bevt_log, sizeof(bevt_log)) != 0u) {
+                        if (fmbank_ok) fmdrv_play_se(&fmdrv, OPL2_SE_FANFARE, !bgm_muted);
+                        snprintf(last_log, sizeof(last_log), "%s", bevt_log);
+                    }
+                }
                 if (vm_ks.finished) {
+                    char bchron[64];
+                    snprintf(bchron, sizeof(bchron), "Battle C#%02d->C#%02d: %s",
+                             vm_ks.from_castle, vm_ks.to_castle,
+                             vm_ks.victory ? "Captured" : (vm_ks.retreated ? "Retreated" : "Held"));
+                    event_chronicle_add(&res_chronicle, (int)camp.year, (int)camp.month, 1, bchron);
                     uint32_t tot_trp = 0u;
                     bool fac_seen[MAX_FACTIONS] = {false};
                     uint16_t clans = 0u;
@@ -8783,6 +8993,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             } else if (ending_kind != VM38CD_END_NONE) {
                 vm38cd_draw_ending_modal(&vm, ending_kind, &ending_eval, &cur_end_cg,
                                          player_fid, (int)camp.year, (int)camp.month);
+            } else if (chronicle_modal) {
+                hud_chronicle_render(&res_chronicle, chronicle_scroll);
             } else if (court_modal) {
                 vm38cd_draw_court_modal(player_fid, sel_castle, sc.castles[sel_castle].gold,
                                         court_prestige, court_rank,

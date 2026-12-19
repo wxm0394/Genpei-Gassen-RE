@@ -741,3 +741,18 @@ Closed the full end-to-end playable campaign loop (**`0x1E070` Title → `0x1EF7
 - **Self-Test & Regression**:
   - Added Test #30 (`resident_ending_loop`) and Check #255 verifying unification (`var=Kamakura`, `trk_u=24`), faction fall (`def=1`, `trk_d=25`), `Mainevt.gp` `128x128` CG, live `Edmusic.gp` OPL2 PCM peak (`peak=3800`), and seamless `0x1E070` Title return (`ret_0x1e070=YIELD unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `255/255 PASS` in `tools/run_regression.sh`.
+
+
+## 45. 9-Bit `Main.exe` P-Code Strategic/Battle Historical Events & Scrollable `CampaignChronicle` in `0x1EF7C`
+
+Wired the 9 authentic `Main.exe` 38CD P-Code historical event triggers (`18A6:4478..4E49`) and the scrollable `CampaignChronicle` log directly into the `0x1EF7C` / `0x214E8` resident loop (`src/main.c`):
+
+- **Strategic & Battle P-Code Event Triggers (`vm38cd_eval_battle_pcode_event()`, `event_check_strategic_pcode()`)**:
+  - In `0x1EF7C` monthly settlement (`do_end_turn`), evaluates `event_check_strategic_pcode()` (`EVT_BIT_KISEGAWA`, `EVT_BIT_RETURN_KYOTO`, `EVT_BIT_KIYOMORI_DEATH`, `EVT_BIT_YOSHINAKA_KYOTO`) alongside date-based `Mainevt.gp` events, opening `event_modal` (`Mainevt.gp` CG + `Message.gp` Entry 4 dialogue) and recording the event in `res_chronicle`.
+  - In `0x214E8` battle turns (`trigger_bat_cmd`), evaluates `event_check_battle_pcode()` (`EVT_BIT_FUJIKAWA`, `EVT_BIT_KURIKARA`, `EVT_BIT_ICHINOTANI`, `EVT_BIT_YASHIMA_FAN` — Yoshitsune `#1` + Nasu Yoichi `#40` boosting morale to 100, `EVT_BIT_ASARI_ARROW`), applying live morale deltas to `KassenState`, decoding `Message.gp` Entry 4 dialogue via `0x2CCC2`, playing `OPL2_SE_FANFARE`, and logging to `res_chronicle`.
+- **Scrollable `CampaignChronicle` Modal (`C` key inside `0x1EF7C`)**:
+  - Automatically logs campaign start, battle conquests/defenses, P-Code historical events, and campaign endings into `res_chronicle`.
+  - Pressing `C` inside `0x1EF7C` opens `chronicle_modal` (`hud_chronicle_render(&res_chronicle, chronicle_scroll)`) with `UP`/`DOWN` scrolling and `ESC`/`C` seamless return back to `0x1EF7C` (`18A6:5F9A` `DS:0x91AE`).
+- **Self-Test & Regression**:
+  - Added Test #31 (`resident_pcode_events_chronicle`) and Check #256 verifying `EVT_BIT_KISEGAWA` (`0x0001`), `EVT_BIT_YASHIMA_FAN` (`0x0100`, morale `70->100`), `Message.gp` decoding, `CampaignChronicle` rendering (`entries=3`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `256/256 PASS` in `tools/run_regression.sh`.
