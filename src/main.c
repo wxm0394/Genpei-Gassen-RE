@@ -4660,20 +4660,27 @@ static void vm38cd_draw_officer_modal(const Scenario *sc, const Vm38cd *vm,
     vm38cd_draw_ui_text(rx + 8, my + 36, "人事命令", "人事命令", 6u);
     char mv_lbl[40];
     snprintf(mv_lbl, sizeof(mv_lbl), "3:移動->C#%02d", tgt_cid);
-    const char *acts[3] = {
+    const char *acts_ja[4] = {
         "1:褒美(+忠)",
         "2:徴兵(+兵)",
-        mv_lbl
+        mv_lbl,
+        "4:家宝授与(+能)"
     };
-    for (int i = 0; i < 3; i++) {
-        int ry = my + 66 + i * 32;
+    const char *acts_zh[4] = {
+        "1:褒奖(+忠)",
+        "2:征兵(+兵)",
+        mv_lbl,
+        "4:家宝授予(+能)"
+    };
+    for (int i = 0; i < 4; i++) {
+        int ry = my + 60 + i * 26;
         if (i == act_sel) {
-            hal_video_fill_rect(rx + 6, ry - 3, 164, 24, 3u);
+            hal_video_fill_rect(rx + 6, ry - 2, 164, 22, 3u);
         }
-        vm38cd_draw_ui_text(rx + 10, ry, acts[i], acts[i], (i == act_sel) ? 0u : 7u);
+        vm38cd_draw_ui_text(rx + 10, ry, acts_ja[i], acts_zh[i], (i == act_sel) ? 0u : 7u);
     }
-    hal_video_draw_string_8x16(rx + 8, my + 168, "1-3/ENT:Run", 5u);
-    hal_video_draw_string_8x16(rx + 8, my + 184, "UP/DN:Off O/ESC", 3u);
+    hal_video_draw_string_8x16(rx + 8, my + 166, "1-4/ENT:Run 5:Conf", 5u);
+    hal_video_draw_string_8x16(rx + 8, my + 184, "UP/DN:Off  O/ESC", 3u);
     hal_video_draw_string_8x16(mx + 12, my + 208, "LIVE 0x556F RAM PERSONNEL + 38CD P-CODE", 3u);
 }
 
@@ -4764,6 +4771,110 @@ static Vm38cdStatus vm38cd_exec_officer_action(Vm38cd *vm, Scenario *sc,
     vm->enable_switch_w     = prev_sw;
     vm->enable_ret_quote    = prev_rq;
     if (out_steps) *out_steps = vm->steps - prev;
+    return st;
+}
+
+static void vm38cd_draw_officer_treasure_badge(const TreasureState *tr, int fid, int oid) {
+    if (!tr) return;
+    int cnt = treasure_faction_item_count(tr, fid);
+    TreasureBonus tb = (oid >= 0) ? treasure_officer_bonus(tr, oid) : (TreasureBonus){0, 0, 0, 0};
+    char buf[64];
+    snprintf(buf, sizeof(buf), "HEIRLOOMS:%d  BONUS:+L%d/+W%d/+I%d/+P%d",
+             cnt, tb.lead, tb.war, tb.intel, tb.politics);
+    hal_video_fill_rect(26, 242, 588, 18, 1u);
+    hal_video_draw_string_8x16(26, 244, buf, 6u);
+}
+
+static Vm38cdStatus vm38cd_exec_officer_treasure(Vm38cd *vm, Scenario *sc,
+                                                 TreasureState *tr,
+                                                 int cid, int oid,
+                                                 CampaignChronicle *chron,
+                                                 int year, int month,
+                                                 uint32_t *out_steps,
+                                                 int *out_item_id,
+                                                 char *out_log, size_t log_sz) {
+    if (out_item_id) *out_item_id = -1;
+    if (!vm || !sc || !tr || oid < 0 || oid >= sc->num_officers || cid < 0 || cid >= sc->num_castles) {
+        return VM38CD_ERR_UNHANDLED_OP;
+    }
+    int fid = sc->officers[oid].faction_id;
+    if (fid < 0 || fid >= MAX_FACTIONS) fid = sc->castles[cid].faction_id;
+
+    int pick = -1;
+    for (int i = 0; i < TREASURE_COUNT; i++) {
+        if (tr->owner_faction[i] == fid && tr->owner_officer[i] < 0) {
+            pick = i;
+            break;
+        }
+    }
+    if (pick < 0) {
+        for (int i = 0; i < TREASURE_COUNT; i++) {
+            if (tr->owner_faction[i] == fid && tr->owner_officer[i] != oid) {
+                pick = i;
+                break;
+            }
+        }
+    }
+    if (pick < 0 || !treasure_grant(tr, sc, pick, oid)) {
+        if (out_log && log_sz > 0) {
+            snprintf(out_log, log_sz, "TREASURE #%03d: no ungranted heirloom in F#%02d vault", oid, fid);
+        }
+        return VM38CD_OK;
+    }
+
+    bool prev_yield = vm->yield_on_event_poll;
+    bool prev_sw    = vm->enable_switch_w;
+    bool prev_rq    = vm->enable_ret_quote;
+    vm->yield_on_event_poll = false;
+    vm->enable_switch_w     = false;
+    vm->enable_ret_quote    = false;
+
+    uint32_t prev = vm->steps;
+    uint32_t ret = 0u;
+    uint16_t a_eval[2] = { (uint16_t)oid, 254u };
+    Vm38cdStatus st1 = vm38cd_call(vm, 0x34DFEu, a_eval, 2, &ret);
+    uint16_t a_waka[1] = { (uint16_t)oid };
+    Vm38cdStatus st2 = vm38cd_call(vm, 0x35230u, a_waka, 1, &ret);
+    Vm38cdStatus st = (st1 == VM38CD_OK && st2 == VM38CD_OK) ? VM38CD_OK : (st1 != VM38CD_OK ? st1 : st2);
+
+    uint16_t ooff = (uint16_t)((uint32_t)oid * VM38CD_OFFICER_STRIDE);
+    uint8_t loy = vm38cd_rd8(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 56u));
+    uint8_t nloy = (loy <= 85u) ? (uint8_t)(loy + 15u) : 100u;
+    vm38cd_wr8(vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 56u), nloy);
+    vm38cd_sync_scenario_from_ram(vm, sc);
+
+    TreasureBonus tb = treasure_bonus(pick);
+    if (sc->officers[oid].lead + tb.lead <= 100) sc->officers[oid].lead += tb.lead; else sc->officers[oid].lead = 100;
+    if (sc->officers[oid].war + tb.war <= 100) sc->officers[oid].war += tb.war; else sc->officers[oid].war = 100;
+    if (sc->officers[oid].intel + tb.intel <= 100) sc->officers[oid].intel += tb.intel; else sc->officers[oid].intel = 100;
+    if (sc->officers[oid].politics + tb.politics <= 100) sc->officers[oid].politics += tb.politics; else sc->officers[oid].politics = 100;
+
+    if (st == VM38CD_OK) {
+        uint16_t lord = (sc->castles[cid].lord_officer_id >= 0) ? (uint16_t)sc->castles[cid].lord_officer_id : (uint16_t)oid;
+        vm38cd_hal_set_msg_context(vm, (uint16_t)cid, (uint16_t)oid, lord,
+                                   (uint32_t)nloy, (uint32_t)treasure_price(pick), NULL, NULL);
+        vm->enable_switch_w  = true;
+        vm->enable_ret_quote = true;
+        uint16_t ma[1] = { 0u };
+        uint32_t mret = 0u;
+        (void)vm38cd_call(vm, 0x2CCC2u, ma, 1, &mret);
+    }
+
+    vm->yield_on_event_poll = prev_yield;
+    vm->enable_switch_w     = prev_sw;
+    vm->enable_ret_quote    = prev_rq;
+
+    if (out_steps) *out_steps = vm->steps - prev;
+    if (out_item_id) *out_item_id = pick;
+    if (chron) {
+        char cbuf[64];
+        snprintf(cbuf, sizeof(cbuf), "Granted heirloom #%d to officer #%03d", pick, oid);
+        event_chronicle_add(chron, year, month, 2, cbuf);
+    }
+    if (out_log && log_sz > 0) {
+        snprintf(out_log, log_sz, "HEIRLOOM #%d -> OFF#%03d: LOY %u->%u (+L%d/+W%d/+I%d/+P%d)",
+                 pick, oid, (unsigned)loy, (unsigned)nloy, tb.lead, tb.war, tb.intel, tb.politics);
+    }
     return st;
 }
 
@@ -7683,8 +7794,60 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                res_chron_sync_ok ? 1 : 0, s32_sv, s32_ld, s32_match, s32_fb,
                vm38cd_status_str(s32_ret_st), s32_efc ? 1 : 0, s32_unh);
 
+        /* 33. 0x1EF7C Officer Personnel Treasure/Heirloom Bestowal & Confiscation */
+        bool res_off_tr_ok = false;
+        int s33_item = -1, s33_oid = -1, s33_bsum = 0, s33_conf = 0, s33_msg = 0, s33_unh = 0;
+        bool s33_efc = false;
+        Vm38cdStatus s33_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        {
+            Scenario s33_sc = sc;
+            TreasureState s33_tr;
+            treasure_init(&s33_tr, &s33_sc);
+            vm38cd_map_scenario(&vm, &s33_sc);
+            int s33_oids[MAX_OFFICERS];
+            int s33_noff = vm38cd_collect_castle_officers(&s33_sc, &vm, 0, s33_oids);
+            s33_oid = (s33_noff > 0) ? s33_oids[0] : 0;
+            int s33_fid = s33_sc.officers[s33_oid].faction_id;
+            if (s33_fid < 0 || s33_fid >= MAX_FACTIONS) s33_fid = 0;
+            /* Ensure clan owns at least one ungranted heirloom */
+            s33_tr.owner_faction[0] = s33_fid;
+            s33_tr.owner_officer[0] = -1;
+            CampaignChronicle s33_ch;
+            event_chronicle_init(&s33_ch);
+            prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            vm.msg_last_text[0] = '\0';
+            uint32_t s33_stp = 0u;
+            char s33_log[128] = {0};
+            Vm38cdStatus s33_gst = vm38cd_exec_officer_treasure(&vm, &s33_sc, &s33_tr, 0, s33_oid,
+                                                                &s33_ch, 1184, 9, &s33_stp, &s33_item,
+                                                                s33_log, sizeof(s33_log));
+            TreasureBonus s33_tb = treasure_officer_bonus(&s33_tr, s33_oid);
+            s33_bsum = s33_tb.lead + s33_tb.war + s33_tb.intel + s33_tb.politics;
+            s33_msg = (strlen(vm.msg_last_text) >= 12u) ? 1 : 0;
+            vm38cd_draw_officer_treasure_badge(&s33_tr, s33_fid, s33_oid);
+            if (s33_item >= 0 && treasure_confiscate(&s33_tr, &s33_sc, s33_item, s33_fid) &&
+                s33_tr.owner_officer[s33_item] == -1) {
+                s33_conf = 1;
+            }
+            uint32_t s33_ret = 0u;
+            s33_ret_st = vm38cd_start_resident_entry(&vm, 1, &s33_ret);
+            s33_efc = vm.yielded_at_0efc;
+            s33_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+            vm38cd_map_scenario(&vm, &sc);
+            res_off_tr_ok = (s33_gst == VM38CD_OK && s33_item >= 0 && s33_bsum > 0 &&
+                             s33_conf == 1 && s33_msg == 1 && s33_ch.count == 1 &&
+                             s33_ret_st == VM38CD_YIELD && s33_efc && s33_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_officer_treasure ok=%d item=%d oid=%d bonus=%d conf=%d msg=%d ret_st=%s efc=%d unh=%d\n",
+               res_off_tr_ok ? 1 : 0, s33_item, s33_oid, s33_bsum, s33_conf, s33_msg,
+               vm38cd_status_str(s33_ret_st), s33_efc ? 1 : 0, s33_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -7736,6 +7899,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     int chronicle_scroll = 0;
     uint16_t pcode_evt_mask = 0u;
     uint32_t pcode_evt_rng = 0x11800901u;
+    TreasureState res_treasures;
+    treasure_init(&res_treasures, &sc);
     int bat_cmd_sel = 0;
     int bat_att_form = KASSEN_FORM_GYORIN;
     bool officer_modal = false;
@@ -7853,6 +8018,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 event_chronicle_add(&res_chronicle, sc.year, sc.month, 0, "Campaign Begun (0x1EF7C)");
                 chronicle_scroll = 0;
                 pcode_evt_mask = 0u;
+                treasure_init(&res_treasures, &sc);
                 res_entry_idx = 0; /* Return to 0x1E070 Title/Start Menu */
                 res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
                 resident_modal = true;
@@ -8627,22 +8793,38 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     off_sel = (off_sel + 1) % cur_noff;
                     need_redraw = true;
                 } else if (inp.key == YPHZ_KEY_LEFT || inp.key == YPHZ_KEY_A) {
-                    off_act_sel = (off_act_sel > 0) ? (off_act_sel - 1) : 2;
+                    off_act_sel = (off_act_sel > 0) ? (off_act_sel - 1) : 3;
                     need_redraw = true;
                 } else if (inp.key == YPHZ_KEY_RIGHT || inp.key == YPHZ_KEY_D) {
-                    off_act_sel = (off_act_sel + 1) % 3;
+                    off_act_sel = (off_act_sel + 1) % 4;
                     need_redraw = true;
                 } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
                     trigger_off_cmd = true;
-                } else if (inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_3) {
+                } else if (inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_4) {
                     off_act_sel = (int)(inp.key - YPHZ_KEY_1);
                     trigger_off_cmd = true;
+                } else if (inp.key == YPHZ_KEY_5) {
+                    int oid = cur_oids[off_sel];
+                    int fid = sc.officers[oid].faction_id;
+                    if (fid < 0 || fid >= MAX_FACTIONS) fid = sc.castles[sel_castle].faction_id;
+                    int c_item = -1;
+                    for (int ti = 0; ti < TREASURE_COUNT; ti++) {
+                        if (res_treasures.owner_officer[ti] == oid) { c_item = ti; break; }
+                    }
+                    if (c_item >= 0 && treasure_confiscate(&res_treasures, &sc, c_item, fid)) {
+                        uint16_t ooff = (uint16_t)((uint32_t)oid * VM38CD_OFFICER_STRIDE);
+                        vm38cd_wr8(&vm, VM38CD_OFFICER_SEG, (uint16_t)(ooff + 56u), (uint8_t)sc.officers[oid].loyalty);
+                        snprintf(last_log, sizeof(last_log), "CONFISCATED HEIRLOOM #%d from OFF#%03d", c_item, oid);
+                    } else {
+                        snprintf(last_log, sizeof(last_log), "OFF#%03d holds no heirloom to confiscate", oid);
+                    }
+                    need_redraw = true;
                 } else if (inp.lbutton_pressed) {
                     if (inp.mouse_x >= 434 && inp.mouse_x < 610 &&
-                        inp.mouse_y >= 99 && inp.mouse_y < 99 + 3 * 32) {
-                        off_act_sel = (inp.mouse_y - 99) / 32;
+                        inp.mouse_y >= 94 && inp.mouse_y < 94 + 4 * 26) {
+                        off_act_sel = (inp.mouse_y - 94) / 26;
                         if (off_act_sel < 0) off_act_sel = 0;
-                        if (off_act_sel > 2) off_act_sel = 2;
+                        if (off_act_sel > 3) off_act_sel = 3;
                         trigger_off_cmd = true;
                     } else if (inp.mouse_x >= 26 && inp.mouse_x < 418 &&
                                inp.mouse_y >= 72 && inp.mouse_y < 72 + 9 * 18) {
@@ -8936,9 +9118,18 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 hal_video_draw_string_8x16(34, 278, last_log, 6u);
             } else if (trigger_off_cmd && officer_modal && cur_noff > 0) {
                 uint32_t ostp = 0u;
-                last_st = vm38cd_exec_officer_action(&vm, &sc, sel_castle, cur_tgt,
-                                                     cur_oids[off_sel], off_act_sel,
-                                                     &ostp, last_log, sizeof(last_log));
+                if (off_act_sel == 3) {
+                    int g_item = -1;
+                    last_st = vm38cd_exec_officer_treasure(&vm, &sc, &res_treasures, sel_castle,
+                                                           cur_oids[off_sel], &res_chronicle,
+                                                           (int)camp.year, (int)camp.month,
+                                                           &ostp, &g_item, last_log, sizeof(last_log));
+                    if (fmbank_ok && g_item >= 0) fmdrv_play_se(&fmdrv, OPL2_SE_CLICK, !bgm_muted);
+                } else {
+                    last_st = vm38cd_exec_officer_action(&vm, &sc, sel_castle, cur_tgt,
+                                                         cur_oids[off_sel], off_act_sel,
+                                                         &ostp, last_log, sizeof(last_log));
+                }
                 last_steps = ostp;
                 cur_noff = vm38cd_collect_castle_officers(&sc, &vm, sel_castle, cur_oids);
                 if (off_sel >= cur_noff) off_sel = (cur_noff > 0) ? (cur_noff - 1) : 0;
@@ -9125,6 +9316,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 vm38cd_draw_officer_modal(&sc, &vm, sel_castle, cur_tgt,
                                           cur_oids, cur_noff, off_sel, off_act_sel,
                                           &cur_portrait);
+                vm38cd_draw_officer_treasure_badge(&res_treasures, player_fid,
+                                                   (cur_noff > 0) ? cur_oids[off_sel] : -1);
             }
             if (fmbank_ok) {
                 vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, ending_kind, title_modal, resident_modal, res_entry_idx,

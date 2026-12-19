@@ -770,3 +770,16 @@ Synchronized `CampaignChronicle` persistence cleanly across every save/load path
 - **Self-Test & Regression**:
   - Added Test #32 (`resident_chronicle_savedata_sync`) and Check #257 verifying 3-entry chronicle save & reload alongside `saves/Savedata.gp` slot 5 (`sv=1 ld=1 match=3/3`), missing-sidecar fallback (`fb=1`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `257/257 PASS` in `tools/run_regression.sh`.
+
+
+## 47. `0x1EF7C` Officer Personnel Panel: Treasure / Famous Horse Bestowal & Confiscation (`treasure.c`)
+
+Wired heirloom / famous horse bestowal (`treasure_grant`) and confiscation (`treasure_confiscate`) directly into the `0x1EF7C` Officer Personnel / Reward modal (`officer_modal`) with live P-Code execution, `Message.gp` dialogue, and `CampaignChronicle` logging (`src/main.c`):
+
+- **4th Personnel Action (`4:家宝授与(+能)` / `4:家宝授予(+能)`) & Confiscation (`5:Conf`)**:
+  - Expanded `vm38cd_draw_officer_modal()`'s right command list to 4 actions (`1:褒美(+忠)`, `2:徴兵(+兵)`, `3:移動->C#%02d`, `4:家宝授与(+能)`) and added `vm38cd_draw_officer_treasure_badge()` showing the clan vault count (`HEIRLOOMS:<N>`) and selected officer's active stat bonuses (`+L/+W/+I/+P`).
+  - Added `vm38cd_exec_officer_treasure()`: selects an ungranted clan heirloom from `TreasureState` (`treasure_grant`), executes `0x34DFE` + `0x35230` under cooperative yield guard, applies `+15` loyalty into `0x556F` RAM and heirloom stat bonuses (`lead`/`war`/`intel`/`politics`, capped at 100), decodes live `Message.gp` dialogue via `0x2CCC2`, logs the bestowal into `CampaignChronicle`, and plays `OPL2_SE_CLICK`.
+  - Pressing `5` inside `officer_modal` confiscates an heirloom held by the selected officer back to the clan vault (`treasure_confiscate`) and syncs loyalty to `0x556F` RAM.
+- **Self-Test & Regression**:
+  - Added Test #33 (`resident_officer_treasure`) and Check #258 verifying heirloom bestowal (`item=0`, `oid=188`, `bonus=16`), `Message.gp` decode (`msg=1`), confiscation (`conf=1`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `258/258 PASS` in `tools/run_regression.sh`.
