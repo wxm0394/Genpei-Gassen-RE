@@ -5915,6 +5915,45 @@ static bool vm38cd_enter_battle_from_strat(Vm38cd *vm,
     return ((phase_st == VM38CD_OK || phase_st == VM38CD_YIELD) && vm->unhandled_count == 0);
 }
 
+static void vm38cd_chronicle_slot_path(const char *save_path, int slot_idx,
+                                       char *out_path, size_t cap) {
+    if (!out_path || cap == 0) return;
+    const char *base = (save_path && save_path[0] != '\0') ? save_path : VM38CD_USER_SAVEDATA_PATH;
+    if (slot_idx >= 0) {
+        snprintf(out_path, cap, "%s.s%02d.chronicle", base, slot_idx + 1);
+    } else {
+        snprintf(out_path, cap, "%s.chronicle", base);
+    }
+}
+
+static bool vm38cd_chronicle_save_slot(const CampaignChronicle *c,
+                                       const char *save_path, int slot_idx) {
+    if (!c) return false;
+    char cpath[256];
+    vm38cd_chronicle_slot_path(save_path, slot_idx, cpath, sizeof(cpath));
+    return event_chronicle_save(c, cpath);
+}
+
+static bool vm38cd_chronicle_load_slot(CampaignChronicle *c,
+                                       const char *save_path, int slot_idx,
+                                       int fallback_year, int fallback_month) {
+    if (!c) return false;
+    char cpath[256];
+    vm38cd_chronicle_slot_path(save_path, slot_idx, cpath, sizeof(cpath));
+    if (event_chronicle_load(c, cpath) && c->count > 0) {
+        return true;
+    }
+    event_chronicle_init(c);
+    char msg[64];
+    if (slot_idx >= 0) {
+        snprintf(msg, sizeof(msg), "Loaded Slot S%02d (%d/%02d)", slot_idx + 1, fallback_year, fallback_month);
+    } else {
+        snprintf(msg, sizeof(msg), "Loaded QuickSave (%d/%02d)", fallback_year, fallback_month);
+    }
+    event_chronicle_add(c, fallback_year, fallback_month, 0, msg);
+    return false;
+}
+
 static const char *vm38cd_pcode_event_label(uint16_t bit) {
     switch (bit) {
         case EVT_BIT_KISEGAWA:        return "Kisegawa: Yoshitsune joins Yoritomo";
@@ -7581,8 +7620,71 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s31_mor0, s31_mor1, s31_msg ? 1 : 0, s31_entries,
                vm38cd_status_str(s31_ret_st), s31_efc ? 1 : 0, s31_unh);
 
+        /* 32. CampaignChronicle sidecar sync with saves/Savedata.gp Save/Load + fallback */
+        bool res_chron_sync_ok = false;
+        int s32_sv = 0, s32_ld = 0, s32_match = 0, s32_fb = 0, s32_unh = 0;
+        bool s32_efc = false;
+        Vm38cdStatus s32_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        {
+            CampaignChronicle c_src, c_dst, c_fb;
+            event_chronicle_init(&c_src);
+            event_chronicle_add(&c_src, 1180, 9,  0, "Campaign Begun (0x1EF7C)");
+            event_chronicle_add(&c_src, 1180, 11, 0, "Kisegawa: Yoshitsune joins Yoritomo");
+            event_chronicle_add(&c_src, 1185, 2,  1, "Yashima: Nasu Yoichi Shoots Fan");
+
+            Vm38cdCampaign s32_camp;
+            memset(&s32_camp, 0, sizeof(s32_camp));
+            s32_camp.year = (uint16_t)sc.year;
+            s32_camp.month = (uint8_t)sc.month;
+            uint32_t s32_sstp = 0u, s32_lstp = 0u, s32_lsw = 0u;
+            bool sv_bin = vm38cd_save_dos_savedata_slot(&vm, &sc, &s32_camp, 0, 4,
+                                                        VM38CD_USER_SAVEDATA_PATH, &s32_sstp);
+            bool sv_chr = sv_bin && vm38cd_chronicle_save_slot(&c_src, VM38CD_USER_SAVEDATA_PATH, 4);
+            if (sv_chr) s32_sv = 1;
+
+            DosSaveInfo s32_info;
+            memset(&s32_info, 0, sizeof(s32_info));
+            bool ld_bin = sv_chr && vm38cd_load_dos_savedata_slot_at(VM38CD_USER_SAVEDATA_PATH,
+                                                                     &vm, &sc, &s32_camp, 4,
+                                                                     &s32_info, &s32_lstp, &s32_lsw);
+            event_chronicle_init(&c_dst);
+            bool ld_chr = ld_bin && vm38cd_chronicle_load_slot(&c_dst, VM38CD_USER_SAVEDATA_PATH, 4,
+                                                               (int)s32_camp.year, (int)s32_camp.month);
+            if (ld_chr) s32_ld = 1;
+            if (c_dst.count == c_src.count) {
+                for (int i = 0; i < c_src.count; i++) {
+                    if (c_dst.entries[i].year == c_src.entries[i].year &&
+                        c_dst.entries[i].month == c_src.entries[i].month &&
+                        c_dst.entries[i].kind == c_src.entries[i].kind &&
+                        strcmp(c_dst.entries[i].text, c_src.entries[i].text) == 0) {
+                        s32_match++;
+                    }
+                }
+            }
+            /* Fallback check when no sidecar exists */
+            bool fb_ret = vm38cd_chronicle_load_slot(&c_fb, "/tmp/nonexistent_yphz_save.gp", 9, 1183, 1);
+            if (!fb_ret && c_fb.count == 1 && c_fb.entries[0].year == 1183 && c_fb.entries[0].month == 1) {
+                s32_fb = 1;
+            }
+
+            prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s32_ret = 0u;
+            s32_ret_st = vm38cd_start_resident_entry(&vm, 1, &s32_ret);
+            s32_efc = vm.yielded_at_0efc;
+            s32_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+            res_chron_sync_ok = (s32_sv == 1 && s32_ld == 1 && s32_match == 3 && s32_fb == 1 &&
+                                 s32_ret_st == VM38CD_YIELD && s32_efc && s32_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_chronicle_savedata_sync ok=%d sv=%d ld=%d match=%d/3 fb=%d ret_st=%s efc=%d unh=%d\n",
+               res_chron_sync_ok ? 1 : 0, s32_sv, s32_ld, s32_match, s32_fb,
+               vm38cd_status_str(s32_ret_st), s32_efc ? 1 : 0, s32_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -7747,6 +7849,10 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 cur_sc_idx = 0;
                 camp_start_year = sc.year;
                 camp_start_month = sc.month;
+                event_chronicle_init(&res_chronicle);
+                event_chronicle_add(&res_chronicle, sc.year, sc.month, 0, "Campaign Begun (0x1EF7C)");
+                chronicle_scroll = 0;
+                pcode_evt_mask = 0u;
                 res_entry_idx = 0; /* Return to 0x1E070 Title/Start Menu */
                 res_last_st = vm38cd_start_resident_entry(&vm, res_entry_idx, &res_last_ret);
                 resident_modal = true;
@@ -8348,11 +8454,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 uint32_t sstp = 0u;
                 if (vm38cd_save_dos_savedata_slot(&vm, &sc, &camp, player_fid, slot_sel,
                                                   VM38CD_USER_SAVEDATA_PATH, &sstp)) {
+                    (void)vm38cd_chronicle_save_slot(&res_chronicle, VM38CD_USER_SAVEDATA_PATH, slot_sel);
                     dos_used_slots = vm38cd_scan_savedata_slots_at(VM38CD_USER_SAVEDATA_PATH, dos_slots);
                     snprintf(last_log, sizeof(last_log),
-                             "SAVED S%02d -> %s (%u/%02u F#%02d, 18A6 %u st)",
+                             "SAVED S%02d -> %s (%u/%02u F#%02d chron=%d, %u st)",
                              slot_sel + 1, VM38CD_USER_SAVEDATA_PATH,
-                             (unsigned)camp.year, (unsigned)camp.month, player_fid, (unsigned)sstp);
+                             (unsigned)camp.year, (unsigned)camp.month, player_fid,
+                             res_chronicle.count, (unsigned)sstp);
                 } else {
                     snprintf(last_log, sizeof(last_log), "SAVE S%02d FAILED (%s)",
                              slot_sel + 1, VM38CD_USER_SAVEDATA_PATH);
@@ -8380,6 +8488,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                         sel_castle = (linfo.leader_castle >= 0 && linfo.leader_castle < sc.num_castles)
                                      ? linfo.leader_castle : 0;
                         tgt_idx = 0; cur_portrait_oid = -1;
+                        (void)vm38cd_chronicle_load_slot(&res_chronicle, vm38cd_active_savedata_path(),
+                                                         slot_sel, (int)camp.year, (int)camp.month);
+                        chronicle_scroll = 0;
                         if (savedata_return_to_res) {
                             savedata_return_to_res = false;
                             res_entry_idx = 1;
@@ -8802,6 +8913,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 uint32_t sh = 0u;
                 size_t sb = 0u;
                 if (vm38cd_quicksave(&vm, &sc, &camp, "vm38cd_quicksave.sav", &sh, &sb)) {
+                    (void)vm38cd_chronicle_save_slot(&res_chronicle, "vm38cd_quicksave.sav", -1);
                     snprintf(last_log, sizeof(last_log), "SAVED vm38cd_quicksave.sav (%uB, hash=0x%08X)",
                              (unsigned)sb, (unsigned)sh);
                 } else {
@@ -8811,6 +8923,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             } else if (trigger_quickload) {
                 uint32_t lh = 0u;
                 if (vm38cd_quickload(&vm, &sc, &camp, "vm38cd_quicksave.sav", &lh)) {
+                    (void)vm38cd_chronicle_load_slot(&res_chronicle, "vm38cd_quicksave.sav", -1,
+                                                     (int)camp.year, (int)camp.month);
+                    chronicle_scroll = 0;
                     battle_modal = false;
                     officer_modal = false;
                     snprintf(last_log, sizeof(last_log), "LOADED vm38cd_quicksave.sav (%u/%02u, hash=0x%08X)",

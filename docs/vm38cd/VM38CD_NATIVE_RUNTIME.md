@@ -756,3 +756,17 @@ Wired the 9 authentic `Main.exe` 38CD P-Code historical event triggers (`18A6:44
 - **Self-Test & Regression**:
   - Added Test #31 (`resident_pcode_events_chronicle`) and Check #256 verifying `EVT_BIT_KISEGAWA` (`0x0001`), `EVT_BIT_YASHIMA_FAN` (`0x0100`, morale `70->100`), `Message.gp` decoding, `CampaignChronicle` rendering (`entries=3`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `256/256 PASS` in `tools/run_regression.sh`.
+
+
+## 46. `CampaignChronicle` Sidecar Persistence Synced with `saves/Savedata.gp` & QuickSave
+
+Synchronized `CampaignChronicle` persistence cleanly across every save/load path in the `0x1EF7C` resident loop without altering `sizeof(Scenario) == 71274`, `YPHZSNAP` v3 (`72076` bytes), or the PC-98 binary `Savedata.gp` format (`src/main.c`):
+
+- **Per-Slot & QuickSave Sidecar Helpers (`vm38cd_chronicle_slot_path()`, `vm38cd_chronicle_save_slot()`, `vm38cd_chronicle_load_slot()`)**:
+  - Maps 10-slot `saves/Savedata.gp` slots to `<save_path>.s<01..10>.chronicle` (e.g., `saves/Savedata.gp.s05.chronicle`) and QuickSave to `vm38cd_quicksave.sav.chronicle`.
+  - Gracefully falls back when loading legacy PC-98 `games/yphz/Savedata.gp` slots that have no sidecar file, initializing a fresh chronicle with a `"Loaded Slot S<nn> (YYYY/MM)"` entry.
+- **Full Save/Load/Reset Wiring**:
+  - Wired into `savedata_modal` Save (`exec_save`), Load (`exec_load`), QuickSave (`F5`), QuickLoad (`F9`), and Ending → `0x1E070` campaign reset (clearing `res_chronicle` & `pcode_evt_mask`).
+- **Self-Test & Regression**:
+  - Added Test #32 (`resident_chronicle_savedata_sync`) and Check #257 verifying 3-entry chronicle save & reload alongside `saves/Savedata.gp` slot 5 (`sv=1 ld=1 match=3/3`), missing-sidecar fallback (`fb=1`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `257/257 PASS` in `tools/run_regression.sh`.
