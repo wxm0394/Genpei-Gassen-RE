@@ -4774,15 +4774,126 @@ static Vm38cdStatus vm38cd_exec_officer_action(Vm38cd *vm, Scenario *sc,
     return st;
 }
 
-static void vm38cd_draw_officer_treasure_badge(const TreasureState *tr, int fid, int oid) {
+static void vm38cd_treasure_slot_path(const char *save_path, int slot_idx,
+                                      char *out_path, size_t cap) {
+    if (!out_path || cap == 0) return;
+    const char *base = (save_path && save_path[0] != '\0') ? save_path : "saves/Savedata.gp";
+    if (slot_idx >= 0) {
+        snprintf(out_path, cap, "%s.s%02d.treasures", base, slot_idx + 1);
+    } else {
+        snprintf(out_path, cap, "%s.treasures", base);
+    }
+}
+
+static bool vm38cd_treasure_save_slot(const TreasureState *tr,
+                                      const char *save_path, int slot_idx) {
+    if (!tr) return false;
+    char tpath[256];
+    vm38cd_treasure_slot_path(save_path, slot_idx, tpath, sizeof(tpath));
+    FILE *fp = fopen(tpath, "wb");
+    if (!fp) return false;
+    fprintf(fp, "TRv1 %d\n", TREASURE_COUNT);
+    for (int i = 0; i < TREASURE_COUNT; i++) {
+        fprintf(fp, "%d %d\n", (int)tr->owner_faction[i], (int)tr->owner_officer[i]);
+    }
+    fclose(fp);
+    return true;
+}
+
+static bool vm38cd_treasure_load_slot(TreasureState *tr, const Scenario *sc,
+                                      const char *save_path, int slot_idx) {
+    if (!tr) return false;
+    char tpath[256];
+    vm38cd_treasure_slot_path(save_path, slot_idx, tpath, sizeof(tpath));
+    FILE *fp = fopen(tpath, "rb");
+    if (!fp) {
+        if (sc) treasure_init(tr, sc);
+        return false;
+    }
+    int cnt = 0;
+    bool ok = (fscanf(fp, "TRv1 %d", &cnt) == 1 && cnt == TREASURE_COUNT);
+    if (ok) {
+        for (int i = 0; i < TREASURE_COUNT; i++) {
+            int f = -1, o = -1;
+            if (fscanf(fp, "%d %d", &f, &o) != 2) { ok = false; break; }
+            tr->owner_faction[i] = (int32_t)f;
+            tr->owner_officer[i] = (int32_t)o;
+        }
+    }
+    fclose(fp);
+    if (!ok) {
+        if (sc) treasure_init(tr, sc);
+        return false;
+    }
+    return true;
+}
+
+static int vm38cd_try_seize_eliminated_clan_treasure(const Scenario *sc,
+                                                     TreasureState *tr,
+                                                     int defeated_fid,
+                                                     int victor_fid,
+                                                     CampaignChronicle *chron,
+                                                     int year,
+                                                     int month,
+                                                     uint32_t seed,
+                                                     int *out_first_item) {
+    if (out_first_item) *out_first_item = -1;
+    if (!sc || !tr || defeated_fid < 0 || victor_fid < 0 || defeated_fid == victor_fid) return 0;
+    for (int ci = 0; ci < sc->num_castles; ci++) {
+        if (sc->castles[ci].faction_id == defeated_fid) return 0; /* clan still survives */
+    }
+    int seized = 0;
+    for (int k = 0; k < TREASURE_COUNT; k++) {
+        int item = treasure_seize(tr, defeated_fid, victor_fid, seed + (uint32_t)k);
+        if (item < 0) break;
+        if (seized == 0 && out_first_item) *out_first_item = item;
+        seized++;
+    }
+    if (seized > 0 && chron) {
+        char cbuf[64];
+        snprintf(cbuf, sizeof(cbuf), "Seized %d heirloom(s) from fallen F#%02d", seized, defeated_fid);
+        event_chronicle_add(chron, year, month, 1, cbuf);
+    }
+    return seized;
+}
+
+static void vm38cd_draw_officer_treasure_badge(const TreasureState *tr,
+                                               const NpkFile *item_pack,
+                                               int fid, int oid) {
     if (!tr) return;
     int cnt = treasure_faction_item_count(tr, fid);
     TreasureBonus tb = (oid >= 0) ? treasure_officer_bonus(tr, oid) : (TreasureBonus){0, 0, 0, 0};
-    char buf[64];
+    int show_item = -1;
+    for (int i = 0; i < TREASURE_COUNT; i++) {
+        if (oid >= 0 && tr->owner_officer[i] == oid) { show_item = i; break; }
+    }
+    if (show_item < 0) {
+        for (int i = 0; i < TREASURE_COUNT; i++) {
+            if (tr->owner_faction[i] == fid) { show_item = i; break; }
+        }
+    }
+    hal_video_fill_rect(26, 240, 588, 22, 1u);
+    int tx = 26;
+    if (show_item >= 0 && item_pack && item_pack->data) {
+        ImageDecoded ic;
+        memset(&ic, 0, sizeof(ic));
+        if (npk_decode(item_pack, show_item, &ic) && ic.pixels && ic.width > 0 && ic.height > 0) {
+            for (int dy = 0; dy < 18; dy++) {
+                int sy = (dy * ic.height) / 18;
+                for (int dx = 0; dx < 18; dx++) {
+                    int sx = (dx * ic.width) / 18;
+                    hal_video_draw_pixel(28 + dx, 242 + dy, ic.pixels[sy * ic.width + sx]);
+                }
+            }
+            hal_video_draw_rect(27, 241, 20, 20, 6u);
+            tx = 52;
+            free_decoded_image(&ic);
+        }
+    }
+    char buf[72];
     snprintf(buf, sizeof(buf), "HEIRLOOMS:%d  BONUS:+L%d/+W%d/+I%d/+P%d",
              cnt, tb.lead, tb.war, tb.intel, tb.politics);
-    hal_video_fill_rect(26, 242, 588, 18, 1u);
-    hal_video_draw_string_8x16(26, 244, buf, 6u);
+    hal_video_draw_string_8x16(tx, 244, buf, 6u);
 }
 
 static Vm38cdStatus vm38cd_exec_officer_treasure(Vm38cd *vm, Scenario *sc,
@@ -6525,6 +6636,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     NpkFile evt_pack;
     memset(&evt_pack, 0, sizeof(evt_pack));
     npk_load(&evt_pack, "games/yphz", "Mainevt.gp");
+    NpkFile item_pack;
+    memset(&item_pack, 0, sizeof(item_pack));
+    npk_load(&item_pack, "games/yphz", "Mainitem.gp");
     ImageDecoded cur_evt_cg;
     memset(&cur_evt_cg, 0, sizeof(cur_evt_cg));
     int cur_evt_cg_blk = -1;
@@ -6562,7 +6676,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         !vm38cd_map_sndata_file(&vm, "games/yphz/Sndata.gp", 0)) {
         printf("[VM38CD-SDL] FAIL (vm/sndata load)\n");
         vm38cd_destroy(&vm);
-        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack);
+        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack);
     free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
         hal_video_shutdown();
         return;
@@ -7826,7 +7940,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             TreasureBonus s33_tb = treasure_officer_bonus(&s33_tr, s33_oid);
             s33_bsum = s33_tb.lead + s33_tb.war + s33_tb.intel + s33_tb.politics;
             s33_msg = (strlen(vm.msg_last_text) >= 12u) ? 1 : 0;
-            vm38cd_draw_officer_treasure_badge(&s33_tr, s33_fid, s33_oid);
+            vm38cd_draw_officer_treasure_badge(&s33_tr, &item_pack, s33_fid, s33_oid);
             if (s33_item >= 0 && treasure_confiscate(&s33_tr, &s33_sc, s33_item, s33_fid) &&
                 s33_tr.owner_officer[s33_item] == -1) {
                 s33_conf = 1;
@@ -7846,12 +7960,71 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                res_off_tr_ok ? 1 : 0, s33_item, s33_oid, s33_bsum, s33_conf, s33_msg,
                vm38cd_status_str(s33_ret_st), s33_efc ? 1 : 0, s33_unh);
 
+        /* 34. TreasureState sidecar persistence + Clan-Elimination Seizure + Mainitem.gp 64x64 icon */
+        bool res_tr_persist_ok = false;
+        int s34_seized = 0, s34_sv = 0, s34_ld = 0, s34_match = 0, s34_fb = 0, s34_iw = 0, s34_ih = 0, s34_unh = 0;
+        bool s34_efc = false;
+        Vm38cdStatus s34_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        {
+            Scenario s34_sc = sc;
+            TreasureState s34_tr, s34_tr2, s34_fb_tr;
+            treasure_init(&s34_tr, &s34_sc);
+            /* Eliminate faction 1 (transfer all faction 1 castles to faction 0) */
+            for (int ci = 0; ci < s34_sc.num_castles; ci++) {
+                if (s34_sc.castles[ci].faction_id == 1) s34_sc.castles[ci].faction_id = 0;
+            }
+            s34_tr.owner_faction[1] = 1;
+            s34_tr.owner_officer[1] = -1;
+            CampaignChronicle s34_ch;
+            event_chronicle_init(&s34_ch);
+            int s34_first = -1;
+            s34_seized = vm38cd_try_seize_eliminated_clan_treasure(&s34_sc, &s34_tr, 1, 0,
+                                                                   &s34_ch, 1185, 3, 0x118503u, &s34_first);
+            if (vm38cd_treasure_save_slot(&s34_tr, VM38CD_USER_SAVEDATA_PATH, 4)) s34_sv = 1;
+            memset(&s34_tr2, 0, sizeof(s34_tr2));
+            if (s34_sv && vm38cd_treasure_load_slot(&s34_tr2, &s34_sc, VM38CD_USER_SAVEDATA_PATH, 4)) s34_ld = 1;
+            for (int i = 0; i < TREASURE_COUNT; i++) {
+                if (s34_tr2.owner_faction[i] == s34_tr.owner_faction[i] &&
+                    s34_tr2.owner_officer[i] == s34_tr.owner_officer[i]) {
+                    s34_match++;
+                }
+            }
+            bool fb_r = vm38cd_treasure_load_slot(&s34_fb_tr, &s34_sc, "/tmp/nonexistent_yphz_tr.gp", 9);
+            if (!fb_r && treasure_faction_item_count(&s34_fb_tr, 0) > 0) s34_fb = 1;
+
+            if (item_pack.data) {
+                ImageDecoded s34_ic;
+                memset(&s34_ic, 0, sizeof(s34_ic));
+                if (npk_decode(&item_pack, (s34_first >= 0) ? s34_first : 0, &s34_ic)) {
+                    s34_iw = s34_ic.width;
+                    s34_ih = s34_ic.height;
+                    free_decoded_image(&s34_ic);
+                }
+            }
+            prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s34_ret = 0u;
+            s34_ret_st = vm38cd_start_resident_entry(&vm, 1, &s34_ret);
+            s34_efc = vm.yielded_at_0efc;
+            s34_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+            res_tr_persist_ok = (s34_seized >= 1 && s34_ch.count == 1 && s34_sv == 1 && s34_ld == 1 &&
+                                 s34_match == TREASURE_COUNT && s34_fb == 1 &&
+                                 s34_iw == 64 && s34_ih == 64 &&
+                                 s34_ret_st == VM38CD_YIELD && s34_efc && s34_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_treasure_seize_persist ok=%d seized=%d sv=%d ld=%d match=%d/%d fb=%d icon=%dx%d ret_st=%s efc=%d unh=%d\n",
+               res_tr_persist_ok ? 1 : 0, s34_seized, s34_sv, s34_ld, s34_match, TREASURE_COUNT,
+               s34_fb, s34_iw, s34_ih, vm38cd_status_str(s34_ret_st), s34_efc ? 1 : 0, s34_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
-        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack);
+        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack);
         free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
         hal_video_shutdown();
         return;
@@ -8621,6 +8794,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 if (vm38cd_save_dos_savedata_slot(&vm, &sc, &camp, player_fid, slot_sel,
                                                   VM38CD_USER_SAVEDATA_PATH, &sstp)) {
                     (void)vm38cd_chronicle_save_slot(&res_chronicle, VM38CD_USER_SAVEDATA_PATH, slot_sel);
+                    (void)vm38cd_treasure_save_slot(&res_treasures, VM38CD_USER_SAVEDATA_PATH, slot_sel);
                     dos_used_slots = vm38cd_scan_savedata_slots_at(VM38CD_USER_SAVEDATA_PATH, dos_slots);
                     snprintf(last_log, sizeof(last_log),
                              "SAVED S%02d -> %s (%u/%02u F#%02d chron=%d, %u st)",
@@ -8656,6 +8830,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                         tgt_idx = 0; cur_portrait_oid = -1;
                         (void)vm38cd_chronicle_load_slot(&res_chronicle, vm38cd_active_savedata_path(),
                                                          slot_sel, (int)camp.year, (int)camp.month);
+                        (void)vm38cd_treasure_load_slot(&res_treasures, &sc, vm38cd_active_savedata_path(), slot_sel);
                         chronicle_scroll = 0;
                         if (savedata_return_to_res) {
                             savedata_return_to_res = false;
@@ -9096,6 +9271,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 size_t sb = 0u;
                 if (vm38cd_quicksave(&vm, &sc, &camp, "vm38cd_quicksave.sav", &sh, &sb)) {
                     (void)vm38cd_chronicle_save_slot(&res_chronicle, "vm38cd_quicksave.sav", -1);
+                    (void)vm38cd_treasure_save_slot(&res_treasures, "vm38cd_quicksave.sav", -1);
                     snprintf(last_log, sizeof(last_log), "SAVED vm38cd_quicksave.sav (%uB, hash=0x%08X)",
                              (unsigned)sb, (unsigned)sh);
                 } else {
@@ -9107,6 +9283,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 if (vm38cd_quickload(&vm, &sc, &camp, "vm38cd_quicksave.sav", &lh)) {
                     (void)vm38cd_chronicle_load_slot(&res_chronicle, "vm38cd_quicksave.sav", -1,
                                                      (int)camp.year, (int)camp.month);
+                    (void)vm38cd_treasure_load_slot(&res_treasures, &sc, "vm38cd_quicksave.sav", -1);
                     chronicle_scroll = 0;
                     battle_modal = false;
                     officer_modal = false;
@@ -9137,6 +9314,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             } else if (trigger_bat_cmd && battle_modal) {
                 uint32_t b_stp = 0u;
                 char bdet[96] = {0};
+                int pre_att_fid = (vm_ks.from_castle >= 0 && vm_ks.from_castle < sc.num_castles) ? sc.castles[vm_ks.from_castle].faction_id : -1;
+                int pre_def_fid = (vm_ks.to_castle >= 0 && vm_ks.to_castle < sc.num_castles) ? sc.castles[vm_ks.to_castle].faction_id : -1;
                 if (bat_cmd_sel == 6) {
                     int g = 0;
                     while (!vm_ks.finished && g < 30) {
@@ -9179,6 +9358,15 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     camp.active_clans = clans;
                     camp.total_troops = tot_trp;
                     vm38cd_format_battle_report_msg(&vm, &sc, &vm_ks);
+                    if (vm_ks.victory) {
+                        int seized_item = -1;
+                        (void)vm38cd_try_seize_eliminated_clan_treasure(&sc, &res_treasures,
+                                                                        pre_def_fid, pre_att_fid,
+                                                                        &res_chronicle,
+                                                                        (int)camp.year, (int)camp.month,
+                                                                        (uint32_t)(camp.year * 16 + camp.month + vm_ks.to_castle),
+                                                                        &seized_item);
+                    }
                     if (fmbank_ok) {
                         fmdrv_play_se(&fmdrv, vm_ks.victory ? OPL2_SE_FANFARE : OPL2_SE_SWORD, !bgm_muted);
                     }
@@ -9316,7 +9504,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 vm38cd_draw_officer_modal(&sc, &vm, sel_castle, cur_tgt,
                                           cur_oids, cur_noff, off_sel, off_act_sel,
                                           &cur_portrait);
-                vm38cd_draw_officer_treasure_badge(&res_treasures, player_fid,
+                vm38cd_draw_officer_treasure_badge(&res_treasures, &item_pack, player_fid,
                                                    (cur_noff > 0) ? cur_oids[off_sel] : -1);
             }
             if (fmbank_ok) {
@@ -9343,7 +9531,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     vm38cd_abort_resident(&vm);
     vm38cd_destroy(&vm);
     fmdrv_player_shutdown(&fmdrv);
-    free_decoded_image(&cur_end_cg); free_decoded_image(&cur_evt_cg); npk_free(&evt_pack);
+    free_decoded_image(&cur_end_cg); free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack);
     free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
     hal_video_shutdown();
 }

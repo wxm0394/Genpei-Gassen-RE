@@ -783,3 +783,19 @@ Wired heirloom / famous horse bestowal (`treasure_grant`) and confiscation (`tre
 - **Self-Test & Regression**:
   - Added Test #33 (`resident_officer_treasure`) and Check #258 verifying heirloom bestowal (`item=0`, `oid=188`, `bonus=16`), `Message.gp` decode (`msg=1`), confiscation (`conf=1`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `258/258 PASS` in `tools/run_regression.sh`.
+
+
+## 48. `TreasureState` Sidecar Persistence, Clan-Elimination Heirloom Seizure & `Mainitem.gp` 64×64 Icons
+
+Completed the full heirloom / famous horse lifecycle across `0x1EF7C` / `0x214E8` without altering `sizeof(Scenario) == 71274`, `YPHZSNAP` v3 (`72076` bytes), or PC-98 binary `Savedata.gp` layout (`src/main.c`):
+
+- **Per-Slot & QuickSave `TreasureState` Persistence (`vm38cd_treasure_save_slot()`, `vm38cd_treasure_load_slot()`)**:
+  - Saves/loads all 19 heirlooms (`TRv1` header + `owner_faction` / `owner_officer` pairs) to `<save_path>.s<01..10>.treasures` alongside 10-slot `saves/Savedata.gp` and to `vm38cd_quicksave.sav.treasures` alongside QuickSave (`F5`/`F9`).
+  - Gracefully falls back to `treasure_init()` when loading legacy PC-98 `games/yphz/Savedata.gp` slots without a sidecar file.
+- **Clan-Elimination Heirloom Seizure (`vm38cd_try_seize_eliminated_clan_treasure()`)**:
+  - Wired into `0x214E8` battle completion (`vm_ks.finished && vm_ks.victory`): when the defeated faction holds 0 remaining castles, automatically seizes all of its remaining heirlooms via `treasure_seize()` into the victor's vault and logs the seizure into `CampaignChronicle`.
+- **Authentic `Mainitem.gp` 64×64 Heirloom Icons (`vm38cd_draw_officer_treasure_badge()`)**:
+  - Loads `games/yphz/Mainitem.gp` (`item_pack`) alongside `Mainevt.gp` and renders the selected officer's equipped heirloom (or first clan heirloom) icon in `officer_modal` next to the vault & stat-bonus bar.
+- **Self-Test & Regression**:
+  - Added Test #34 (`resident_treasure_seize_persist`) and Check #259 verifying clan-elimination seizure (`seized=2`), `TRv1` sidecar round-trip (`sv=1 ld=1 match=19/19`), missing-sidecar fallback (`fb=1`), `Mainitem.gp` `64x64` icon decode (`icon=64x64`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `259/259 PASS` in `tools/run_regression.sh`.

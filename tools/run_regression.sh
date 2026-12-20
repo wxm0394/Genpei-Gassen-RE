@@ -470,6 +470,7 @@ check "VM38CD-SDL 0x1EF7C Campaign Ending (Unification/Defeat) -> Edmusic.gp T24
 check "VM38CD-SDL 9-bit P-Code Strategic/Battle Events & CampaignChronicle in 0x1EF7C" "\[VM38CD-SDL\] resident_pcode_events_chronicle ok=1 strat_bit=0x0001 bat_bit=0x0100 mor=70->100 msg=1 entries=3 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL CampaignChronicle Sidecar Sync with saves/Savedata.gp" "\[VM38CD-SDL\] resident_chronicle_savedata_sync ok=1 sv=1 ld=1 match=3/3 fb=1 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x1EF7C Officer Personnel Treasure/Heirloom Bestowal & Confiscation" "\[VM38CD-SDL\] resident_officer_treasure ok=1 item=[0-9]+ oid=[0-9]+ bonus=[1-9][0-9]* conf=1 msg=1 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL TreasureState Persistence, Clan-Elimination Seizure & Mainitem.gp 64x64" "\[VM38CD-SDL\] resident_treasure_seize_persist ok=1 seized=[1-9][0-9]* sv=1 ld=1 match=19/19 fb=1 icon=64x64 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 
