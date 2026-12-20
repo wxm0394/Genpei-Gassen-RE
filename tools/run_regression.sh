@@ -473,6 +473,7 @@ check "VM38CD-SDL 0x1EF7C Officer Personnel Treasure/Heirloom Bestowal & Confisc
 check "VM38CD-SDL TreasureState Persistence, Clan-Elimination Seizure & Mainitem.gp 64x64" "\[VM38CD-SDL\] resident_treasure_seize_persist ok=1 seized=[1-9][0-9]* sv=1 ld=1 match=19/19 fb=1 icon=64x64 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x214E8 Treasure/Famous Horse Battle, Duel & Safe Retreat Modifiers" "\[VM38CD-SDL\] resident_treasure_battle_duel_mod ok=1 chg=[1-9][0-9]*>[1-9][0-9]* duel_w=\+[1-9][0-9]* duel_d=[1-9][0-9]*>[1-9][0-9]* ret=[1-9][0-9]*->0 war_rest=1 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x214E8 Interactive Duel Close-Up (Hkumi/Hikback/Hikuchi 4-Branch + BGM T10->T8)" "\[VM38CD-SDL\] resident_duel_closeup_branches ok=1 hkumi=[1-9][0-9]*x[1-9][0-9]* hikback=[1-9][0-9]*x[1-9][0-9]* frames=[3-9][0-9]*\([0-9]+,[0-9]+,[0-9]+,[0-9]+\) ex=[2-3] win=[01] war_rest=1 bgm=10->8 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL 0x214E8 Post-Siege Prisoner Disposition (Recruit/Release/Execute + Chronicle)" "\[VM38CD-SDL\] resident_prisoner_disposition ok=1 ref=1 rec=1 prest=110->95 chron=3 msg=1 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

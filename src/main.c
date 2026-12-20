@@ -4851,6 +4851,125 @@ static void vm38cd_draw_duel_modal(const Scenario *sc, const KassenState *ks,
     }
 }
 
+static bool vm38cd_exec_prisoner_action(Vm38cd *vm, Scenario *sc,
+                                        int victor_fid, int victor_cid, int pow_oid,
+                                        KassenPrisonerAction action,
+                                        int *prestige_inout, int *rank_inout,
+                                        CampaignChronicle *chron, int year, int month,
+                                        char *out_log, size_t log_sz) {
+    if (!vm || !sc || pow_oid < 0 || pow_oid >= sc->num_officers) return false;
+    bool ok = kassen_resolve_prisoner(sc, victor_fid, victor_cid, pow_oid, action, prestige_inout);
+    if (ok) {
+        if (prestige_inout && rank_inout) {
+            *rank_inout = turn_court_rank_for_prestige(*prestige_inout);
+        }
+        vm38cd_map_scenario(vm, sc);
+    }
+
+    /* Decode authentic Message.gp dialogue under cooperative yield guard */
+    {
+        bool prev_yield = vm->yield_on_event_poll;
+        bool prev_sw = vm->enable_switch_w;
+        bool prev_rq = vm->enable_ret_quote;
+        vm->yield_on_event_poll = false;
+        vm->enable_switch_w = true;
+        vm->enable_ret_quote = true;
+        uint32_t prest_v = prestige_inout ? (uint32_t)(*prestige_inout) : 0u;
+        vm38cd_hal_set_msg_context(vm, (uint16_t)(victor_cid >= 0 ? victor_cid : 0),
+                                   (uint16_t)pow_oid, (uint16_t)pow_oid,
+                                   prest_v, (uint32_t)sc->officers[pow_oid].loyalty, NULL, NULL);
+        uint16_t ma[1] = { 4u };
+        uint32_t mret = 0u;
+        (void)vm38cd_call(vm, 0x2CCC2u, ma, 1, &mret);
+        vm->yield_on_event_poll = prev_yield;
+        vm->enable_switch_w = prev_sw;
+        vm->enable_ret_quote = prev_rq;
+    }
+
+    const char *act_str = kassen_pow_action_ascii(action);
+    if (ok && chron) {
+        char cline[64];
+        snprintf(cline, sizeof(cline), "POW OFF#%03d: %s (C#%02d)", pow_oid, act_str, victor_cid);
+        event_chronicle_add(chron, year, month, 1, cline);
+    }
+    if (out_log && log_sz > 0) {
+        if (ok) {
+            snprintf(out_log, log_sz, "POW OFF#%03d %s OK (C#%02d PREST=%d)",
+                     pow_oid, act_str, victor_cid, prestige_inout ? *prestige_inout : 0);
+        } else {
+            snprintf(out_log, log_sz, "POW OFF#%03d REFUSED %s (LOY=%d>=92)",
+                     pow_oid, act_str, (int)sc->officers[pow_oid].loyalty);
+        }
+    }
+    return ok;
+}
+
+static void vm38cd_draw_pow_modal(const Scenario *sc, const Vm38cd *vm,
+                                  int victor_cid, int pow_oid, int pow_sel,
+                                  bool pow_done, int prestige,
+                                  const ImageDecoded *portrait, const char *status_txt) {
+    if (!sc || !vm || pow_oid < 0 || pow_oid >= sc->num_officers) return;
+    const int mx = 48, my = 44, mw = 544, mh = 224;
+    hal_video_fill_rect(mx, my, mw, mh, 1u);
+    hal_video_draw_rect(mx, my, mw, mh, 7u);
+    hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 6u);
+
+    char hdr[72];
+    snprintf(hdr, sizeof(hdr), "捕虜処遇 [0x214E8 落城] OFF#%03d C#%02d", pow_oid, victor_cid);
+    vm38cd_draw_ui_text(mx + 12, my + 8, hdr, hdr, 6u);
+
+    /* Left: Officer portrait + stats */
+    const int px = mx + 14, py = my + 34;
+    hal_video_fill_rect(px - 2, py - 2, 68, 84, 0u);
+    hal_video_draw_rect(px - 2, py - 2, 68, 84, 7u);
+    if (portrait && portrait->pixels && portrait->width > 0 && portrait->height > 0) {
+        int pw = (portrait->width > 64) ? 64 : portrait->width;
+        int ph = (portrait->height > 80) ? 80 : portrait->height;
+        hal_video_blit_indexed(px, py, pw, ph, portrait->pixels, portrait->width);
+    }
+
+    const ScenarioOfficer *o = &sc->officers[pow_oid];
+    char st1[48], st2[48], st3[48];
+    snprintf(st1, sizeof(st1), "LEAD:%-3d WAR:%-3d", (int)o->lead, (int)o->war);
+    snprintf(st2, sizeof(st2), "INT :%-3d POL:%-3d", (int)o->intel, (int)o->politics);
+    snprintf(st3, sizeof(st3), "LOY :%-3d PREST:%d", (int)o->loyalty, prestige);
+    hal_video_draw_string_8x16(px + 76, py + 4,  st1, 7u);
+    hal_video_draw_string_8x16(px + 76, py + 24, st2, 7u);
+    hal_video_draw_string_8x16(px + 76, py + 44, st3, (o->loyalty >= 92) ? 2u : 6u);
+    hal_video_draw_string_8x16(px + 76, py + 66,
+                               (o->loyalty >= 92) ? "NOTE: High Loy (>=92)" : "NOTE: Recruitable",
+                               (o->loyalty >= 92) ? 2u : 4u);
+
+    /* Right: 3 Prisoner Disposition Choices */
+    const int rx = mx + 296, ry0 = my + 32, rw = mw - 310;
+    hal_video_fill_rect(rx, ry0, rw, 118, 0u);
+    hal_video_draw_rect(rx, ry0, rw, 118, 7u);
+    const char *pcmds[3] = {
+        "1:登用する [RECRUIT]",
+        "2:釈放する [P+10]",
+        "3:首を切る [P-15]"
+    };
+    for (int i = 0; i < 3; i++) {
+        int ry = ry0 + 10 + i * 34;
+        if (i == pow_sel && !pow_done) {
+            hal_video_fill_rect(rx + 6, ry - 2, rw - 12, 24, (i == 2) ? 2u : 3u);
+        }
+        vm38cd_draw_ui_text(rx + 10, ry, pcmds[i], pcmds[i],
+                            (i == pow_sel && !pow_done) ? 7u : 6u);
+    }
+
+    /* Bottom status / prompt */
+    hal_video_fill_rect(mx + 12, my + 160, mw - 24, 52, 0u);
+    hal_video_draw_rect(mx + 12, my + 160, mw - 24, 52, pow_done ? 6u : 3u);
+    const char *msg_line = (status_txt && status_txt[0] != '\0')
+                           ? status_txt
+                           : ((vm->msg_last_text[0] != '\0') ? vm->msg_last_text : "Choose prisoner disposition (1-3)");
+    vm38cd_draw_ui_text(mx + 20, my + 166, msg_line, msg_line, 7u);
+    hal_video_draw_string_8x16(mx + 20, my + 188,
+                               pow_done ? "ENTER/ESC: Return to Battle Summary" : "1-3 / Click: Decide  ESC: Close",
+                               pow_done ? 6u : 3u);
+}
+
 static int vm38cd_collect_castle_officers(const Scenario *sc, const Vm38cd *vm,
                                           int cid, int out_oids[32]) {
     if (!sc || !vm || !out_oids || cid < 0 || cid >= sc->num_castles) return 0;
@@ -8523,8 +8642,80 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s36_f0, s36_f1, s36_f2, s36_f3, s36_ex, s36_win, s36_war_rest,
                s36_trk_d, s36_trk_b, vm38cd_status_str(s36_ret_st), s36_efc ? 1 : 0, s36_unh);
 
+        /* 37. 0x214E8 Post-Siege Prisoner Disposition (Recruit / Release / Execute + Kaodata Portrait + Chronicle) */
+        bool res_pow_ok = false;
+        int s37_ref = 0, s37_rec = 0, s37_rel_p = 0, s37_exe_p = 0, s37_chr = 0, s37_msg = 0, s37_unh = 0;
+        bool s37_efc = false;
+        Vm38cdStatus s37_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        {
+            Scenario s37_sc = sc;
+            int s37_cid = 1;
+            int s37_oid = s37_sc.castles[s37_cid].lord_officer_id;
+            if (s37_oid < 0 || s37_oid >= s37_sc.num_officers) s37_oid = 1;
+            int s37_prest = 100, s37_rank = 0;
+            CampaignChronicle s37_ch;
+            event_chronicle_init(&s37_ch);
+            char plog[96] = {0};
+
+            /* (a) High loyalty (>=92) refuses recruit */
+            s37_sc.officers[s37_oid].loyalty = 95u;
+            bool r_ref = vm38cd_exec_prisoner_action(&vm, &s37_sc, 0, s37_cid, s37_oid,
+                                                     KASSEN_POW_RECRUIT, &s37_prest, &s37_rank,
+                                                     &s37_ch, 1182, 4, plog, sizeof(plog));
+            if (!r_ref) s37_ref = 1;
+
+            /* (b) Lower loyalty (<92) recruits into player faction 0 at captured castle */
+            s37_sc.officers[s37_oid].loyalty = 70u;
+            bool r_rec = vm38cd_exec_prisoner_action(&vm, &s37_sc, 0, s37_cid, s37_oid,
+                                                     KASSEN_POW_RECRUIT, &s37_prest, &s37_rank,
+                                                     &s37_ch, 1182, 4, plog, sizeof(plog));
+            if (r_rec && s37_sc.officers[s37_oid].faction_id == 0 &&
+                s37_sc.officers[s37_oid].castle_id == s37_cid &&
+                s37_sc.officers[s37_oid].loyalty == 60u) {
+                s37_rec = 1;
+            }
+            if (vm.msg_last_text[0] != '\0') s37_msg = 1;
+
+            /* (c) Release (+10 prestige) & Execute (-15 prestige, inactive) */
+            bool r_rel = vm38cd_exec_prisoner_action(&vm, &s37_sc, 0, s37_cid, s37_oid,
+                                                     KASSEN_POW_RELEASE, &s37_prest, &s37_rank,
+                                                     &s37_ch, 1182, 4, plog, sizeof(plog));
+            if (r_rel) s37_rel_p = s37_prest;
+            bool r_exe = vm38cd_exec_prisoner_action(&vm, &s37_sc, 0, s37_cid, s37_oid,
+                                                     KASSEN_POW_EXECUTE, &s37_prest, &s37_rank,
+                                                     &s37_ch, 1182, 4, plog, sizeof(plog));
+            if (r_exe && !s37_sc.officers[s37_oid].is_active && s37_sc.officers[s37_oid].castle_id == -1) {
+                s37_exe_p = s37_prest;
+            }
+            s37_chr = s37_ch.count;
+
+            /* Render prisoner modal with portrait & verify clean 0x1EF7C resume */
+            if (kao_data) {
+                decode_officer_portrait(s37_oid, &s37_sc, kao_data, kao_size, officer_offsets, &cur_portrait);
+            }
+            vm38cd_draw_pow_modal(&s37_sc, &vm, s37_cid, s37_oid, 0, true, s37_prest, &cur_portrait, plog);
+
+            prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s37_ret = 0u;
+            s37_ret_st = vm38cd_start_resident_entry(&vm, 1, &s37_ret);
+            s37_efc = vm.yielded_at_0efc;
+            s37_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_pow_ok = (s37_ref == 1 && s37_rec == 1 &&
+                          s37_rel_p == 110 && s37_exe_p == 95 &&
+                          s37_chr == 3 && s37_msg == 1 &&
+                          s37_ret_st == VM38CD_YIELD && s37_efc && s37_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_prisoner_disposition ok=%d ref=%d rec=%d prest=%d->%d chron=%d msg=%d ret_st=%s efc=%d unh=%d\n",
+               res_pow_ok ? 1 : 0, s37_ref, s37_rec, s37_rel_p, s37_exe_p, s37_chr, s37_msg,
+               vm38cd_status_str(s37_ret_st), s37_efc ? 1 : 0, s37_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -8627,6 +8818,11 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     bool duel_modal = false;
     int duel_branch_sel = 0;
     uint32_t duel_anim_tick = 0u;
+    bool pow_modal = false;
+    bool pow_done = false;
+    int pow_oid = -1;
+    int pow_sel = 0;
+    char pow_status[96] = {0};
     memset(&vm_ks, 0, sizeof(vm_ks));
     memset(&vm_ds, 0, sizeof(vm_ds));
     memset(&vm_gs, 0, sizeof(vm_gs));
@@ -9534,6 +9730,19 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                              vm_ks.victory ? "Captured" : "Held");
                     event_chronicle_add(&res_chronicle, (int)camp.year, (int)camp.month, 1, bchron);
                     vm38cd_format_battle_report_msg(&vm, &sc, &vm_ks);
+                    if (vm_ks.victory && !vm_ks.player_defends &&
+                        vm_ks.defender_officer >= 0 && vm_ks.defender_officer < sc.num_officers) {
+                        pow_oid = vm_ks.defender_officer;
+                        pow_sel = 0;
+                        pow_done = false;
+                        pow_status[0] = '\0';
+                        pow_modal = true;
+                        if (kao_data && cur_portrait_oid != pow_oid) {
+                            decode_officer_portrait(pow_oid, &sc, kao_data, kao_size,
+                                                    officer_offsets, &cur_portrait);
+                            cur_portrait_oid = pow_oid;
+                        }
+                    }
                 }
                 need_redraw = true;
             } else if (vm_ds.winner < 0) {
@@ -9571,10 +9780,52 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 }
                 need_redraw = true;
             }
+        } else if (battle_modal && pow_modal) {
+            bool exec_pow = false;
+            if (inp.key == YPHZ_KEY_ESCAPE ||
+                (pow_done && (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE || inp.lbutton_pressed))) {
+                pow_modal = false;
+                need_redraw = true;
+            } else if (!pow_done) {
+                if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
+                    pow_sel = (pow_sel > 0) ? (pow_sel - 1) : 2;
+                    need_redraw = true;
+                } else if (inp.key == YPHZ_KEY_DOWN || inp.key == YPHZ_KEY_S) {
+                    pow_sel = (pow_sel + 1) % 3;
+                    need_redraw = true;
+                } else if (inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_3) {
+                    pow_sel = (int)(inp.key - YPHZ_KEY_1);
+                    exec_pow = true;
+                } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
+                    exec_pow = true;
+                } else if (inp.lbutton_pressed && inp.mouse_x >= 344 && inp.mouse_x < 578 &&
+                           inp.mouse_y >= 84 && inp.mouse_y < 84 + 3 * 34) {
+                    pow_sel = (inp.mouse_y - 84) / 34;
+                    if (pow_sel < 0) pow_sel = 0;
+                    if (pow_sel > 2) pow_sel = 2;
+                    exec_pow = true;
+                }
+            }
+            if (exec_pow && !pow_done && pow_oid >= 0) {
+                bool pok = vm38cd_exec_prisoner_action(&vm, &sc, player_fid, vm_ks.to_castle, pow_oid,
+                                                       (KassenPrisonerAction)pow_sel,
+                                                       &court_prestige, &court_rank,
+                                                       &res_chronicle, (int)camp.year, (int)camp.month,
+                                                       pow_status, sizeof(pow_status));
+                snprintf(last_log, sizeof(last_log), "%s", pow_status);
+                if (pok) pow_done = true;
+                if (fmbank_ok) {
+                    Opl2SeId pse = (pow_sel == KASSEN_POW_RECRUIT && pok) ? OPL2_SE_FANFARE
+                                 : ((pow_sel == KASSEN_POW_EXECUTE) ? OPL2_SE_SWORD : OPL2_SE_CLICK);
+                    fmdrv_play_se(&fmdrv, pse, !bgm_muted);
+                }
+                need_redraw = true;
+            }
         } else if (battle_modal) {
             if (inp.key == YPHZ_KEY_ESCAPE ||
                 (vm_ks.finished && (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE || inp.lbutton_pressed))) {
                 duel_modal = false;
+                pow_modal = false;
                 vm_ks.duel_active = false;
                 battle_modal = false;
                 if (battle_return_to_res) {
@@ -9936,6 +10187,19 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                                                                         (int)camp.year, (int)camp.month,
                                                                         (uint32_t)(camp.year * 16 + camp.month + vm_ks.to_castle),
                                                                         &seized_item);
+                        if (!vm_ks.player_defends && vm_ks.defender_officer >= 0 &&
+                            vm_ks.defender_officer < sc.num_officers) {
+                            pow_oid = vm_ks.defender_officer;
+                            pow_sel = 0;
+                            pow_done = false;
+                            pow_status[0] = '\0';
+                            pow_modal = true;
+                            if (kao_data && cur_portrait_oid != pow_oid) {
+                                decode_officer_portrait(pow_oid, &sc, kao_data, kao_size,
+                                                        officer_offsets, &cur_portrait);
+                                cur_portrait_oid = pow_oid;
+                            }
+                        }
                     }
                     if (fmbank_ok) {
                         fmdrv_play_se(&fmdrv, vm_ks.victory ? OPL2_SE_FANFARE : OPL2_SE_SWORD, !bgm_muted);
@@ -10068,6 +10332,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     vm38cd_draw_duel_modal(&sc, &vm_ks, &vm_ds, &res_treasures,
                                            &hkumi_pack, &hikback_pack, &hikuchi_bank,
                                            duel_branch_sel, duel_anim_tick);
+                } else if (pow_modal) {
+                    vm38cd_draw_pow_modal(&sc, &vm, vm_ks.to_castle, pow_oid, pow_sel, pow_done,
+                                          court_prestige, &cur_portrait, pow_status);
                 } else {
                     vm38cd_draw_battle_modal(&sc, &vm, &vm_ks, &vm_gs, &res_treasures, bat_cmd_sel, bat_att_form);
                 }

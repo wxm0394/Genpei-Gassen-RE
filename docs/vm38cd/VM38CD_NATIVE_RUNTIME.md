@@ -835,3 +835,19 @@ Wired the standalone interactive single-combat close-up modal (`duel_modal`) dir
 - **Self-Test & Regression**:
   - Added Test #36 (`resident_duel_closeup_branches`) and Check #261 verifying `hkumi=208x160`, `hikback=288x176`, `frames=36(0,9,18,27)`, 3-exchange duel resolution (`ex=3 win=0 war_rest=1`), BGM routing (`bgm=10->8`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `261/261 PASS` in `tools/run_regression.sh`.
+
+
+## 51. `0x214E8` Post-Siege Prisoner Disposition Modal (`kassen_resolve_prisoner`)
+
+Wired the post-capture prisoner disposition workflow (`pow_modal`) directly into `0x214E8` castle-capture resolution (`src/main.c`):
+
+- **Automatic Trigger on Castle Capture**:
+  - Whenever a player offensive siege finishes in victory (`vm_ks.finished && vm_ks.victory && !vm_ks.player_defends`) — via regular siege commands (`CHARGE`/`VOLLEY`/`FIRE`/`AGITATE`/`AUTO`) or a decisive `duel_modal` victory — and the defending commander (`defender_officer`) is captured, `pow_modal` opens automatically and decodes the officer's authentic `Kaodata.gp` 64×80 portrait.
+- **Disposition Execution (`vm38cd_exec_prisoner_action()`)**:
+  - Supports all 3 `Main.exe` (`0x519fe..0x51b49`) actions via `kassen_resolve_prisoner()`: `1:登用する` (Recruit; refused when `loyalty >= 92`, otherwise joins victor at `loyalty = 60` in the captured castle), `2:釈放する` (Release; `+10` court prestige), and `3:首を切る` (Execute; `-15` court prestige, removes officer from active roster).
+  - Updates `court_rank`, syncs officer state back into `0x556F` VM RAM (`vm38cd_map_scenario`), decodes an authentic `Message.gp` line via `0x2CCC2` under the cooperative yield guard, appends the outcome to `CampaignChronicle`, and plays action-specific OPL2 SE (`OPL2_SE_FANFARE` / `OPL2_SE_CLICK` / `OPL2_SE_SWORD`).
+- **Prisoner Modal HUD (`vm38cd_draw_pow_modal()`)**:
+  - Displays the captured officer's portrait, `LEAD`/`WAR`/`INT`/`POL`/`LOY` stats, recruitability indicator (`LOY >= 92` warning), current court prestige, 3 interactive disposition buttons (keyboard `1–3`, arrows+Enter, or mouse click), and status bar.
+- **Self-Test & Regression**:
+  - Added Test #37 (`resident_prisoner_disposition`) and Check #262 verifying high-loyalty refusal (`ref=1`), recruit (`rec=1`), release/execute prestige transitions (`prest=110->95`), chronicle logging (`chron=3`), `Message.gp` decode (`msg=1`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `262/262 PASS` in `tools/run_regression.sh`.
