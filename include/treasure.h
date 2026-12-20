@@ -63,4 +63,20 @@ int treasure_seize(TreasureState *tr, int defeated_faction, int victor_faction,
 int  treasure_price(int item);
 bool treasure_confiscate(TreasureState *tr, Scenario *sc, int item, int faction);
 
+// Battle / Duel / Retreat modifiers from equipped heirlooms & famous horse (名馬磨墨)
+#define TREASURE_ITEM_HORSE_SURUSUMI 18
+
+typedef struct {
+    int  lead_bonus;         // Total 統率 bonus from equipped heirlooms
+    int  war_bonus;          // Total 武力 bonus from equipped heirlooms
+    int  intel_bonus;        // Total 知略 bonus from equipped heirlooms
+    bool has_famous_horse;   // Equipped 名馬磨墨 (item 18): charge shock + safe retreat
+    bool has_famous_blade;   // Equipped high-war blade/weapon (war >= 6)
+    int  charge_dmg_pct;     // Extra % damage on CHARGE
+    int  duel_war_bonus;     // Effective 武力 modifier during DUEL
+    int  retreat_loss_pct;   // Pursuit casualty % on RETREAT (0 with famous horse)
+} TreasureBattleMod;
+
+TreasureBattleMod treasure_officer_battle_mod(const TreasureState *tr, int officer);
+
 #endif // YPHZ_TREASURE_H

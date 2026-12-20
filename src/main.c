@@ -4190,14 +4190,18 @@ static void vm38cd_measure_unit_delta(const Vm38cd *vm, int uid, int oid,
 }
 
 static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
-                                  KassenGridState *gs, Vm38cdBattleAction act,
+                                  KassenGridState *gs, const TreasureState *tr,
+                                  Vm38cdBattleAction act,
                                   int att_form, uint32_t *out_steps,
                                   Vm38cdBattleDelta *out_delta,
                                   char *out_detail, size_t detail_sz) {
     if (!vm || !sc || !ks || ks->finished) return false;
     int att_off = (ks->attacker_officer >= 0) ? ks->attacker_officer : 0;
     int def_off = (ks->defender_officer >= 0) ? ks->defender_officer : 1;
+    TreasureBattleMod att_tm = treasure_officer_battle_mod(tr, att_off);
+    TreasureBattleMod def_tm = treasure_officer_battle_mod(tr, def_off);
     int att_intel = (att_off >= 0 && att_off < sc->num_officers) ? sc->officers[att_off].intel : 60;
+    att_intel += att_tm.intel_bonus;
     if (att_intel < 30) att_intel = 30;
 
     uint16_t att_fac = (uint16_t)sc->castles[ks->from_castle].faction_id;
@@ -4243,7 +4247,7 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
         int fire_dmg = (bd.vm_def_loss > 0) ? bd.vm_def_loss : (28 + att_intel / 3);
         if (bd.vm_def_loss > 0) bd.vm_takeover = true;
         if (f_adv > 0) fire_dmg += 12;
-        int wall_dmg = 22 + att_intel / 6;
+        int wall_dmg = 22 + att_intel / 6 + (att_tm.intel_bonus / 2);
         if (tile == 2u) { fire_dmg = (fire_dmg * 3) / 2; wall_dmg += 10; }
         else if (tile == 4u) { fire_dmg /= 2; wall_dmg /= 2; }
         if (fire_dmg > ks->def_troops) fire_dmg = ks->def_troops;
@@ -4346,7 +4350,52 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
         int prev_att = ks->att_troops;
         int prev_def_mor = ks->def_morale;
         int prev_att_mor = ks->att_morale;
+        uint8_t saved_att_war = 0u, saved_def_war = 0u;
+        bool patched_att_war = false, patched_def_war = false;
+        if (kcmd == KASSEN_CMD_DUEL && tr != NULL) {
+            if (att_off >= 0 && att_off < sc->num_officers && att_tm.duel_war_bonus > 0) {
+                saved_att_war = sc->officers[att_off].war;
+                int nw = (int)saved_att_war + att_tm.duel_war_bonus;
+                sc->officers[att_off].war = (uint8_t)(nw > 120 ? 120 : nw);
+                patched_att_war = true;
+            }
+            if (def_off >= 0 && def_off < sc->num_officers && def_tm.duel_war_bonus > 0) {
+                saved_def_war = sc->officers[def_off].war;
+                int nw = (int)saved_def_war + def_tm.duel_war_bonus;
+                sc->officers[def_off].war = (uint8_t)(nw > 120 ? 120 : nw);
+                patched_def_war = true;
+            }
+        }
         kassen_command(ks, sc, kcmd);
+        if (patched_att_war) sc->officers[att_off].war = saved_att_war;
+        if (patched_def_war) sc->officers[def_off].war = saved_def_war;
+
+        if (kcmd == KASSEN_CMD_DUEL && out_detail && detail_sz > 0) {
+            const char *dw_str = (ks->duel_winner == 0) ? "ATT WIN" : "DEF WIN";
+            if (att_tm.duel_war_bonus > 0) {
+                snprintf(out_detail, detail_sz, "DUEL[W+%d]: %s D-%d A-%d",
+                         att_tm.duel_war_bonus, dw_str, ks->last_def_loss, ks->last_att_loss);
+            } else {
+                snprintf(out_detail, detail_sz, "DUEL: %s D-%d A-%d",
+                         dw_str, ks->last_def_loss, ks->last_att_loss);
+            }
+        } else if (kcmd == KASSEN_CMD_RETREAT && tr != NULL) {
+            if (att_tm.has_famous_horse) {
+                ks->last_att_loss = 0;
+                ks->att_morale = (ks->att_morale + 5 <= 100) ? (ks->att_morale + 5) : 100;
+                if (out_detail && detail_sz > 0) {
+                    snprintf(out_detail, detail_sz, "RETREAT[HORSE:SAFE]: A-0");
+                }
+            } else {
+                int ploss = (ks->att_troops * att_tm.retreat_loss_pct) / 100;
+                if (ploss >= ks->att_troops) ploss = (ks->att_troops > 1) ? (ks->att_troops - 1) : 0;
+                ks->att_troops -= ploss;
+                ks->last_att_loss = ploss;
+                if (out_detail && detail_sz > 0) {
+                    snprintf(out_detail, detail_sz, "RETREAT[PURSUIT]: A-%d", ploss);
+                }
+            }
+        }
 
         /* Direct Main.exe P-Code Casualty & Morale Takeover when VM mutates 0x5F81/0x556F */
         if (kcmd == KASSEN_CMD_CHARGE || kcmd == KASSEN_CMD_VOLLEY) {
@@ -4354,8 +4403,12 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
             int att_dmg = prev_att - ks->att_troops;
             if (bd.vm_def_loss > 0 || bd.vm_att_loss > 0) {
                 bd.vm_takeover = true;
-                if (bd.vm_def_loss > 0) def_dmg = bd.vm_def_loss;
-                if (bd.vm_att_loss > 0) att_dmg = bd.vm_att_loss;
+                if (bd.vm_def_loss > 0) {
+                    def_dmg = (bd.vm_def_loss > prev_def / 2 && prev_def > 300) ? (prev_def / 2) : bd.vm_def_loss;
+                }
+                if (bd.vm_att_loss > 0) {
+                    att_dmg = (bd.vm_att_loss > prev_att / 2 && prev_att > 300) ? (prev_att / 2) : bd.vm_att_loss;
+                }
             }
             if (bd.vm_def_mor_drop > 0) {
                 bd.vm_takeover = true;
@@ -4382,6 +4435,38 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
                 def_dmg += def_dmg / 7;
             } else if (att_form == KASSEN_FORM_HOEN) {
                 att_dmg -= att_dmg / 5;
+            }
+
+            /* Apply equipped Heirloom & Famous Horse combat modifiers */
+            if (tr != NULL) {
+                if (kcmd == KASSEN_CMD_CHARGE) {
+                    if (att_tm.charge_dmg_pct > 0) {
+                        def_dmg = (def_dmg * (100 + att_tm.charge_dmg_pct)) / 100;
+                    }
+                    if (att_tm.has_famous_horse) {
+                        att_dmg = (att_dmg * 85) / 100;
+                        if (ks->defense > 5) ks->defense -= 5;
+                    }
+                    int def_mit = def_tm.lead_bonus + def_tm.war_bonus;
+                    if (def_mit > 25) def_mit = 25;
+                    if (def_mit > 0) {
+                        def_dmg = (def_dmg * (100 - def_mit)) / 100;
+                    }
+                    if (def_tm.war_bonus > 0) {
+                        att_dmg = (att_dmg * (100 + def_tm.war_bonus * 2)) / 100;
+                    }
+                } else if (kcmd == KASSEN_CMD_VOLLEY) {
+                    int vol_pct = (att_tm.war_bonus + att_tm.intel_bonus) * 2;
+                    if (vol_pct > 40) vol_pct = 40;
+                    if (vol_pct > 0) {
+                        def_dmg = (def_dmg * (100 + vol_pct)) / 100;
+                    }
+                    int def_vmit = def_tm.lead_bonus * 2;
+                    if (def_vmit > 20) def_vmit = 20;
+                    if (def_vmit > 0) {
+                        def_dmg = (def_dmg * (100 - def_vmit)) / 100;
+                    }
+                }
             }
 
             if (def_dmg < 0) def_dmg = 0;
@@ -4431,6 +4516,7 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
 
 static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
                                      const KassenState *ks, const KassenGridState *gs,
+                                     const TreasureState *tr,
                                      int bat_cmd_sel, int att_form) {
     if (!sc || !vm || !ks) return;
     const int mx = 14, my = 36, mw = 612, mh = 228;
@@ -4472,6 +4558,20 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
     snprintf(m_skl, sizeof(m_skl), "SKILLS:%d", gs ? gs->skill_uses : 0);
     hal_video_draw_string_8x16(tx - 2, ty + th + 6,  m_sub, 7u);
     hal_video_draw_string_8x16(tx - 2, ty + th + 24, m_skl, 5u);
+    if (tr != NULL) {
+        TreasureBattleMod htm = treasure_officer_battle_mod(tr, ks->attacker_officer);
+        if (htm.charge_dmg_pct > 0 || htm.duel_war_bonus > 0 || htm.has_famous_horse) {
+            char m_tr1[48], m_tr2[48];
+            snprintf(m_tr1, sizeof(m_tr1), "TR:C+%d%% W+%d", htm.charge_dmg_pct, htm.duel_war_bonus);
+            snprintf(m_tr2, sizeof(m_tr2), "%s%s",
+                     htm.has_famous_horse ? "[HORSE]" : "",
+                     htm.has_famous_blade ? "[BLADE]" : "");
+            hal_video_draw_string_8x16(tx - 2, ty + th + 42, m_tr1, 6u);
+            if (m_tr2[0] != '\0') {
+                hal_video_draw_string_8x16(tx - 2, ty + th + 60, m_tr2, 6u);
+            }
+        }
+    }
 
     /* Center: Siege status, formation counter matchup, troop/defense gauges, log */
     const int cx = tx + tw + 14;
@@ -6843,7 +6943,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         kassen_grid_init(&test_gs, &test_ks);
         int test_form = KASSEN_FORM_GYORIN;
         int form_adv = vm38cd_formation_counter(test_form, vm38cd_defender_formation(&test_ks));
-        vm38cd_draw_battle_modal(&sc, &vm, &test_ks, &test_gs, 3, test_form);
+        vm38cd_draw_battle_modal(&sc, &vm, &test_ks, &test_gs, NULL, 3, test_form);
         uint32_t bat_steps = 0u;
         int fire_dmg = 0, agit_drop = 0;
         char bdet[96];
@@ -6851,12 +6951,12 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             uint32_t s1 = 0u, s2 = 0u;
             int d_before = test_ks.def_troops;
             Vm38cdBattleDelta bd1, bd2;
-            vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, VM38CD_BAT_FIRE, test_form, &s1, &bd1, bdet, sizeof(bdet));
+            vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, NULL, VM38CD_BAT_FIRE, test_form, &s1, &bd1, bdet, sizeof(bdet));
             fire_dmg = d_before - test_ks.def_troops;
             bat_steps += s1;
             int m_before = test_ks.def_morale;
             if (!test_ks.finished) {
-                vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, VM38CD_BAT_AGITATE, test_form, &s2, &bd2, bdet, sizeof(bdet));
+                vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, NULL, VM38CD_BAT_AGITATE, test_form, &s2, &bd2, bdet, sizeof(bdet));
                 agit_drop = m_before - test_ks.def_morale;
                 bat_steps += s2;
             }
@@ -6867,14 +6967,14 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             uint32_t s_step = 0u;
             Vm38cdBattleDelta bdi;
             Vm38cdBattleAction bact = (bat_guard % 2 == 0) ? VM38CD_BAT_CHARGE : VM38CD_BAT_VOLLEY;
-            vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, bact, test_form, &s_step, &bdi, bdet, sizeof(bdet));
+            vm38cd_battle_step_vm(&vm, &sc, &test_ks, &test_gs, NULL, bact, test_form, &s_step, &bdi, bdet, sizeof(bdet));
             if (bdi.vm_takeover) vm_takeovers++;
             vm_loss_tot += bdi.vm_att_loss + bdi.vm_def_loss;
             vm_mor_tot  += bdi.vm_att_mor_drop + bdi.vm_def_mor_drop;
             bat_steps += s_step;
             bat_guard++;
         }
-        vm38cd_draw_battle_modal(&sc, &vm, &test_ks, &test_gs, 0, test_form);
+        vm38cd_draw_battle_modal(&sc, &vm, &test_ks, &test_gs, NULL, 0, test_form);
         const char *res_str = test_ks.victory ? "WIN" : (test_ks.retreated ? "RET" : "LOSE");
         bool bat_modal_ok = (tgt_cnt >= 1 && test_ks.finished && test_ks.turn >= 1 &&
                              bat_steps > 0u && vm.unhandled_count == 0);
@@ -7424,7 +7524,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             Vm38cdBattleAction ba = (s24_turns == 0) ? VM38CD_BAT_FIRE
                                   : ((s24_turns == 1) ? VM38CD_BAT_AGITATE
                                                       : ((s24_turns % 2 == 0) ? VM38CD_BAT_CHARGE : VM38CD_BAT_VOLLEY));
-            vm38cd_battle_step_vm(&vm, &sc, &s24_ks, &s24_gs, ba, KASSEN_FORM_GYORIN, &bs, NULL, s24_log, sizeof(s24_log));
+            vm38cd_battle_step_vm(&vm, &sc, &s24_ks, &s24_gs, NULL, ba, KASSEN_FORM_GYORIN, &bs, NULL, s24_log, sizeof(s24_log));
             s24_total_steps += bs;
             s24_turns++;
         }
@@ -7544,7 +7644,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             uint32_t bs = 0u;
             Vm38cdBattleAction ba = (s26_turns == 0) ? VM38CD_BAT_FIRE
                                   : ((s26_turns % 2 == 0) ? VM38CD_BAT_CHARGE : VM38CD_BAT_VOLLEY);
-            vm38cd_battle_step_vm(&vm, &sc, &s26_ks, &s26_gs, ba, KASSEN_FORM_GYORIN, &bs, NULL, s26_log, sizeof(s26_log));
+            vm38cd_battle_step_vm(&vm, &sc, &s26_ks, &s26_gs, NULL, ba, KASSEN_FORM_GYORIN, &bs, NULL, s26_log, sizeof(s26_log));
             s26_steps += bs;
             s26_turns++;
         }
@@ -8019,8 +8119,101 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                res_tr_persist_ok ? 1 : 0, s34_seized, s34_sv, s34_ld, s34_match, TREASURE_COUNT,
                s34_fb, s34_iw, s34_ih, vm38cd_status_str(s34_ret_st), s34_efc ? 1 : 0, s34_unh);
 
+        /* 35. 0x214E8 Battle & Duel Treasure/Famous Horse Modifiers (Charge + Duel Blade + Horse Safe Retreat) */
+        bool res_tr_bat_ok = false;
+        int s35_chg_base = 0, s35_chg_tr = 0, s35_duel_w = 0, s35_duel_d0 = 0, s35_duel_d1 = 0;
+        int s35_ret_plain = -1, s35_ret_horse = -1, s35_war_rest = 0, s35_unh = 0;
+        bool s35_efc = false;
+        Vm38cdStatus s35_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        {
+            Scenario s35_sc_a = sc, s35_sc_b = sc;
+            int s35_src = 0, s35_tgt = 1;
+            int s35_att = s35_sc_a.castles[s35_src].lord_officer_id;
+            int s35_def = s35_sc_a.castles[s35_tgt].lord_officer_id;
+            if (s35_att < 0) s35_att = 0;
+            if (s35_def < 0 || s35_def == s35_att) s35_def = (s35_att + 1) % s35_sc_a.num_officers;
+            int s35_att_fid = s35_sc_a.officers[s35_att].faction_id;
+            /* Equalize base war=60 to isolate blade duel bonus cleanly */
+            s35_sc_a.officers[s35_att].war = 60u;
+            s35_sc_a.officers[s35_def].war = 60u;
+            s35_sc_b.officers[s35_att].war = 60u;
+            s35_sc_b.officers[s35_def].war = 60u;
+
+            TreasureState s35_tr_empty, s35_tr_full;
+            treasure_init(&s35_tr_empty, &s35_sc_a);
+            treasure_init(&s35_tr_full, &s35_sc_b);
+            /* Equip 草薙剣 (item 2, war+9 lead+5) + 名馬磨墨 (item 18, lead+7 war+4) on attacker */
+            s35_tr_full.owner_faction[2] = s35_att_fid;
+            s35_tr_full.owner_officer[2] = s35_att;
+            s35_tr_full.owner_faction[TREASURE_ITEM_HORSE_SURUSUMI] = s35_att_fid;
+            s35_tr_full.owner_officer[TREASURE_ITEM_HORSE_SURUSUMI] = s35_att;
+            TreasureBattleMod s35_tm = treasure_officer_battle_mod(&s35_tr_full, s35_att);
+            s35_duel_w = s35_tm.duel_war_bonus;
+
+            /* (a) CHARGE comparison with identical seed */
+            KassenState ks_c0, ks_c1;
+            KassenGridState gs_c0, gs_c1;
+            char det35[96] = {0};
+            kassen_begin(&ks_c0, &s35_sc_a, s35_src, s35_tgt, s35_att);
+            ks_c0.defender_officer = s35_def;
+            ks_c0.att_troops = 5000; ks_c0.def_troops = 5000; ks_c0.defense = 300; ks_c0.rng = 0x11851185u;
+            ks_c1 = ks_c0;
+            kassen_grid_init(&gs_c0, &ks_c0);
+            kassen_grid_init(&gs_c1, &ks_c1);
+            vm38cd_battle_step_vm(&vm, &s35_sc_a, &ks_c0, &gs_c0, &s35_tr_empty, VM38CD_BAT_CHARGE, KASSEN_FORM_GYORIN, NULL, NULL, det35, sizeof(det35));
+            vm38cd_battle_step_vm(&vm, &s35_sc_b, &ks_c1, &gs_c1, &s35_tr_full,  VM38CD_BAT_CHARGE, KASSEN_FORM_GYORIN, NULL, NULL, det35, sizeof(det35));
+            s35_chg_base = ks_c0.last_def_loss;
+            s35_chg_tr   = ks_c1.last_def_loss;
+
+            /* (b) DUEL comparison with identical seed (blade boosts war + restores base war) */
+            KassenState ks_d0, ks_d1;
+            kassen_begin(&ks_d0, &s35_sc_a, s35_src, s35_tgt, s35_att);
+            ks_d0.defender_officer = s35_def;
+            ks_d0.att_troops = 1200; ks_d0.def_troops = 1200; ks_d0.defense = 300; ks_d0.rng = 0x00001234u;
+            ks_d1 = ks_d0;
+            vm38cd_battle_step_vm(&vm, &s35_sc_a, &ks_d0, NULL, &s35_tr_empty, VM38CD_BAT_DUEL, KASSEN_FORM_GYORIN, NULL, NULL, det35, sizeof(det35));
+            vm38cd_battle_step_vm(&vm, &s35_sc_b, &ks_d1, NULL, &s35_tr_full,  VM38CD_BAT_DUEL, KASSEN_FORM_GYORIN, NULL, NULL, det35, sizeof(det35));
+            s35_duel_d0 = ks_d0.last_def_loss;
+            s35_duel_d1 = ks_d1.last_def_loss;
+            s35_war_rest = (s35_sc_b.officers[s35_att].war == 60u && s35_sc_b.officers[s35_def].war == 60u) ? 1 : 0;
+
+            /* (c) RETREAT comparison: plain pursuit casualties vs 名馬磨墨 zero-loss escape */
+            KassenState ks_r0, ks_r1;
+            kassen_begin(&ks_r0, &s35_sc_a, s35_src, s35_tgt, s35_att);
+            ks_r0.defender_officer = s35_def;
+            ks_r0.att_troops = 1000; ks_r0.def_troops = 1000; ks_r0.defense = 300; ks_r0.rng = 0x22223333u;
+            ks_r1 = ks_r0;
+            vm38cd_battle_step_vm(&vm, &s35_sc_a, &ks_r0, NULL, &s35_tr_empty, VM38CD_BAT_RETREAT, KASSEN_FORM_GYORIN, NULL, NULL, det35, sizeof(det35));
+            vm38cd_battle_step_vm(&vm, &s35_sc_b, &ks_r1, NULL, &s35_tr_full,  VM38CD_BAT_RETREAT, KASSEN_FORM_GYORIN, NULL, NULL, det35, sizeof(det35));
+            s35_ret_plain = ks_r0.last_att_loss;
+            s35_ret_horse = ks_r1.last_att_loss;
+
+            /* Render battle modal with heirloom badge & verify clean 0x1EF7C return */
+            vm38cd_draw_battle_modal(&s35_sc_b, &vm, &ks_c1, &gs_c1, &s35_tr_full, 0, KASSEN_FORM_GYORIN);
+            prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s35_ret = 0u;
+            s35_ret_st = vm38cd_start_resident_entry(&vm, 1, &s35_ret);
+            s35_efc = vm.yielded_at_0efc;
+            s35_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_tr_bat_ok = (s35_chg_tr > s35_chg_base &&
+                             s35_duel_w >= 13 &&
+                             s35_duel_d1 > s35_duel_d0 &&
+                             s35_war_rest == 1 &&
+                             s35_ret_plain > 0 && s35_ret_horse == 0 &&
+                             s35_ret_st == VM38CD_YIELD && s35_efc && s35_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_treasure_battle_duel_mod ok=%d chg=%d>%d duel_w=+%d duel_d=%d>%d ret=%d->%d war_rest=%d ret_st=%s efc=%d unh=%d\n",
+               res_tr_bat_ok ? 1 : 0, s35_chg_tr, s35_chg_base, s35_duel_w, s35_duel_d1, s35_duel_d0,
+               s35_ret_plain, s35_ret_horse, s35_war_rest,
+               vm38cd_status_str(s35_ret_st), s35_efc ? 1 : 0, s35_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -9323,12 +9516,12 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                         Vm38cdBattleAction ba = (g == 0) ? VM38CD_BAT_FIRE
                                               : ((g == 1) ? VM38CD_BAT_AGITATE
                                                           : ((g % 2 == 0) ? VM38CD_BAT_CHARGE : VM38CD_BAT_VOLLEY));
-                        vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, ba, bat_att_form, &ss, NULL, bdet, sizeof(bdet));
+                        vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, &res_treasures, ba, bat_att_form, &ss, NULL, bdet, sizeof(bdet));
                         b_stp += ss;
                         g++;
                     }
                 } else {
-                    vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, (Vm38cdBattleAction)bat_cmd_sel,
+                    vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, &res_treasures, (Vm38cdBattleAction)bat_cmd_sel,
                                           bat_att_form, &b_stp, NULL, bdet, sizeof(bdet));
                 }
                 last_steps = b_stp;
@@ -9494,7 +9687,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                                         court_prestige, court_rank,
                                         court_target_fid, diplo_rel[court_target_fid], court_sel);
             } else if (battle_modal) {
-                vm38cd_draw_battle_modal(&sc, &vm, &vm_ks, &vm_gs, bat_cmd_sel, bat_att_form);
+                vm38cd_draw_battle_modal(&sc, &vm, &vm_ks, &vm_gs, &res_treasures, bat_cmd_sel, bat_att_form);
             } else if (officer_modal) {
                 if (kao_data && cur_noff > 0 && cur_oids[off_sel] != cur_portrait_oid) {
                     decode_officer_portrait(cur_oids[off_sel], &sc, kao_data, kao_size,

@@ -799,3 +799,21 @@ Completed the full heirloom / famous horse lifecycle across `0x1EF7C` / `0x214E8
 - **Self-Test & Regression**:
   - Added Test #34 (`resident_treasure_seize_persist`) and Check #259 verifying clan-elimination seizure (`seized=2`), `TRv1` sidecar round-trip (`sv=1 ld=1 match=19/19`), missing-sidecar fallback (`fb=1`), `Mainitem.gp` `64x64` icon decode (`icon=64x64`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `259/259 PASS` in `tools/run_regression.sh`.
+
+
+## 49. `0x214E8` Battle & Duel Heirloom / Famous Horse Modifiers
+
+Wired equipped heirlooms (`TreasureState`) and famous horse (`名馬磨墨`, item 18) modifiers directly into the `0x214E8` battle resolution loop (`vm38cd_battle_step_vm`) and battle modal HUD (`vm38cd_draw_battle_modal`) without altering `sizeof(Scenario) == 71274` or `TreasureState` layout (`include/treasure.h`, `src/treasure.c`, `src/main.c`):
+
+- **Modifier Calculation (`treasure_officer_battle_mod()`)**:
+  - Aggregates equipped `lead_bonus`, `war_bonus`, `intel_bonus`, `has_famous_horse` (`TREASURE_ITEM_HORSE_SURUSUMI == 18`), and `has_famous_blade` (any equipped heirloom with `war >= 6`).
+  - Computes `charge_dmg_pct` (`lead*2 + war*2 + (has_famous_horse ? 15 : 0)`, capped at `60%`), `duel_war_bonus` (`war + (has_famous_blade ? 4 : 0)`, capped at `+30`), and `retreat_loss_pct` (`0%` with `名馬磨墨`, else `clamp(10 - lead, 2, 10)%`).
+- **`0x214E8` Combat, Duel & Retreat Integration (`vm38cd_battle_step_vm()`)**:
+  - **Charge (`VM38CD_BAT_CHARGE`) & Volley (`VM38CD_BAT_VOLLEY`)**: Scales charge damage by `charge_dmg_pct`, grants `名馬磨墨` cavalry shock (`-15%` attacker casualties, `-5` extra wall defense), scales volley damage by `war + intel`, and applies defender heirloom mitigation/counterattack.
+  - **Fire (`VM38CD_BAT_FIRE`) & Agitate (`VM38CD_BAT_AGITATE`)**: Adds `intel_bonus` to effective commander intelligence and extra wall fire damage.
+  - **Duel (`VM38CD_BAT_DUEL`)**: Temporarily applies `duel_war_bonus` to attacker/defender `war` around `kassen_command(KASSEN_CMD_DUEL)` and immediately restores base `war` so persistent `Scenario` officer stats are never mutated.
+  - **Retreat (`VM38CD_BAT_RETREAT`)**: Enforces pursuit casualties (`retreat_loss_pct`) for normal armies while granting **zero-casualty safe escape** (`last_att_loss = 0`, `+5` morale composure) when equipped with `名馬磨墨`.
+  - **Battle Modal HUD (`vm38cd_draw_battle_modal()`)**: Displays an active gold heirloom modifier badge (`TR:C+<pct>% W+<w>` + `[HORSE]`/`[BLADE]`) on the left panel whenever the attacking commander carries battle heirlooms.
+- **Self-Test & Regression**:
+  - Added Test #35 (`resident_treasure_battle_duel_mod`) and Check #260 verifying charge boost (`chg=5000>3571`), blade duel modifier (`duel_w=+17`, `duel_d=149>60`, `war_rest=1`), famous-horse safe retreat (`ret=100->0`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `260/260 PASS` in `tools/run_regression.sh`.

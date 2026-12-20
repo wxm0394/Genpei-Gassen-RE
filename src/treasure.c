@@ -196,3 +196,41 @@ bool treasure_confiscate(TreasureState *tr, Scenario *sc, int item, int faction)
     }
     return true;
 }
+
+TreasureBattleMod treasure_officer_battle_mod(const TreasureState *tr, int officer) {
+    TreasureBattleMod m;
+    memset(&m, 0, sizeof(m));
+    m.retreat_loss_pct = 10;
+    if (!tr || officer < 0) return m;
+
+    for (int i = 0; i < TREASURE_COUNT; i++) {
+        if (tr->owner_officer[i] != officer) continue;
+        TreasureBonus b = s_treasures[i].bonus;
+        m.lead_bonus += b.lead;
+        m.war_bonus += b.war;
+        m.intel_bonus += b.intel;
+        if (i == TREASURE_ITEM_HORSE_SURUSUMI) {
+            m.has_famous_horse = true;
+        }
+        if (b.war >= 6) {
+            m.has_famous_blade = true;
+        }
+    }
+
+    int cpct = m.lead_bonus * 2 + m.war_bonus * 2 + (m.has_famous_horse ? 15 : 0);
+    if (cpct > 60) cpct = 60;
+    m.charge_dmg_pct = cpct;
+
+    int dw = m.war_bonus + (m.has_famous_blade ? 4 : 0);
+    if (dw > 30) dw = 30;
+    m.duel_war_bonus = dw;
+
+    if (m.has_famous_horse) {
+        m.retreat_loss_pct = 0;
+    } else {
+        int rp = 10 - m.lead_bonus;
+        if (rp < 2) rp = 2;
+        m.retreat_loss_pct = rp;
+    }
+    return m;
+}
