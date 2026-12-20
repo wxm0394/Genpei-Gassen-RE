@@ -4654,6 +4654,203 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
     hal_video_draw_string_8x16(rx + 8, my + 198, "1-7 F:Form A:Au", 3u);
 }
 
+static bool vm38cd_duel_exchange_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
+                                    KassenDuelState *ds, const TreasureState *tr,
+                                    KassenDuelBranch branch, uint32_t *out_steps,
+                                    char *out_detail, size_t detail_sz) {
+    if (!vm || !sc || !ks || !ds || ks->finished || ds->winner >= 0) return false;
+    int att_off = (ks->attacker_officer >= 0 && ks->attacker_officer < sc->num_officers) ? ks->attacker_officer : 0;
+    int def_off = (ks->defender_officer >= 0 && ks->defender_officer < sc->num_officers) ? ks->defender_officer : 1;
+    TreasureBattleMod att_tm = treasure_officer_battle_mod(tr, att_off);
+    TreasureBattleMod def_tm = treasure_officer_battle_mod(tr, def_off);
+
+    uint32_t prev = vm->steps;
+    uint16_t a1[1] = { 1u };
+    uint32_t r0 = 0u;
+    vm38cd_call(vm, 0x27226u, a1, 1, &r0);
+
+    uint8_t saved_att_war = sc->officers[att_off].war;
+    uint8_t saved_def_war = sc->officers[def_off].war;
+    if (tr != NULL) {
+        if (att_tm.duel_war_bonus > 0) {
+            int nw = (int)saved_att_war + att_tm.duel_war_bonus;
+            sc->officers[att_off].war = (uint8_t)(nw > 120 ? 120 : nw);
+        }
+        if (def_tm.duel_war_bonus > 0) {
+            int nw = (int)saved_def_war + def_tm.duel_war_bonus;
+            sc->officers[def_off].war = (uint8_t)(nw > 120 ? 120 : nw);
+        }
+    }
+
+    bool ongoing = kassen_duel_step(ds, ks, sc, branch);
+
+    sc->officers[att_off].war = saved_att_war;
+    sc->officers[def_off].war = saved_def_war;
+
+    if (!ongoing && ds->winner >= 0) {
+        int a_war = (int)saved_att_war + (tr ? att_tm.duel_war_bonus : 0);
+        int d_war = (int)saved_def_war + (tr ? def_tm.duel_war_bonus : 0);
+        ks->turn++;
+        ks->duel_winner = ds->winner;
+        ks->defense = (ks->defense > 8) ? (ks->defense - 8) : 0;
+        int def_loss = 0, att_loss = 0;
+        if (ds->winner == 0) {
+            def_loss = 60 + a_war;
+            att_loss = 30 + d_war / 2;
+            ks->att_morale = (ks->att_morale + 18 <= 100) ? (ks->att_morale + 18) : 100;
+            ks->def_morale = (ks->def_morale > 22) ? (ks->def_morale - 22) : 0;
+        } else {
+            att_loss = 60 + d_war;
+            def_loss = 30 + a_war / 2;
+            ks->def_morale = (ks->def_morale + 18 <= 100) ? (ks->def_morale + 18) : 100;
+            ks->att_morale = (ks->att_morale > 22) ? (ks->att_morale - 22) : 0;
+        }
+        if (def_loss > ks->def_troops) def_loss = ks->def_troops;
+        if (att_loss > ks->att_troops) att_loss = ks->att_troops;
+        ks->def_troops -= def_loss;
+        ks->att_troops -= att_loss;
+        ks->last_def_loss = def_loss;
+        ks->last_att_loss = att_loss;
+        kassen_siege_stage_eval(ks);
+        if (ks->def_troops <= 0 || ks->defense <= 0 || ks->def_morale <= 0) {
+            ks->finished = true;
+            ks->victory = true;
+        } else if (ks->att_troops <= 0 || ks->att_morale <= 0) {
+            ks->finished = true;
+            ks->victory = false;
+        }
+        if (ks->finished) {
+            kassen_apply_result(ks, sc);
+            vm38cd_map_scenario(vm, sc);
+        }
+    }
+
+    if (out_steps) *out_steps = vm->steps - prev;
+    if (out_detail && detail_sz > 0) {
+        if (ds->winner >= 0) {
+            snprintf(out_detail, detail_sz, "DUEL[%s] %s (HP %d:%d, D-%d A-%d)",
+                     kassen_duel_branch_ascii(branch),
+                     (ds->winner == 0) ? "ATT WIN" : "DEF WIN",
+                     ds->att_hp, ds->def_hp, ks->last_def_loss, ks->last_att_loss);
+        } else {
+            snprintf(out_detail, detail_sz, "DUEL EX#%d [%s] HP ATT:%d DEF:%d",
+                     ds->exchange, kassen_duel_branch_ascii(branch), ds->att_hp, ds->def_hp);
+        }
+    }
+    return true;
+}
+
+static void vm38cd_draw_duel_modal(const Scenario *sc, const KassenState *ks,
+                                   const KassenDuelState *ds, const TreasureState *tr,
+                                   const NpkFile *hkumi_pack, const NpkFile *hikback_pack,
+                                   const RawSpriteBank *hikuchi_bank,
+                                   int branch_sel, uint32_t anim_tick) {
+    if (!sc || !ks || !ds) return;
+    const int mx = 24, my = 30, mw = 592, mh = 250;
+    hal_video_fill_rect(mx, my, mw, mh, 1u);
+    hal_video_draw_rect(mx, my, mw, mh, 7u);
+    hal_video_draw_rect(mx + 2, my + 2, mw - 4, mh - 4, 6u);
+
+    /* Header */
+    char dhdr[72];
+    snprintf(dhdr, sizeof(dhdr), "一騎討 [0x214E8] EX:%d/3 %s",
+             ds->exchange, kassen_duel_branch_ascii((KassenDuelBranch)ds->branch));
+    vm38cd_draw_ui_text(mx + 12, my + 8, dhdr, dhdr, 6u);
+
+    /* Left: Close-up backdrop (Hkumi.gp 208x160 or Hikback.gp 288x176) + Hikuchi.gp animation frame */
+    const int vx = mx + 12, vy = my + 30, vw = 288, vh = 160;
+    hal_video_fill_rect(vx - 2, vy - 2, vw + 4, vh + 4, 0u);
+    hal_video_draw_rect(vx - 2, vy - 2, vw + 4, vh + 4, 7u);
+
+    const NpkFile *bg_pack = (ks->duel_bg == 0 && hkumi_pack && hkumi_pack->data)
+                             ? hkumi_pack
+                             : ((hikback_pack && hikback_pack->data) ? hikback_pack : hkumi_pack);
+    if (bg_pack && bg_pack->data && bg_pack->count > 0) {
+        int bidx = (ds->exchange % bg_pack->count);
+        ImageDecoded bg_img;
+        memset(&bg_img, 0, sizeof(bg_img));
+        if (npk_decode(bg_pack, bidx, &bg_img) && bg_img.pixels && bg_img.width > 0 && bg_img.height > 0) {
+            int dw = (bg_img.width > vw) ? vw : bg_img.width;
+            int dh = (bg_img.height > vh) ? vh : bg_img.height;
+            int ox = vx + (vw - dw) / 2;
+            int oy = vy + (vh - dh) / 2;
+            hal_video_blit_indexed(ox, oy, dw, dh, bg_img.pixels, bg_img.width);
+            free_decoded_image(&bg_img);
+        }
+    }
+
+    int af = 0;
+    if (hikuchi_bank && hikuchi_bank->count > 0) {
+        af = kassen_duel_anim_frame((KassenDuelBranch)ds->branch, anim_tick, hikuchi_bank->count);
+        const RawSprite *sp = &hikuchi_bank->tiles[af];
+        if (sp->pixels && sp->width > 0 && sp->height > 0) {
+            int aw = (sp->width > 128) ? 128 : sp->width;
+            int ah = (sp->height > 128) ? 128 : sp->height;
+            int ax = vx + vw - aw - 6;
+            int ay = vy + vh - ah - 6;
+            hal_video_draw_rect(ax - 1, ay - 1, aw + 2, ah + 2, 6u);
+            hal_video_blit_indexed(ax, ay, aw, ah, sp->pixels, sp->width);
+        }
+    }
+
+    /* Bottom-left HP gauges & Heirloom blade bonus */
+    TreasureBattleMod att_tm = treasure_officer_battle_mod(tr, ks->attacker_officer);
+    char hp_att[48], hp_def[48], f_info[48];
+    snprintf(hp_att, sizeof(hp_att), "ATT HP:%3d/100 %s", ds->att_hp,
+             (att_tm.duel_war_bonus > 0) ? "[BLADE]" : "");
+    snprintf(hp_def, sizeof(hp_def), "DEF HP:%3d/100", ds->def_hp);
+    snprintf(f_info, sizeof(f_info), "%s F#%02d W+%d",
+             (ks->duel_bg == 0) ? "HKUMI" : "HIKBACK", af, att_tm.duel_war_bonus);
+    hal_video_draw_string_8x16(vx, vy + vh + 8,  hp_att, 3u);
+    hal_video_draw_string_8x16(vx, vy + vh + 26, hp_def, 2u);
+    hal_video_draw_string_8x16(vx + 150, vy + vh + 26, f_info, 6u);
+
+    int ab = (ds->att_hp * 120) / 100;
+    int db = (ds->def_hp * 120) / 100;
+    if (ab < 0) ab = 0;
+    if (ab > 120) ab = 120;
+    if (db < 0) db = 0;
+    if (db > 120) db = 120;
+    hal_video_fill_rect(vx + 160, vy + vh + 12, 120, 8, 0u);
+    if (ab > 0) hal_video_fill_rect(vx + 160, vy + vh + 12, ab, 8, 3u);
+    hal_video_fill_rect(vx + 160, vy + vh + 44, 120, 6, 0u);
+    if (db > 0) hal_video_fill_rect(vx + 160, vy + vh + 44, db, 6, 2u);
+
+    /* Right: 4-Branch Duel Stance Selector (0x5236c..0x5237b) */
+    const int rx = vx + vw + 14;
+    const int rw = mw - (rx - mx) - 12;
+    hal_video_fill_rect(rx, my + 28, rw, mh - 40, 0u);
+    hal_video_draw_rect(rx, my + 28, rw, mh - 40, 7u);
+    vm38cd_draw_ui_text(rx + 10, my + 34, "一騎討 招式選択", "一骑讨 招式选择", 6u);
+
+    const char *dcmds[4] = {
+        "1:肉弾 [MELEE]  >特殊",
+        "2:弓矢 [ARCHERY]>防御",
+        "3:特殊 [SPECIAL]>弓矢",
+        "4:防御 [GUARD]  >肉弾"
+    };
+    for (int i = 0; i < 4; i++) {
+        int ry = my + 60 + i * 28;
+        if (i == branch_sel && ds->winner < 0) {
+            hal_video_fill_rect(rx + 6, ry - 2, rw - 12, 22, 3u);
+        }
+        vm38cd_draw_ui_text(rx + 10, ry, dcmds[i], dcmds[i],
+                            (i == branch_sel && ds->winner < 0) ? 7u : 6u);
+    }
+
+    if (ds->winner >= 0) {
+        const char *wtxt = (ds->winner == 0) ? "一騎討 勝利!" : "一騎討 敗北!";
+        uint8_t wcol = (ds->winner == 0) ? 6u : 2u;
+        hal_video_fill_rect(rx + 6, my + 178, rw - 12, 48, 1u);
+        hal_video_draw_rect(rx + 6, my + 178, rw - 12, 48, wcol);
+        vm38cd_draw_ui_text(rx + 14, my + 184, wtxt, wtxt, wcol);
+        hal_video_draw_string_8x16(rx + 14, my + 204, "ENTER/ESC: Return", 7u);
+    } else {
+        hal_video_draw_string_8x16(rx + 10, my + 184, "1-4 / Click: Strike", 3u);
+        hal_video_draw_string_8x16(rx + 10, my + 204, "ESC: Return Battle", 7u);
+    }
+}
+
 static int vm38cd_collect_castle_officers(const Scenario *sc, const Vm38cd *vm,
                                           int cid, int out_oids[32]) {
     if (!sc || !vm || !out_oids || cid < 0 || cid >= sc->num_castles) return 0;
@@ -6736,9 +6933,16 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     NpkFile evt_pack;
     memset(&evt_pack, 0, sizeof(evt_pack));
     npk_load(&evt_pack, "games/yphz", "Mainevt.gp");
-    NpkFile item_pack;
+    NpkFile item_pack, hkumi_pack, hikback_pack;
+    RawSpriteBank hikuchi_bank;
     memset(&item_pack, 0, sizeof(item_pack));
+    memset(&hkumi_pack, 0, sizeof(hkumi_pack));
+    memset(&hikback_pack, 0, sizeof(hikback_pack));
+    memset(&hikuchi_bank, 0, sizeof(hikuchi_bank));
     npk_load(&item_pack, "games/yphz", "Mainitem.gp");
+    npk_load(&hkumi_pack, "games/yphz", "Hkumi.gp");
+    npk_load(&hikback_pack, "games/yphz", "Hikback.gp");
+    (void)raw_sprite_load_tile_bank_3plane("games/yphz/Hikuchi.gp", 80, 48, 64, &hikuchi_bank);
     ImageDecoded cur_evt_cg;
     memset(&cur_evt_cg, 0, sizeof(cur_evt_cg));
     int cur_evt_cg_blk = -1;
@@ -6776,7 +6980,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         !vm38cd_map_sndata_file(&vm, "games/yphz/Sndata.gp", 0)) {
         printf("[VM38CD-SDL] FAIL (vm/sndata load)\n");
         vm38cd_destroy(&vm);
-        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack);
+        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack); npk_free(&hkumi_pack); npk_free(&hikback_pack); raw_sprite_free_bank(&hikuchi_bank);
     free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
         hal_video_shutdown();
         return;
@@ -8212,12 +8416,119 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s35_ret_plain, s35_ret_horse, s35_war_rest,
                vm38cd_status_str(s35_ret_st), s35_efc ? 1 : 0, s35_unh);
 
+        /* 36. 0x214E8 Interactive Duel Close-Up (Hkumi.gp / Hikback.gp / Hikuchi.gp 4-Branch + Track 10 BGM) */
+        bool res_duel_ui_ok = false;
+        int s36_hkw = 0, s36_hkh = 0, s36_hbw = 0, s36_hbh = 0, s36_hcnt = 0;
+        int s36_f0 = -1, s36_f1 = -1, s36_f2 = -1, s36_f3 = -1;
+        int s36_ex = 0, s36_win = -1, s36_war_rest = 0, s36_trk_d = -1, s36_trk_b = -1, s36_unh = 0;
+        bool s36_efc = false;
+        Vm38cdStatus s36_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        {
+            if (hkumi_pack.data && hkumi_pack.count > 0) {
+                ImageDecoded im;
+                memset(&im, 0, sizeof(im));
+                if (npk_decode(&hkumi_pack, 0, &im)) {
+                    s36_hkw = im.width; s36_hkh = im.height;
+                    free_decoded_image(&im);
+                }
+            }
+            if (hikback_pack.data && hikback_pack.count > 0) {
+                ImageDecoded im;
+                memset(&im, 0, sizeof(im));
+                if (npk_decode(&hikback_pack, 0, &im)) {
+                    s36_hbw = im.width; s36_hbh = im.height;
+                    free_decoded_image(&im);
+                }
+            }
+            s36_hcnt = hikuchi_bank.count;
+            if (s36_hcnt > 0) {
+                s36_f0 = kassen_duel_anim_frame(KASSEN_DUEL_MELEE,   0u, s36_hcnt);
+                s36_f1 = kassen_duel_anim_frame(KASSEN_DUEL_ARCHERY, 0u, s36_hcnt);
+                s36_f2 = kassen_duel_anim_frame(KASSEN_DUEL_SPECIAL, 0u, s36_hcnt);
+                s36_f3 = kassen_duel_anim_frame(KASSEN_DUEL_GUARD,   0u, s36_hcnt);
+            }
+
+            Scenario s36_sc = sc;
+            int s36_att = s36_sc.castles[0].lord_officer_id;
+            int s36_def = s36_sc.castles[1].lord_officer_id;
+            if (s36_att < 0) s36_att = 0;
+            if (s36_def < 0 || s36_def == s36_att) s36_def = (s36_att + 1) % s36_sc.num_officers;
+            uint8_t s36_orig_aw = s36_sc.officers[s36_att].war;
+            uint8_t s36_orig_dw = s36_sc.officers[s36_def].war;
+            TreasureState s36_tr;
+            treasure_init(&s36_tr, &s36_sc);
+            s36_tr.owner_faction[2] = s36_sc.officers[s36_att].faction_id;
+            s36_tr.owner_officer[2] = s36_att; /* 草薙剣 */
+
+            KassenState s36_ks;
+            KassenDuelState s36_ds;
+            kassen_begin(&s36_ks, &s36_sc, 0, 1, s36_att);
+            s36_ks.defender_officer = s36_def;
+            s36_ks.att_troops = 1000; s36_ks.def_troops = 1000; s36_ks.att_morale = 80; s36_ks.def_morale = 80; s36_ks.defense = 300;
+            kassen_duel_init(&s36_ds, KASSEN_DUEL_MELEE);
+            s36_ks.duel_active = true;
+            s36_ks.duel_bg = 0;
+
+            /* Verify OPL2 BGM routes to Track 10 during active duel close-up */
+            if (fmbank_ok) {
+                int t_cur = -1; const char *t_lbl = NULL;
+                vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, VM38CD_END_NONE, false, false, 1,
+                                                   true, &s36_ks, false, false, false, false, 9,
+                                                   &t_cur, &t_lbl);
+                s36_trk_d = t_cur;
+            }
+
+            /* Run interactive 4-branch exchanges (MELEE -> ARCHERY -> SPECIAL) and render both backdrops */
+            const KassenDuelBranch seq[3] = { KASSEN_DUEL_MELEE, KASSEN_DUEL_ARCHERY, KASSEN_DUEL_SPECIAL };
+            char d36[96] = {0};
+            for (int e = 0; e < 3 && s36_ds.winner < 0; e++) {
+                s36_ks.duel_bg = (e & 1);
+                vm38cd_duel_exchange_vm(&vm, &s36_sc, &s36_ks, &s36_ds, &s36_tr, seq[e], NULL, d36, sizeof(d36));
+                vm38cd_draw_duel_modal(&s36_sc, &s36_ks, &s36_ds, &s36_tr,
+                                       &hkumi_pack, &hikback_pack, &hikuchi_bank, (int)seq[e], (uint32_t)(e * 4));
+            }
+            s36_ex = s36_ds.exchange;
+            s36_win = s36_ds.winner;
+            s36_war_rest = (s36_sc.officers[s36_att].war == s36_orig_aw &&
+                            s36_sc.officers[s36_def].war == s36_orig_dw) ? 1 : 0;
+
+            /* Close duel_modal -> verify BGM returns to Track 8 (BATTLE) and 0x1EF7C resumes cleanly */
+            s36_ks.duel_active = false;
+            if (fmbank_ok) {
+                int t_cur = s36_trk_d; const char *t_lbl = NULL;
+                vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, VM38CD_END_NONE, false, false, 1,
+                                                   true, &s36_ks, false, false, false, false, 9,
+                                                   &t_cur, &t_lbl);
+                s36_trk_b = t_cur;
+            }
+            prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s36_ret = 0u;
+            s36_ret_st = vm38cd_start_resident_entry(&vm, 1, &s36_ret);
+            s36_efc = vm.yielded_at_0efc;
+            s36_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            bool f_distinct = (s36_f0 >= 0 && s36_f1 > s36_f0 && s36_f2 > s36_f1 && s36_f3 > s36_f2);
+            res_duel_ui_ok = (s36_hkw > 0 && s36_hkh > 0 && s36_hbw > 0 && s36_hbh > 0 &&
+                              s36_hcnt >= 36 && f_distinct &&
+                              s36_ex >= 2 && s36_win >= 0 && s36_war_rest == 1 &&
+                              s36_trk_d == 10 && s36_trk_b == 8 &&
+                              s36_ret_st == VM38CD_YIELD && s36_efc && s36_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_duel_closeup_branches ok=%d hkumi=%dx%d hikback=%dx%d frames=%d(%d,%d,%d,%d) ex=%d win=%d war_rest=%d bgm=%d->%d ret_st=%s efc=%d unh=%d\n",
+               res_duel_ui_ok ? 1 : 0, s36_hkw, s36_hkh, s36_hbw, s36_hbh, s36_hcnt,
+               s36_f0, s36_f1, s36_f2, s36_f3, s36_ex, s36_win, s36_war_rest,
+               s36_trk_d, s36_trk_b, vm38cd_status_str(s36_ret_st), s36_efc ? 1 : 0, s36_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
-        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack);
+        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack); npk_free(&hkumi_pack); npk_free(&hikback_pack); raw_sprite_free_bank(&hikuchi_bank);
         free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
         hal_video_shutdown();
         return;
@@ -8312,7 +8623,12 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     }
     KassenState vm_ks;
     KassenGridState vm_gs;
+    KassenDuelState vm_ds;
+    bool duel_modal = false;
+    int duel_branch_sel = 0;
+    uint32_t duel_anim_tick = 0u;
     memset(&vm_ks, 0, sizeof(vm_ks));
+    memset(&vm_ds, 0, sizeof(vm_ds));
     memset(&vm_gs, 0, sizeof(vm_gs));
     char last_log[128] = "MAP: Click/TAB castle, T=Target, 1-6 Domestic/March, C=NextMon";
     uint32_t last_ret = 0u, last_steps = 0u;
@@ -9205,9 +9521,61 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                     }
                 }
             }
+        } else if (battle_modal && duel_modal) {
+            bool exec_duel = false;
+            if (inp.key == YPHZ_KEY_ESCAPE ||
+                (vm_ds.winner >= 0 && (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE || inp.lbutton_pressed))) {
+                duel_modal = false;
+                vm_ks.duel_active = false;
+                if (vm_ks.finished) {
+                    char bchron[64];
+                    snprintf(bchron, sizeof(bchron), "Battle C#%02d->C#%02d: %s (Duel)",
+                             vm_ks.from_castle, vm_ks.to_castle,
+                             vm_ks.victory ? "Captured" : "Held");
+                    event_chronicle_add(&res_chronicle, (int)camp.year, (int)camp.month, 1, bchron);
+                    vm38cd_format_battle_report_msg(&vm, &sc, &vm_ks);
+                }
+                need_redraw = true;
+            } else if (vm_ds.winner < 0) {
+                if (inp.key == YPHZ_KEY_UP || inp.key == YPHZ_KEY_W) {
+                    duel_branch_sel = (duel_branch_sel > 0) ? (duel_branch_sel - 1) : 3;
+                    need_redraw = true;
+                } else if (inp.key == YPHZ_KEY_DOWN || inp.key == YPHZ_KEY_S) {
+                    duel_branch_sel = (duel_branch_sel + 1) % 4;
+                    need_redraw = true;
+                } else if (inp.key >= YPHZ_KEY_1 && inp.key <= YPHZ_KEY_4) {
+                    duel_branch_sel = (int)(inp.key - YPHZ_KEY_1);
+                    exec_duel = true;
+                } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
+                    exec_duel = true;
+                } else if (inp.lbutton_pressed && inp.mouse_x >= 338 && inp.mouse_x < 604 &&
+                           inp.mouse_y >= 88 && inp.mouse_y < 88 + 4 * 28) {
+                    duel_branch_sel = (inp.mouse_y - 88) / 28;
+                    if (duel_branch_sel < 0) duel_branch_sel = 0;
+                    if (duel_branch_sel > 3) duel_branch_sel = 3;
+                    exec_duel = true;
+                }
+            }
+            if (exec_duel && vm_ds.winner < 0) {
+                uint32_t dstp = 0u;
+                char ddet[96] = {0};
+                vm38cd_duel_exchange_vm(&vm, &sc, &vm_ks, &vm_ds, &res_treasures,
+                                        (KassenDuelBranch)duel_branch_sel, &dstp, ddet, sizeof(ddet));
+                duel_anim_tick += 4u;
+                last_steps = dstp;
+                if (ddet[0] != '\0') snprintf(last_log, sizeof(last_log), "%s", ddet);
+                if (fmbank_ok) {
+                    Opl2SeId dse = (vm_ds.winner == 0) ? OPL2_SE_FANFARE
+                                 : ((duel_branch_sel == KASSEN_DUEL_ARCHERY) ? OPL2_SE_ARROW : OPL2_SE_SWORD);
+                    fmdrv_play_se(&fmdrv, dse, !bgm_muted);
+                }
+                need_redraw = true;
+            }
         } else if (battle_modal) {
             if (inp.key == YPHZ_KEY_ESCAPE ||
                 (vm_ks.finished && (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE || inp.lbutton_pressed))) {
+                duel_modal = false;
+                vm_ks.duel_active = false;
                 battle_modal = false;
                 if (battle_return_to_res) {
                     battle_return_to_res = false;
@@ -9520,6 +9888,15 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                         b_stp += ss;
                         g++;
                     }
+                } else if (bat_cmd_sel == 2 && !vm_ks.finished) {
+                    kassen_duel_init(&vm_ds, KASSEN_DUEL_MELEE);
+                    vm_ks.duel_active = true;
+                    vm_ks.duel_bg = (vm_ks.turn & 1);
+                    duel_branch_sel = 0;
+                    duel_anim_tick = 0u;
+                    duel_modal = true;
+                    if (fmbank_ok) fmdrv_play_se(&fmdrv, OPL2_SE_HORN, !bgm_muted);
+                    snprintf(bdet, sizeof(bdet), "DUEL OPEN (%s)", vm_ks.duel_bg == 0 ? "Hkumi" : "Hikback");
                 } else {
                     vm38cd_battle_step_vm(&vm, &sc, &vm_ks, &vm_gs, &res_treasures, (Vm38cdBattleAction)bat_cmd_sel,
                                           bat_att_form, &b_stp, NULL, bdet, sizeof(bdet));
@@ -9687,7 +10064,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                                         court_prestige, court_rank,
                                         court_target_fid, diplo_rel[court_target_fid], court_sel);
             } else if (battle_modal) {
-                vm38cd_draw_battle_modal(&sc, &vm, &vm_ks, &vm_gs, &res_treasures, bat_cmd_sel, bat_att_form);
+                if (duel_modal) {
+                    vm38cd_draw_duel_modal(&sc, &vm_ks, &vm_ds, &res_treasures,
+                                           &hkumi_pack, &hikback_pack, &hikuchi_bank,
+                                           duel_branch_sel, duel_anim_tick);
+                } else {
+                    vm38cd_draw_battle_modal(&sc, &vm, &vm_ks, &vm_gs, &res_treasures, bat_cmd_sel, bat_att_form);
+                }
             } else if (officer_modal) {
                 if (kao_data && cur_noff > 0 && cur_oids[off_sel] != cur_portrait_oid) {
                     decode_officer_portrait(cur_oids[off_sel], &sc, kao_data, kao_size,
@@ -9724,7 +10107,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     vm38cd_abort_resident(&vm);
     vm38cd_destroy(&vm);
     fmdrv_player_shutdown(&fmdrv);
-    free_decoded_image(&cur_end_cg); free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack);
+    free_decoded_image(&cur_end_cg); free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack); npk_free(&hkumi_pack); npk_free(&hikback_pack); raw_sprite_free_bank(&hikuchi_bank);
     free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
     hal_video_shutdown();
 }

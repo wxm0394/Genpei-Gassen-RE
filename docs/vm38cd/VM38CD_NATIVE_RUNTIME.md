@@ -817,3 +817,21 @@ Wired equipped heirlooms (`TreasureState`) and famous horse (`名馬磨墨`, ite
 - **Self-Test & Regression**:
   - Added Test #35 (`resident_treasure_battle_duel_mod`) and Check #260 verifying charge boost (`chg=5000>3571`), blade duel modifier (`duel_w=+17`, `duel_d=149>60`, `war_rest=1`), famous-horse safe retreat (`ret=100->0`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `260/260 PASS` in `tools/run_regression.sh`.
+
+
+## 50. `0x214E8` Interactive Duel Close-Up (`Hkumi.gp` / `Hikback.gp` / `Hikuchi.gp` 4-Branch Stances)
+
+Wired the standalone interactive single-combat close-up modal (`duel_modal`) directly into the `0x214E8` resident battle interface (`src/main.c`):
+
+- **PC-98 Duel Artwork & 36-Frame Stance Animation**:
+  - Loads `games/yphz/Hkumi.gp` (`208x160` NPK), `games/yphz/Hikback.gp` (`288x176` NPK), and `games/yphz/Hikuchi.gp` (`36` 80×48 3-plane raw sprite frames via `raw_sprite_load_tile_bank_3plane`, freed across all 3 exit paths).
+  - Maps the 4 authentic `Main.exe` (`0x5236c..0x5237b`) duel stances to their 9-frame animation slices: `1:肉弾 [MELEE]` (`0..8`), `2:弓矢 [ARCHERY]` (`9..17`), `3:特殊 [SPECIAL]` (`18..26`), and `4:防御 [GUARD]` (`27..35`).
+- **Interactive 4-Branch Duel Exchange (`vm38cd_duel_exchange_vm()`)**:
+  - Selecting `3:一騎討` inside `battle_modal` opens `duel_modal`, initializes `KassenDuelState`, sets `vm_ks.duel_active = true`, plays `OPL2_SE_HORN`, and routes OPL2 BGM to Track `10` (`DUEL`).
+  - Each player stance choice (`1–4`, `UP/DOWN` + `ENTER`, or mouse click) invokes the `0x27226` duel P-Code hook, temporarily injects and cleanly restores `TreasureBattleMod.duel_war_bonus` around `kassen_duel_step()`, advances `duel_anim_tick`, and triggers branch-appropriate OPL2 SE (`OPL2_SE_ARROW` / `OPL2_SE_SWORD` / `OPL2_SE_FANFARE`).
+  - On duel completion (`winner >= 0`), applies troop/morale/defense impact back into `KassenState` (and `kassen_apply_result` + `vm38cd_map_scenario` if decisive), and returns cleanly to `battle_modal` (routing OPL2 BGM back to Track `8` `BATTLE` or `12`/`13` on victory/defeat).
+- **Close-Up HUD (`vm38cd_draw_duel_modal()`)**:
+  - Renders `Hkumi.gp`/`Hikback.gp` backdrop, live `Hikuchi.gp` branch animation frame, attacker/defender HP bars with active `[BLADE]` `W+<n>` heirloom indicator, and the 4-branch rock-paper-scissors command selector.
+- **Self-Test & Regression**:
+  - Added Test #36 (`resident_duel_closeup_branches`) and Check #261 verifying `hkumi=208x160`, `hikback=288x176`, `frames=36(0,9,18,27)`, 3-exchange duel resolution (`ex=3 win=0 war_rest=1`), BGM routing (`bgm=10->8`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `261/261 PASS` in `tools/run_regression.sh`.
