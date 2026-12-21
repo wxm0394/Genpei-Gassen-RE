@@ -475,6 +475,7 @@ check "VM38CD-SDL 0x214E8 Treasure/Famous Horse Battle, Duel & Safe Retreat Modi
 check "VM38CD-SDL 0x214E8 Interactive Duel Close-Up (Hkumi/Hikback/Hikuchi 4-Branch + BGM T10->T8)" "\[VM38CD-SDL\] resident_duel_closeup_branches ok=1 hkumi=[1-9][0-9]*x[1-9][0-9]* hikback=[1-9][0-9]*x[1-9][0-9]* frames=[3-9][0-9]*\([0-9]+,[0-9]+,[0-9]+,[0-9]+\) ex=[2-3] win=[01] war_rest=1 bgm=10->8 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x214E8 Post-Siege Prisoner Disposition (Recruit/Release/Execute + Chronicle)" "\[VM38CD-SDL\] resident_prisoner_disposition ok=1 ref=1 rec=1 prest=110->95 chron=3 msg=1 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x214E8 Three-Stage Siege Progression (Outer/Gate/Keep SE, Message.gp & Gauge)" "\[VM38CD-SDL\] resident_siege_three_stage_hud ok=1 trans=2 se=1->4 mor=\+10 msg=1 chron=2 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL 0x1EF7C Real-Time Army March & Naval Route Visualization on Mainmap.gp" "\[VM38CD-SDL\] resident_map_march_naval_routes ok=1 land=[1-9][0-9]* naval=[1-9][0-9]* drawn=[3-9][0-9]* moved=1 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

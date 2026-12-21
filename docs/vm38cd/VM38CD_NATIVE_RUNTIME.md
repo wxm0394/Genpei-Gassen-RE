@@ -867,3 +867,18 @@ Refined the three-stage siege progression (`外曲輪` → `城門` → `本丸`
 - **Self-Test & Regression**:
   - Added Test #38 (`resident_siege_three_stage_hud`) and Check #263 verifying both stage transitions (`trans=2`), SE routing (`se=1->4`: `OPL2_SE_HORN` → `OPL2_SE_FANFARE`), inner-keep morale boost (`mor=+10`), `Message.gp` decode (`msg=1`), chronicle entries (`chron=2`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `263/263 PASS` in `tools/run_regression.sh`.
+
+
+## 53. `0x1EF7C` Real-Time Army March & Naval Route Visualization on `Mainmap.gp`
+
+Upgraded the `0x1EF7C` strategy map overlay with automatic land-vs-naval route classification, real-time animated army/fleet march tokens, and AI invasion threat vectors (`src/main.c`):
+
+- **Pixel-Grounded Naval Route Classifier (`vm38cd_is_naval_route()`)**:
+  - Samples 24 interior points along each castle-to-castle connection on the live `1696×360` `Mainmap.gp` buffer against the calibrated ocean palette index (`map_px[0]`), classifying crossings with `>= 5` open-water samples as **Naval Routes (`水軍航路`)** (`29` naval routes & `43` land routes across the 39-castle `Sndata.gp` graph).
+- **Real-Time Animated Route & Fleet Renderer (`vm38cd_draw_animated_route()`, `vm38cd_draw_map_routes_and_armies()`)**:
+  - Draws animated dashed **Land March Routes** (gold/white with marching samurai banner token) and animated **Naval Sea Lanes** (cyan wave-patterned line with gliding ship hull + white triangular sail + wake trail).
+  - Automatically populates `Vm38cdMapMarch` threat vectors from `ai_rep.pending` during monthly AI turns, rendering pulsing red enemy invasion paths and moving enemy army/fleet tokens on the map.
+  - Displays a live route telemetry strip at the bottom-left of the map (`ROUTE C#<src>->C#<tgt> [LAND | NAVAL <pct>%] THREAT:<n>`) and drives smooth frame-paced animation (`map_march_tick`) while viewing the `0x1EF7C` map.
+- **Self-Test & Regression**:
+  - Added Test #39 (`resident_map_march_naval_routes`) and Check #264 verifying live `Mainmap.gp` classification (`land=43 naval=29`), animated token movement (`drawn=3 moved=1`), AI threat overlay, and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `264/264 PASS` in `tools/run_regression.sh`.

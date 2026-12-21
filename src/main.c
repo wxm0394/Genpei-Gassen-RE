@@ -3930,6 +3930,165 @@ static void vm38cd_draw_march_link(int x0, int y0, int x1, int y1,
     }
 }
 
+typedef struct {
+    int  from_cid;
+    int  to_cid;
+    int  faction_id;
+    int  troops;
+    bool is_naval;
+    bool is_enemy;
+    int  ttl;
+} Vm38cdMapMarch;
+
+static bool vm38cd_is_naval_route(const uint8_t *map_px, int map_w, int map_h,
+                                  const Scenario *sc, int from_cid, int to_cid,
+                                  int *out_sea_pct) {
+    if (out_sea_pct) *out_sea_pct = 0;
+    if (!map_px || !sc || map_w <= 0 || map_h <= 0) return false;
+    if (from_cid < 0 || from_cid >= sc->num_castles || to_cid < 0 || to_cid >= sc->num_castles) return false;
+    uint8_t sea_col = map_px[0]; /* Top-left corner of Mainmap.gp is open ocean */
+    int x0 = sc->castles[from_cid].map_x;
+    int y0 = sc->castles[from_cid].map_y;
+    int x1 = sc->castles[to_cid].map_x;
+    int y1 = sc->castles[to_cid].map_y;
+    const int samples = 24;
+    int sea_hits = 0;
+    for (int i = 1; i < samples; i++) {
+        int sx = x0 + ((x1 - x0) * i) / samples;
+        int sy = y0 + ((y1 - y0) * i) / samples;
+        if (sx >= 0 && sx < map_w && sy >= 0 && sy < map_h) {
+            if (map_px[sy * map_w + sx] == sea_col) sea_hits++;
+        }
+    }
+    int pct = (sea_hits * 100) / (samples - 1);
+    if (out_sea_pct) *out_sea_pct = pct;
+    return (sea_hits >= 5);
+}
+
+static void vm38cd_draw_animated_route(int x0, int y0, int x1, int y1,
+                                       int max_x, int min_y, int max_y,
+                                       uint8_t color, bool is_naval, uint32_t tick,
+                                       int *out_tok_x, int *out_tok_y) {
+    int dx = (x1 > x0) ? (x1 - x0) : (x0 - x1);
+    int sx = (x0 < x1) ? 1 : -1;
+    int dy = (y1 > y0) ? -(y1 - y0) : -(y0 - y1);
+    int sy = (y0 < y1) ? 1 : -1;
+    int err = dx + dy;
+    int step = 0;
+    int phase = (int)(tick % 8u);
+    int cx = x0, cy = y0;
+    for (int guard = 0; guard < 1200; guard++) {
+        int pat = (step - phase) & 7;
+        bool draw_pt = is_naval ? (pat < 3 || pat == 5) : (pat < 5);
+        if (draw_pt && cx >= 2 && cx < max_x - 2 && cy >= min_y + 2 && cy < max_y - 2) {
+            int wave = is_naval ? (((step / 4) & 1) ? 1 : -1) : 0;
+            int py = cy + wave;
+            if (py >= min_y + 2 && py < max_y - 2) {
+                hal_video_draw_pixel(cx, py, color);
+                hal_video_draw_pixel(cx + 1, py, color);
+                if (!is_naval) hal_video_draw_pixel(cx, py + 1, color);
+            }
+        }
+        if (cx == x1 && cy == y1) break;
+        int e2 = 2 * err;
+        if (e2 >= dy) { err += dy; cx += sx; }
+        if (e2 <= dx) { err += dx; cy += sy; }
+        step++;
+    }
+
+    /* Animated moving army banner (land) or naval sail ship (sea) */
+    int prog = (int)(tick % 40u);
+    int tx = x0 + ((x1 - x0) * prog) / 40;
+    int ty = y0 + ((y1 - y0) * prog) / 40;
+    if (out_tok_x) *out_tok_x = tx;
+    if (out_tok_y) *out_tok_y = ty;
+    if (tx >= 8 && tx < max_x - 8 && ty >= min_y + 8 && ty < max_y - 8) {
+        if (is_naval) {
+            /* Ship hull (brown/gold) + white triangular sail + cyan wake */
+            hal_video_fill_rect(tx - 4, ty + 1, 9, 3, 6u);
+            hal_video_fill_rect(tx - 1, ty - 4, 2, 5, 7u);
+            hal_video_fill_rect(tx + 1, ty - 3, 2, 4, 7u);
+            hal_video_draw_pixel(tx - 5, ty + 3, 3u);
+            hal_video_draw_pixel(tx + 5, ty + 3, 3u);
+        } else {
+            /* Marching army banner token */
+            hal_video_fill_rect(tx - 3, ty - 3, 7, 7, color);
+            hal_video_draw_rect(tx - 3, ty - 3, 7, 7, 7u);
+            hal_video_fill_rect(tx, ty - 6, 1, 4, 7u);
+            hal_video_fill_rect(tx + 1, ty - 6, 3, 2, color);
+        }
+    }
+}
+
+static int vm38cd_draw_map_routes_and_armies(const uint8_t *map_px, int map_w, int map_h,
+                                             const Scenario *sc, const Vm38cd *vm,
+                                             int scroll_x, int sel_castle,
+                                             const int *tgts, int tgt_cnt, int cur_tgt,
+                                             const Vm38cdMapMarch *marches, int march_cnt,
+                                             uint32_t march_tick, bool highlight_attack,
+                                             int *out_tok_x, int *out_tok_y) {
+    if (!map_px || !sc || !vm || sel_castle < 0 || sel_castle >= sc->num_castles) return 0;
+    const int dst_y = 32, view_h = 236, max_x = 432, max_y = dst_y + view_h;
+    int sx0 = sc->castles[sel_castle].map_x - scroll_x;
+    int sy0 = dst_y + (sc->castles[sel_castle].map_y * view_h) / map_h;
+    int drawn = 0;
+
+    /* Secondary adjacent routes (land=white/cyan, naval=blue-cyan wave) */
+    for (int ti = 0; ti < tgt_cnt; ti++) {
+        int cid = tgts[ti];
+        if (cid == cur_tgt || cid < 0 || cid >= sc->num_castles) continue;
+        int tx1 = sc->castles[cid].map_x - scroll_x;
+        int ty1 = dst_y + (sc->castles[cid].map_y * view_h) / map_h;
+        bool naval = vm38cd_is_naval_route(map_px, map_w, map_h, sc, sel_castle, cid, NULL);
+        vm38cd_draw_march_link(sx0, sy0, tx1, ty1, max_x, dst_y, max_y, naval ? 3u : 7u);
+        drawn++;
+    }
+
+    /* Active selected sortie route with real-time animated army/fleet token */
+    bool cur_naval = false;
+    int cur_sea_pct = 0;
+    if (cur_tgt >= 0 && cur_tgt < sc->num_castles) {
+        cur_naval = vm38cd_is_naval_route(map_px, map_w, map_h, sc, sel_castle, cur_tgt, &cur_sea_pct);
+        int sx1 = sc->castles[cur_tgt].map_x - scroll_x;
+        int sy1 = dst_y + (sc->castles[cur_tgt].map_y * view_h) / map_h;
+        uint8_t rcol = highlight_attack ? 2u : (cur_naval ? 3u : 6u);
+        vm38cd_draw_animated_route(sx0, sy0, sx1, sy1, max_x, dst_y, max_y,
+                                   rcol, cur_naval, march_tick, out_tok_x, out_tok_y);
+        drawn++;
+    }
+
+    /* Active AI invasion / regional march vectors */
+    int threats = 0;
+    for (int i = 0; i < march_cnt; i++) {
+        if (marches[i].ttl <= 0) continue;
+        int f = marches[i].from_cid, t = marches[i].to_cid;
+        if (f < 0 || f >= sc->num_castles || t < 0 || t >= sc->num_castles) continue;
+        int mx0 = sc->castles[f].map_x - scroll_x;
+        int my0 = dst_y + (sc->castles[f].map_y * view_h) / map_h;
+        int mx1 = sc->castles[t].map_x - scroll_x;
+        int my1 = dst_y + (sc->castles[t].map_y * view_h) / map_h;
+        vm38cd_draw_animated_route(mx0, my0, mx1, my1, max_x, dst_y, max_y,
+                                   marches[i].is_enemy ? 2u : 4u, marches[i].is_naval,
+                                   march_tick + (uint32_t)(i * 11), NULL, NULL);
+        if (marches[i].is_enemy) threats++;
+        drawn++;
+    }
+
+    /* Compact Route & Naval Legend Strip at bottom-left of map */
+    hal_video_fill_rect(6, max_y - 20, 420, 18, 0u);
+    hal_video_draw_rect(6, max_y - 20, 420, 18, cur_naval ? 3u : 6u);
+    char rstrip[64];
+    if (cur_naval) {
+        snprintf(rstrip, sizeof(rstrip), "ROUTE C#%02d->C#%02d [NAVAL %d%%] THREAT:%d",
+                 sel_castle, cur_tgt, cur_sea_pct, threats);
+    } else {
+        snprintf(rstrip, sizeof(rstrip), "ROUTE C#%02d->C#%02d [LAND] THREAT:%d",
+                 sel_castle, cur_tgt, threats);
+    }
+    hal_video_draw_string_8x16(12, max_y - 19, rstrip, cur_naval ? 3u : 6u);
+    return drawn;
+}
+
 /* Native JIS.FNT + zh_hans_table bilingual text renderer for --vm38cd-sdl */
 static void vm38cd_draw_ui_text(int x, int y, const char *ja_utf8, const char *zh_utf8, uint8_t color_idx) {
     const char *u8 = (encoding_is_zh() && zh_utf8 && zh_utf8[0] != '\0') ? zh_utf8 : ja_utf8;
@@ -8856,8 +9015,72 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                res_stg_ok ? 1 : 0, s38_tr, s38_se1, s38_se2, s38_mor_d, s38_msg, s38_chr,
                vm38cd_status_str(s38_ret_st), s38_efc ? 1 : 0, s38_unh);
 
+        /* 39. 0x1EF7C Real-Time Army March & Naval Route Visualization on Mainmap.gp */
+        bool res_march_ok = false;
+        int s39_land = 0, s39_naval = 0, s39_drawn = 0, s39_moved = 0, s39_unh = 0;
+        bool s39_efc = false;
+        Vm38cdStatus s39_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        {
+            int sample_naval_a = -1, sample_naval_b = -1;
+            int sample_land_a = -1, sample_land_b = -1;
+            for (int a = 0; a < sc.num_castles; a++) {
+                for (int ci = 0; ci < sc.castles[a].num_conns && ci < 8; ci++) {
+                    int b = sc.castles[a].conns[ci];
+                    if (b <= a || b >= sc.num_castles) continue;
+                    bool nv = vm38cd_is_naval_route(japan_map, map_w, map_h, &sc, a, b, NULL);
+                    if (nv) {
+                        s39_naval++;
+                        if (sample_naval_a < 0) { sample_naval_a = a; sample_naval_b = b; }
+                    } else {
+                        s39_land++;
+                        if (sample_land_a < 0) { sample_land_a = a; sample_land_b = b; }
+                    }
+                }
+            }
+            if (sample_naval_a >= 0 && sample_land_a >= 0 && japan_map) {
+                int s39_scroll = sc.castles[sample_naval_a].map_x - 200;
+                if (s39_scroll < 0) s39_scroll = 0;
+                if (s39_scroll > map_w - PC98_WIDTH) s39_scroll = map_w - PC98_WIDTH;
+                int s39_tgts[2] = { sample_naval_b, sample_land_b };
+                Vm38cdMapMarch s39_m[1];
+                s39_m[0].from_cid = sample_land_a;
+                s39_m[0].to_cid = sample_land_b;
+                s39_m[0].faction_id = 1;
+                s39_m[0].troops = 800;
+                s39_m[0].is_naval = false;
+                s39_m[0].is_enemy = true;
+                s39_m[0].ttl = 60;
+                int tx0 = 0, ty0 = 0, tx1 = 0, ty1 = 0;
+                (void)vm38cd_draw_japan_map_overlay(japan_map, map_w, map_h, &sc, &vm, s39_scroll, sample_naval_a, 32, 236);
+                s39_drawn = vm38cd_draw_map_routes_and_armies(japan_map, map_w, map_h, &sc, &vm,
+                                                              s39_scroll, sample_naval_a,
+                                                              s39_tgts, 2, sample_naval_b,
+                                                              s39_m, 1, 8u, false, &tx0, &ty0);
+                (void)vm38cd_draw_map_routes_and_armies(japan_map, map_w, map_h, &sc, &vm,
+                                                        s39_scroll, sample_naval_a,
+                                                        s39_tgts, 2, sample_naval_b,
+                                                        s39_m, 1, 24u, false, &tx1, &ty1);
+                if (tx1 != tx0 || ty1 != ty0) s39_moved = 1;
+            }
+            prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s39_ret = 0u;
+            s39_ret_st = vm38cd_start_resident_entry(&vm, 1, &s39_ret);
+            s39_efc = vm.yielded_at_0efc;
+            s39_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_march_ok = (s39_land > 0 && s39_naval > 0 && s39_drawn >= 3 &&
+                            s39_moved == 1 && s39_ret_st == VM38CD_YIELD && s39_efc && s39_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_map_march_naval_routes ok=%d land=%d naval=%d drawn=%d moved=%d ret_st=%s efc=%d unh=%d\n",
+               res_march_ok ? 1 : 0, s39_land, s39_naval, s39_drawn, s39_moved,
+               vm38cd_status_str(s39_ret_st), s39_efc ? 1 : 0, s39_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -8883,7 +9106,11 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     int scroll = 0;
     const int vis_rows = 12;
     bool map_view = (japan_map != NULL);
-    int map_scroll_x = 520; /* Centered on Kinai / Kyoto */
+    int map_scroll_x = 520;
+    uint32_t map_march_tick = 0u;
+    Vm38cdMapMarch map_marches[4];
+    int map_march_cnt = 0;
+    memset(map_marches, 0, sizeof(map_marches)); /* Centered on Kinai / Kyoto */
     int sel_castle = 0;
     int tgt_idx = 0;
     int cmd_sel = 0;
@@ -9264,6 +9491,19 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 (void)vm38cd_step_month_with_ai(&vm, &sc, &camp, player_fid,
                                                 &ai_clans, &ai_acts, &ai_rep, &ai_stp);
                 if (ai_rep.pending_count > 0) {
+                    map_march_cnt = 0;
+                    for (int pi = 0; pi < ai_rep.pending_count && pi < 4; pi++) {
+                        const AiPendingBattle *pbi = &ai_rep.pending[pi];
+                        map_marches[map_march_cnt].from_cid = pbi->from;
+                        map_marches[map_march_cnt].to_cid = pbi->to;
+                        map_marches[map_march_cnt].faction_id = sc.castles[pbi->from].faction_id;
+                        map_marches[map_march_cnt].troops = sc.castles[pbi->from].troops;
+                        map_marches[map_march_cnt].is_naval = vm38cd_is_naval_route(japan_map, map_w, map_h, &sc,
+                                                                                    pbi->from, pbi->to, NULL);
+                        map_marches[map_march_cnt].is_enemy = true;
+                        map_marches[map_march_cnt].ttl = 120;
+                        map_march_cnt++;
+                    }
                     const AiPendingBattle *pb = &ai_rep.pending[0];
                     Vm38cdStatus bst = VM38CD_OK;
                     uint32_t b_enter_steps = 0u;
@@ -10171,17 +10411,12 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             if (map_view && japan_map) {
                 (void)vm38cd_draw_japan_map_overlay(japan_map, map_w, map_h, &sc, &vm,
                                                     map_scroll_x, sel_castle, 32, 236);
-                int sx0 = sc.castles[sel_castle].map_x - map_scroll_x;
-                int sy0 = 32 + (sc.castles[sel_castle].map_y * 236) / map_h;
-                for (int ti = 0; ti < cur_tgt_cnt; ti++) {
-                    if (ti == tgt_idx) continue;
-                    int tx1 = sc.castles[cur_tgts[ti]].map_x - map_scroll_x;
-                    int ty1 = 32 + (sc.castles[cur_tgts[ti]].map_y * 236) / map_h;
-                    vm38cd_draw_march_link(sx0, sy0, tx1, ty1, 432, 32, 268, 3u);
-                }
-                int sx1 = sc.castles[cur_tgt].map_x - map_scroll_x;
-                int sy1 = 32 + (sc.castles[cur_tgt].map_y * 236) / map_h;
-                vm38cd_draw_march_link(sx0, sy0, sx1, sy1, 432, 32, 268, (cmd_sel == 5) ? 2u : 6u);
+                (void)vm38cd_draw_map_routes_and_armies(japan_map, map_w, map_h, &sc, &vm,
+                                                        map_scroll_x, sel_castle,
+                                                        cur_tgts, cur_tgt_cnt, cur_tgt,
+                                                        map_marches, map_march_cnt,
+                                                        map_march_tick, (cmd_sel == 5),
+                                                        NULL, NULL);
                 vm38cd_draw_castle_cmd_menu(&sc, &vm, sel_castle, cur_tgt, tgt_idx, cur_tgt_cnt, cmd_sel);
             } else {
             /* Left panel: P-Code entry list */
@@ -10525,6 +10760,12 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             }
             hal_video_present();
             need_redraw = false;
+        }
+        if (map_view && japan_map && !battle_modal && !title_modal && !event_modal &&
+            !court_modal && !officer_modal && !savedata_modal && !chronicle_modal &&
+            ending_kind == VM38CD_END_NONE) {
+            map_march_tick++;
+            if ((map_march_tick & 3u) == 0u) need_redraw = true;
         }
         SDL_Delay(16);
     }
