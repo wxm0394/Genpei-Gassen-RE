@@ -4478,6 +4478,7 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
             ks->last_def_loss = def_dmg;
             ks->last_att_loss = att_dmg;
 
+            kassen_siege_stage_eval(ks);
             if (ks->def_troops <= 0 || ks->defense <= 0) {
                 ks->finished = true;
                 ks->victory = true;
@@ -4512,6 +4513,59 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
     if (out_steps) *out_steps = vm->steps - prev;
     if (out_delta) *out_delta = bd;
     return true;
+}
+
+static int vm38cd_handle_siege_stage_transition(Vm38cd *vm, const Scenario *sc,
+                                                const KassenState *ks, int prev_stage,
+                                                FmdrvPlayer *fmdrv, bool sound_on,
+                                                CampaignChronicle *chron, int year, int month,
+                                                char *out_log, size_t log_sz) {
+    if (!vm || !sc || !ks || ks->siege_stage <= prev_stage) return -1;
+    int new_stage = ks->siege_stage;
+    Opl2SeId se = (new_stage >= KASSEN_STAGE_INNER_KEEP) ? OPL2_SE_FANFARE : OPL2_SE_HORN;
+    if (fmdrv) {
+        fmdrv_play_se(fmdrv, se, sound_on);
+    }
+
+    /* Decode authentic Message.gp breach line under cooperative yield guard */
+    {
+        bool prev_yield = vm->yield_on_event_poll;
+        bool prev_sw = vm->enable_switch_w;
+        bool prev_rq = vm->enable_ret_quote;
+        vm->yield_on_event_poll = false;
+        vm->enable_switch_w = true;
+        vm->enable_ret_quote = true;
+        uint16_t att_o = (uint16_t)(ks->attacker_officer >= 0 ? ks->attacker_officer : 0);
+        uint16_t def_o = (uint16_t)(ks->defender_officer >= 0 ? ks->defender_officer : 1);
+        vm38cd_hal_set_msg_context(vm, (uint16_t)(ks->to_castle >= 0 ? ks->to_castle : 0),
+                                   att_o, def_o,
+                                   (uint32_t)(ks->defense > 0 ? ks->defense : 0),
+                                   (uint32_t)new_stage, NULL, NULL);
+        uint16_t ma[1] = { 3000u };
+        uint32_t mret = 0u;
+        (void)vm38cd_call(vm, 0x2CCC2u, ma, 1, &mret);
+        vm->yield_on_event_poll = prev_yield;
+        vm->enable_switch_w = prev_sw;
+        vm->enable_ret_quote = prev_rq;
+    }
+
+    const char *st_ascii = (new_stage >= KASSEN_STAGE_INNER_KEEP) ? "INNER-KEEP" : "CASTLE-GATE";
+    if (chron) {
+        char cline[64];
+        snprintf(cline, sizeof(cline), "Siege C#%02d: %s breached (DEF=%d)",
+                 ks->to_castle, st_ascii, ks->defense);
+        event_chronicle_add(chron, year, month, 1, cline);
+    }
+    if (out_log && log_sz > 0) {
+        if (new_stage >= KASSEN_STAGE_INNER_KEEP) {
+            snprintf(out_log, log_sz, "STAGE->本丸決戦! DEF MOR+10 (DEF=%d/%d)",
+                     ks->defense, ks->initial_defense > 0 ? ks->initial_defense : 1);
+        } else {
+            snprintf(out_log, log_sz, "STAGE->城門突破! (DEF=%d/%d)",
+                     ks->defense, ks->initial_defense > 0 ? ks->initial_defense : 1);
+        }
+    }
+    return (int)se;
 }
 
 static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
@@ -4597,15 +4651,40 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
     int def_bar = (ks->def_troops > 0) ? (ks->def_troops * 120) / 1000 : 0;
     if (att_bar > 220) att_bar = 220;
     if (def_bar > 220) def_bar = 220;
-    hal_video_fill_rect(cx, my + 82, 220, 7, 0u);
-    if (att_bar > 0) hal_video_fill_rect(cx, my + 82, att_bar, 7, 3u);
-    hal_video_fill_rect(cx, my + 92, 220, 7, 0u);
-    if (def_bar > 0) hal_video_fill_rect(cx, my + 92, def_bar, 7, 2u);
+    hal_video_fill_rect(cx, my + 80, 220, 6, 0u);
+    if (att_bar > 0) hal_video_fill_rect(cx, my + 80, att_bar, 6, 3u);
+    hal_video_fill_rect(cx, my + 89, 220, 6, 0u);
+    if (def_bar > 0) hal_video_fill_rect(cx, my + 89, def_bar, 6, 2u);
 
-    hal_video_draw_rect(cx, my + 104, 286, 1, 3u);
-    int log_start = (ks->log_count > 3) ? (ks->log_count - 3) : 0;
+    /* 3-Stage Castle Defense Gauge (33% Inner Keep / 66% Gate ticks) */
+    int init_def = (ks->initial_defense > 0) ? ks->initial_defense : 1;
+    int def_pct = (ks->defense > 0) ? (ks->defense * 100) / init_def : 0;
+    if (def_pct > 100) def_pct = 100;
+    int wall_bar = (def_pct * 220) / 100;
+    uint8_t stg_col = (ks->siege_stage == 0) ? 4u : ((ks->siege_stage == 1) ? 6u : 2u);
+    hal_video_fill_rect(cx, my + 98, 220, 8, 0u);
+    if (wall_bar > 0) hal_video_fill_rect(cx, my + 98, wall_bar, 8, stg_col);
+    hal_video_draw_rect(cx, my + 98, 220, 8, 7u);
+    hal_video_fill_rect(cx + 73,  my + 98, 1, 8, 7u); /* 33% 本丸 threshold */
+    hal_video_fill_rect(cx + 146, my + 98, 1, 8, 7u); /* 66% 城門 threshold */
+    char pct_s[16];
+    snprintf(pct_s, sizeof(pct_s), "%3d%%", def_pct);
+    hal_video_draw_string_8x16(cx + 224, my + 94, pct_s, stg_col);
+
+    /* 3-Stage Progression Breadcrumb: 外曲輪 -> 城門 -> 本丸 */
+    uint8_t c0 = (ks->siege_stage == 0) ? 4u : 5u;
+    uint8_t c1 = (ks->siege_stage == 1) ? 6u : ((ks->siege_stage > 1) ? 5u : 7u);
+    uint8_t c2 = (ks->siege_stage >= 2) ? 2u : 7u;
+    vm38cd_draw_ui_text(cx,       my + 111, "1:外曲輪", "1:外曲轮", c0);
+    hal_video_draw_string_8x16(cx + 76,  my + 111, ">", 7u);
+    vm38cd_draw_ui_text(cx + 88,  my + 111, "2:城門",   "2:城门",   c1);
+    hal_video_draw_string_8x16(cx + 150, my + 111, ">", 7u);
+    vm38cd_draw_ui_text(cx + 162, my + 111, "3:本丸",   "3:本丸",   c2);
+
+    hal_video_draw_rect(cx, my + 128, 286, 1, 3u);
+    int log_start = (ks->log_count > 2) ? (ks->log_count - 2) : 0;
     for (int i = log_start; i < ks->log_count; i++) {
-        int ly = my + 110 + (i - log_start) * 18;
+        int ly = my + 132 + (i - log_start) * 16;
         char line[36];
         snprintf(line, sizeof(line), "%.34s", ks->log[i]);
         hal_video_draw_string_8x16(cx, ly, line, 7u);
@@ -8714,8 +8793,71 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                res_pow_ok ? 1 : 0, s37_ref, s37_rec, s37_rel_p, s37_exe_p, s37_chr, s37_msg,
                vm38cd_status_str(s37_ret_st), s37_efc ? 1 : 0, s37_unh);
 
+        /* 38. 0x214E8 Three-Stage Siege Progression (Outer Wall -> Gate -> Inner Keep: SE + Message.gp + Gauge) */
+        bool res_stg_ok = false;
+        int s38_tr = 0, s38_se1 = -1, s38_se2 = -1, s38_mor_d = 0, s38_msg = 0, s38_chr = 0, s38_unh = 0;
+        bool s38_efc = false;
+        Vm38cdStatus s38_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        {
+            Scenario s38_sc = sc;
+            KassenState s38_ks;
+            KassenGridState s38_gs;
+            CampaignChronicle s38_ch;
+            event_chronicle_init(&s38_ch);
+            int s38_att = s38_sc.castles[0].lord_officer_id;
+            if (s38_att < 0) s38_att = 0;
+            kassen_begin(&s38_ks, &s38_sc, 0, 1, s38_att);
+            s38_ks.initial_defense = 300;
+            s38_ks.defense = 300;
+            s38_ks.siege_stage = KASSEN_STAGE_OUTER_WALL;
+            s38_ks.stage_transitions = 0;
+            s38_ks.def_morale = 60;
+            kassen_grid_init(&s38_gs, &s38_ks);
+
+            char slog[96] = {0};
+            /* Stage 0 -> 1 (60% <= 66%: CASTLE-GATE) */
+            int ps0 = s38_ks.siege_stage;
+            s38_ks.defense = 180;
+            kassen_siege_stage_eval(&s38_ks);
+            s38_se1 = vm38cd_handle_siege_stage_transition(&vm, &s38_sc, &s38_ks, ps0,
+                                                           fmbank_ok ? &fmdrv : NULL, false,
+                                                           &s38_ch, 1182, 5, slog, sizeof(slog));
+            vm38cd_draw_battle_modal(&s38_sc, &vm, &s38_ks, &s38_gs, NULL, 0, KASSEN_FORM_GYORIN);
+
+            /* Stage 1 -> 2 (26% <= 33%: INNER-KEEP, DEF MOR +10) */
+            int ps1 = s38_ks.siege_stage;
+            int mor_before = s38_ks.def_morale;
+            s38_ks.defense = 80;
+            kassen_siege_stage_eval(&s38_ks);
+            s38_mor_d = s38_ks.def_morale - mor_before;
+            s38_se2 = vm38cd_handle_siege_stage_transition(&vm, &s38_sc, &s38_ks, ps1,
+                                                           fmbank_ok ? &fmdrv : NULL, false,
+                                                           &s38_ch, 1182, 5, slog, sizeof(slog));
+            if (vm.msg_last_text[0] != '\0') s38_msg = 1;
+            vm38cd_draw_battle_modal(&s38_sc, &vm, &s38_ks, &s38_gs, NULL, 0, KASSEN_FORM_GYORIN);
+            s38_tr = s38_ks.stage_transitions;
+            s38_chr = s38_ch.count;
+
+            prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s38_ret = 0u;
+            s38_ret_st = vm38cd_start_resident_entry(&vm, 1, &s38_ret);
+            s38_efc = vm.yielded_at_0efc;
+            s38_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_stg_ok = (s38_tr == 2 && s38_se1 == (int)OPL2_SE_HORN && s38_se2 == (int)OPL2_SE_FANFARE &&
+                          s38_mor_d == 10 && s38_msg == 1 && s38_chr == 2 &&
+                          s38_ret_st == VM38CD_YIELD && s38_efc && s38_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_siege_three_stage_hud ok=%d trans=%d se=%d->%d mor=+%d msg=%d chron=%d ret_st=%s efc=%d unh=%d\n",
+               res_stg_ok ? 1 : 0, s38_tr, s38_se1, s38_se2, s38_mor_d, s38_msg, s38_chr,
+               vm38cd_status_str(s38_ret_st), s38_efc ? 1 : 0, s38_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -9768,8 +9910,15 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             if (exec_duel && vm_ds.winner < 0) {
                 uint32_t dstp = 0u;
                 char ddet[96] = {0};
+                int pre_dstage = vm_ks.siege_stage;
                 vm38cd_duel_exchange_vm(&vm, &sc, &vm_ks, &vm_ds, &res_treasures,
                                         (KassenDuelBranch)duel_branch_sel, &dstp, ddet, sizeof(ddet));
+                if (vm_ks.siege_stage > pre_dstage) {
+                    (void)vm38cd_handle_siege_stage_transition(&vm, &sc, &vm_ks, pre_dstage,
+                                                               fmbank_ok ? &fmdrv : NULL, !bgm_muted,
+                                                               &res_chronicle, (int)camp.year, (int)camp.month,
+                                                               NULL, 0);
+                }
                 duel_anim_tick += 4u;
                 last_steps = dstp;
                 if (ddet[0] != '\0') snprintf(last_log, sizeof(last_log), "%s", ddet);
@@ -10128,6 +10277,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 char bdet[96] = {0};
                 int pre_att_fid = (vm_ks.from_castle >= 0 && vm_ks.from_castle < sc.num_castles) ? sc.castles[vm_ks.from_castle].faction_id : -1;
                 int pre_def_fid = (vm_ks.to_castle >= 0 && vm_ks.to_castle < sc.num_castles) ? sc.castles[vm_ks.to_castle].faction_id : -1;
+                int pre_stage = vm_ks.siege_stage;
                 if (bat_cmd_sel == 6) {
                     int g = 0;
                     while (!vm_ks.finished && g < 30) {
@@ -10153,6 +10303,14 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                                           bat_att_form, &b_stp, NULL, bdet, sizeof(bdet));
                 }
                 last_steps = b_stp;
+                if (vm_ks.siege_stage > pre_stage) {
+                    char stg_log[96] = {0};
+                    (void)vm38cd_handle_siege_stage_transition(&vm, &sc, &vm_ks, pre_stage,
+                                                               fmbank_ok ? &fmdrv : NULL, !bgm_muted,
+                                                               &res_chronicle, (int)camp.year, (int)camp.month,
+                                                               stg_log, sizeof(stg_log));
+                    if (stg_log[0] != '\0') snprintf(bdet, sizeof(bdet), "%s", stg_log);
+                }
                 if (!vm_ks.finished) {
                     char bevt_log[96] = {0};
                     if (vm38cd_eval_battle_pcode_event(&vm, &sc, &vm_ks, &pcode_evt_mask, &pcode_evt_rng,

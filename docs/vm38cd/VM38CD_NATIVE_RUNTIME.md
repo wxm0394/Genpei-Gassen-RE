@@ -851,3 +851,19 @@ Wired the post-capture prisoner disposition workflow (`pow_modal`) directly into
 - **Self-Test & Regression**:
   - Added Test #37 (`resident_prisoner_disposition`) and Check #262 verifying high-loyalty refusal (`ref=1`), recruit (`rec=1`), release/execute prestige transitions (`prest=110->95`), chronicle logging (`chron=3`), `Message.gp` decode (`msg=1`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `262/262 PASS` in `tools/run_regression.sh`.
+
+
+## 52. `0x214E8` Three-Stage Siege Progression & Castle Defense Visual Feedback
+
+Refined the three-stage siege progression (`外曲輪` → `城門` → `本丸`) and castle defense feedback inside `0x214E8` (`src/main.c`):
+
+- **Stage-Transition Audio, `Message.gp` Dialogue & Chronicle (`vm38cd_handle_siege_stage_transition()`)**:
+  - Evaluates `kassen_siege_stage_eval()` immediately after every defense-reducing action (including `CHARGE` + `GYORIN` / `名馬磨墨` wall damage and `duel_modal` completion).
+  - On **Outer Wall → Castle Gate (`defense <= 66%`)**: plays `OPL2_SE_HORN`, decodes a `Message.gp` breach line via `0x2CCC2` under the cooperative yield guard, logs `"Siege C#<id>: CASTLE-GATE breached"` into `CampaignChronicle`, and surfaces `"STAGE->城門突破!"`.
+  - On **Castle Gate → Inner Keep (`defense <= 33%`)**: applies the defender `+10` desperate-stand morale boost, plays `OPL2_SE_FANFARE`, decodes `Message.gp`, logs `"Siege C#<id>: INNER-KEEP breached"` into `CampaignChronicle`, and surfaces `"STAGE->本丸決戦! DEF MOR+10"`.
+- **Castle Defense Gauge & 3-Stage Breadcrumb (`vm38cd_draw_battle_modal()`)**:
+  - Adds a segmented 3-tier castle defense progress bar (`220x8`) with `33%` (`本丸`) and `66%` (`城門`) threshold tick marks, live defense percentage readout, and stage-dependent color coding (green `外曲輪`, gold `城門`, red `本丸`).
+  - Renders a live `1:外曲輪 > 2:城門 > 3:本丸` stage stepper directly above the combat log so the active siege phase is readable at a glance.
+- **Self-Test & Regression**:
+  - Added Test #38 (`resident_siege_three_stage_hud`) and Check #263 verifying both stage transitions (`trans=2`), SE routing (`se=1->4`: `OPL2_SE_HORN` → `OPL2_SE_FANFARE`), inner-keep morale boost (`mor=+10`), `Message.gp` decode (`msg=1`), chronicle entries (`chron=2`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `263/263 PASS` in `tools/run_regression.sh`.
