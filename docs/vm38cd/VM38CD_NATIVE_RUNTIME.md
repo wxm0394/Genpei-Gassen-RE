@@ -882,3 +882,20 @@ Upgraded the `0x1EF7C` strategy map overlay with automatic land-vs-naval route c
 - **Self-Test & Regression**:
   - Added Test #39 (`resident_map_march_naval_routes`) and Check #264 verifying live `Mainmap.gp` classification (`land=43 naval=29`), animated token movement (`drawn=3 moved=1`), AI threat overlay, and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `264/264 PASS` in `tools/run_regression.sh`.
+
+## 54. `0x1EF7C` Naval Route -> `0x214E8` Sea Battle Integration (Auto Water Terrain, Taira Suigun Bonus & Fire-Ship HUD)
+
+Linked the `Mainmap.gp` naval route classifier (`vm38cd_is_naval_route()`) directly into `0x214E8` battle launches across player sorties, AI monthly invasions, and direct map sieges (`src/main.c`):
+
+- **Automatic Sea-Battle Terrain & Suigun Initialization (`vm38cd_is_naval_master_faction()`, `vm38cd_is_naval_battle_active()`, `vm38cd_apply_naval_battle_setup()`)**:
+  - Recognizes **Taira Clan (`平家`, Faction 0)** and **Kono Setouchi Suigun (`河野氏`, Faction 11)** as naval master factions without altering `KassenState`, `KassenGridState`, or `Scenario` layouts.
+  - Whenever a battle launches across a classified naval route (`vm38cd_is_naval_route() == true`), switches `ks->bg = 3`, marks all 12 `KassenGridState` squads (`units[0..11].naval = true`), grants `+10` opening morale to Suigun factions, appends `"NAVAL[SUIGUN +20%] SEA BATTLE"` / `"NAVAL SEA BATTLE [WATER ARENA]"` to the battle log, and tags completed battles as `"Naval Battle"` in `CampaignChronicle`.
+- **Sea-Battle Combat & Fire-Ship Modifiers (`vm38cd_battle_step_vm()`)**:
+  - **Suigun Mastery**: During active sea battles, Taira/Kono attackers deal `+20%` damage and take `-15%` self-casualties on `CHARGE` / `VOLLEY`; Suigun defenders receive `-15%` damage and deal `+20%` counter-attack casualties.
+  - **Fire Ships (`火船`)**: On sea battles, `VM38CD_BAT_FIRE` automatically switches from land fire to Fire-Ship tactics (`+20%` base damage, plus an additional `+15%` for Suigun attackers) with `FSHIP[SUIGUN]` combat telemetry.
+- **Sea-Arena Minimap & Water-Battle HUD (`vm38cd_draw_battle_modal()`)**:
+  - Switches the `20×16` tactical minimap to a coastal sea-battle arena (landing beach, open water with wave crests, shoal islets, and coastal keep) titled `海戦図[水軍]`.
+  - Highlights the battle header in cyan (`海戦・水軍+20%` / `海戦`), displays a live `SUIGUN ATT+20%` / `SUIGUN DEF+20%` / `SEA:FSHIP+20%` indicator strip, and dynamically relabels command #4 from `4:火計[計]` to `4:火船[海]`.
+- **Self-Test & Regression**:
+  - Added Test #40 (`resident_naval_battle_handoff`) and Check #265 verifying automatic sea-battle setup (`bg=3 units=12 mor=70->80`), Taira Suigun charge advantage (`chg=4285>3571`), Fire-Ship resolution (`fship=17`), sea-arena HUD rendering, and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `265/265 PASS` in `tools/run_regression.sh`.
