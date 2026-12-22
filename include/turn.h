@@ -381,5 +381,18 @@ bool turn_run_month_cycle(TurnState *ts, Scenario *sc, int scenario_idx,
                           uint32_t *rng, TurnResult *res,
                           int *out_aged, int *out_eaten, uint16_t *out_evt);
 
+
+// V40: Bit-exact Main.exe mod07/mod10 P-Code diplomacy & raid attrition formulas
+// (2078:15F6 / 0x21D76, 2078:1798 / 0x21F18, 2078:656A / 0x26CEA)
+int  turn_diplomacy_war_penalty_2078_15f6(TurnState *ts, const Scenario *sc,
+                                          int actor_faction,
+                                          const int *clan_hostility_16);
+int  turn_clan_inherit_diplomacy_2078_1798(TurnState *ts, int old_faction,
+                                           int new_faction);
+void turn_army_raid_attrition_2078_656a(TurnState *ts, int atk_faction, int def_faction,
+                                        int *def_gold, int *def_rice,
+                                        int *def_troops, int *def_morale,
+                                        int *atk_morale, uint32_t *rng);
+
 #endif // YPHZ_TURN_H
 

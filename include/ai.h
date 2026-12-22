@@ -163,4 +163,12 @@ int ai_eval_neighbor_attack_native(const Scenario *sc, int castle_id, uint16_t m
 int ai_pick_reinforce_hop_native(const Scenario *sc, int src_castle, int target_castle,
                                  int *out_hop_dist);
 
+
+// ---------------------------------------------------------------------------
+// V40: Bit-exact Main.exe mod07..mod08 P-Code AI competence & unit AP formulas
+// (2078:43FA / 0x24B7A, 2078:4660 / 0x24DE0)
+// ---------------------------------------------------------------------------
+bool ai_officer_competent_2078_43fa(const ScenarioOfficer *o);
+int  ai_unit_ap_2078_4660(int morale, bool on_castle, bool has_skill_flag, int cmd_lead);
+
 #endif // YPHZ_AI_H

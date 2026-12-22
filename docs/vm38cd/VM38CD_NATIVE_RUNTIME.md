@@ -1002,3 +1002,14 @@ Replaced all 29 remaining `th_ui_noop_void` stub registrations in `src/vm38cd_ha
 - **Input Release, Tick Wait & DOS Disk Reset (`3 thunks`)**: `28FD:3748` (`ui_wait_rel`), `28FD:3794` (`ui_wait_ticks`), and `28FD:3672` (`dos_disk_rst` via `fflush(NULL)`).
 - **Far-Segment Table Loaders (`7 thunks`)**: `18A6:26F0` (`0x5E51`), `3B1A:70C0` (`0x556F`), `43B3:16D8` (`0x5C5E`), `43B3:1F90` (`0x5C72`), `43B3:1FDC` (`0x5D2C`), `43B3:3240` (`0x5F81`), and `43B3:420A` (`0x5D31`) wired to `th_far_table_load` with `vm->hal_table_loads` tracking and on-demand `Scenario` sync.
 - **Self-Test & Regression**: Added Test #46 (`resident_hal_real_thunks`) and Check #271 (`271/271 PASS`), zero warnings (`-Wall -Wextra -O2`).
+
+## 61. V40 Bit-Exact `Main.exe` `mod07..mod10` AI & Diplomacy/Raid P-Code Alignment
+
+Extracted and aligned 5 exact integer formulas directly from `docs/decompiled/mod07_seg2078.c`, `mod08_seg2078.c`, and `mod10_seg2078.c` into `include/ai.h`, `src/ai.c`, `include/turn.h`, and `src/turn.c`:
+
+- **`ai_officer_competent_2078_43fa()` (`fn_2078_43FA` @ `0x24B7A`, `mod07`)**: Exact integer competence threshold `((loyalty + charm + lead) / 3) >= 50` matching `43B3:072A`, `43B3:0D12`, `43B3:07D8`.
+- **`ai_unit_ap_2078_4660()` (`fn_2078_4660` @ `0x24DE0`, `mod08`)**: Exact strategic unit AP formula `ap = 8 - ((100 - morale) / 40)` plus `+1` if on a castle with skill flag (`43B3:136C`) or in field with commander `lead >= 80` (`43B3:07D8`).
+- **`turn_diplomacy_war_penalty_2078_15f6()` (`fn_2078_15F6` @ `0x21D76`, `mod07`)**: Exact global war/infamy diplomacy penalty subtracting `((100 - hostility[f]) / 10) + 2` from every other active clan (`43B3:1B26`).
+- **`turn_clan_inherit_diplomacy_2078_1798()` (`fn_2078_1798` @ `0x21F18`, `mod10`)**: Exact clan succession diplomacy row clone (`43B3:19D6` → `43B3:1AAC`) with self-relation forced to `100`.
+- **`turn_army_raid_attrition_2078_656a()` (`fn_2078_656A` @ `0x26CEA`, `mod10`)**: Exact army raid/ambush formula retaining `(rand(16)+70)%` gold/rice, deducting `((100 - morale) >> 1) + 2`% troops and `((100 - morale) >> 2) + 2` morale, adding `rand(8)+3` attacker morale, and subtracting `10` diplomacy (`43B3:1B26`).
+- **Self-Test & Regression**: Added Test #47 (`resident_mod07_10_pcode_formulas`) and Check #272 (`272/272 PASS`), zero warnings (`-Wall -Wextra -O2`).

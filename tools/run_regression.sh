@@ -483,6 +483,7 @@ check "VM38CD-SDL Decompiled Open.exe (4-Act) & End.exe (6-Act/3-Variant/Logo.gp
 check "VM38CD-SDL Decompiled Fmdrv.com OPL2 Driver (0xF0 Atten, 5-Wave LFO, 0xF7 Porta, Fade)" "\[VM38CD-SDL\] resident_fmdrv_lfo_porta_fade ok=1 lfo=[1-9][0-9]* porta=[1-9][0-9]* peak=[1-9][0-9]* fade=1\(127\) ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL Decompiled Genpei.com Shell & Grpdrv.exe INT 18h Parity" "\[VM38CD-SDL\] resident_genpei_shell_grpdrv ok=1 paths=3/3 toggle=2 remap=16/16 clip=0,0,639,479 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL Wave 20 All 29 Former th_ui_noop_void HAL Thunks Replaced" "\[VM38CD-SDL\] resident_hal_real_thunks ok=1 sorted=1 scroll=18,6 loads=7/7 ui_ops=[1-9][0-9]* ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL V40 Bit-Exact Main.exe mod07..mod10 AI & Diplomacy/Raid Formulas" "\[VM38CD-SDL\] resident_mod07_10_pcode_formulas ok=1 comp=1 ap=9/6 war_rel=50 inh=100 raid_g=(7[0-9]{2}|8[0-5][0-9]) raid_rel=40 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

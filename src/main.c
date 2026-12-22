@@ -10216,8 +10216,65 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                res_hal_thunks_ok ? 1 : 0, s46_sorted, s46_sx, s46_sy, s46_loads, s46_ui_ops,
                vm38cd_status_str(s46_ret_st), s46_efc ? 1 : 0, s46_unh);
 
+        /* Test #47: V40 Bit-exact Main.exe mod07..mod10 AI & Diplomacy/Raid P-Code formulas */
+        bool res_mod07_10_ok = false;
+        int s47_comp = 0, s47_ap_hi = 0, s47_ap_lo = 0, s47_war_rel = -1, s47_inh_self = -1;
+        int s47_raid_rel = -1, s47_raid_g = 0;
+        Vm38cdStatus s47_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        bool s47_efc = false;
+        int s47_unh = -1;
+        {
+            ScenarioOfficer o_ok, o_no;
+            memset(&o_ok, 0, sizeof(o_ok));
+            memset(&o_no, 0, sizeof(o_no));
+            o_ok.loyalty = 50; o_ok.charm = 50; o_ok.lead = 50;
+            o_no.loyalty = 49; o_no.charm = 50; o_no.lead = 50;
+            s47_comp = (ai_officer_competent_2078_43fa(&o_ok) && !ai_officer_competent_2078_43fa(&o_no)) ? 1 : 0;
+
+            s47_ap_hi = ai_unit_ap_2078_4660(100, false, false, 85); /* 8 - 0 + 1 = 9 */
+            s47_ap_lo = ai_unit_ap_2078_4660(10, true, false, 50);   /* 8 - 2 + 0 = 6 */
+
+            TurnState ts47;
+            turn_init(&ts47, &sc, 0);
+            turn_set_relation(&ts47, 1, 0, 60);
+            int host16[MAX_FACTIONS];
+            for (int i = 0; i < MAX_FACTIONS; i++) host16[i] = 20;
+            int pen_cnt = turn_diplomacy_war_penalty_2078_15f6(&ts47, &sc, 0, host16);
+            s47_war_rel = turn_relation(&ts47, 1, 0); /* 60 - ((80/10)+2) = 50 */
+
+            int inh_cnt = turn_clan_inherit_diplomacy_2078_1798(&ts47, 1, 3);
+            s47_inh_self = turn_relation(&ts47, 3, 3);
+            bool inh_match = (inh_cnt == MAX_FACTIONS - 1 && turn_relation(&ts47, 3, 0) == 50 && s47_inh_self == 100);
+
+            int dg = 1000, dr = 1000, dt = 500, dm = 60, am = 70;
+            uint32_t r47 = 0x11850324u;
+            turn_army_raid_attrition_2078_656a(&ts47, 0, 1, &dg, &dr, &dt, &dm, &am, &r47);
+            s47_raid_g = dg;
+            s47_raid_rel = turn_relation(&ts47, 1, 0); /* 50 - 10 = 40 */
+            bool raid_ok = (dg >= 700 && dg <= 850 && dr >= 700 && dr <= 850 &&
+                            dt == 390 && dm == 48 && am >= 73 && am <= 80 && s47_raid_rel == 40);
+
+            bool prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s47_ret = 0u;
+            s47_ret_st = vm38cd_start_resident_entry(&vm, 0, &s47_ret);
+            s47_efc = vm.yielded_at_0efc;
+            s47_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_mod07_10_ok = (s47_comp == 1 && s47_ap_hi == 9 && s47_ap_lo == 6 &&
+                               pen_cnt >= 1 && s47_war_rel == 50 && inh_match && raid_ok &&
+                               s47_ret_st == VM38CD_YIELD && s47_efc && s47_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_mod07_10_pcode_formulas ok=%d comp=%d ap=%d/%d war_rel=%d inh=%d raid_g=%d raid_rel=%d ret_st=%s efc=%d unh=%d\n",
+               res_mod07_10_ok ? 1 : 0, s47_comp, s47_ap_hi, s47_ap_lo, s47_war_rel,
+               s47_inh_self, s47_raid_g, s47_raid_rel,
+               vm38cd_status_str(s47_ret_st), s47_efc ? 1 : 0, s47_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok && res_mod07_10_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);

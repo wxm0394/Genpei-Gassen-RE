@@ -2560,3 +2560,94 @@ bool turn_run_month_cycle(TurnState *ts, Scenario *sc, int scenario_idx,
     }
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// V40: Bit-exact Main.exe mod07/mod10 P-Code diplomacy & raid attrition
+// ---------------------------------------------------------------------------
+
+// fn_2078_15F6 @ 0x21D76 (mod07_seg2078.c):
+//   For each active clan f != actor_faction:
+//     penalty = ((100 - clan_hostility[f]) / 10) + 2;
+//     43B3_1B26(f, actor_faction, penalty);
+int turn_diplomacy_war_penalty_2078_15f6(TurnState *ts, const Scenario *sc,
+                                         int actor_faction,
+                                         const int *clan_hostility_16) {
+    if (!ts || !sc || actor_faction < 0 || actor_faction >= MAX_FACTIONS) return 0;
+    int affected = 0;
+    for (int f = 0; f < MAX_FACTIONS; f++) {
+        if (f == actor_faction) continue;
+        if (scenario_faction_leader(sc, f) < 0) continue;
+        int host = clan_hostility_16 ? clan_hostility_16[f] : 50;
+        if (host < 0) host = 0;
+        if (host > 100) host = 100;
+        int penalty = ((100 - host) / 10) + 2;
+        int cur = turn_relation(ts, f, actor_faction);
+        turn_set_relation(ts, f, actor_faction, cur - penalty);
+        affected++;
+    }
+    return affected;
+}
+
+// fn_2078_1798 @ 0x21F18 (mod10_seg2078.c):
+//   Clone old_faction diplomacy row to new_faction; set (new_faction, new_faction) = 100.
+int turn_clan_inherit_diplomacy_2078_1798(TurnState *ts, int old_faction,
+                                          int new_faction) {
+    if (!ts || old_faction < 0 || old_faction >= MAX_FACTIONS ||
+        new_faction < 0 || new_faction >= MAX_FACTIONS) {
+        return 0;
+    }
+    int copied = 0;
+    for (int f = 0; f < MAX_FACTIONS; f++) {
+        if (f == new_faction) {
+            turn_set_relation(ts, new_faction, new_faction, 100);
+        } else {
+            int rel = turn_relation(ts, old_faction, f);
+            turn_set_relation(ts, new_faction, f, rel);
+            copied++;
+        }
+    }
+    return copied;
+}
+
+// fn_2078_656A @ 0x26CEA (mod10_seg2078.c):
+//   gold/rice retained at (rand(16) + 70)%;
+//   troops -= troops * (((100 - def_morale) >> 1) + 2) / 100;
+//   def_morale -= ((100 - def_morale) >> 2) + 2;
+//   atk_morale += rand(8) + 3;
+//   diplomacy(def_faction, atk_faction) -= 10.
+void turn_army_raid_attrition_2078_656a(TurnState *ts, int atk_faction, int def_faction,
+                                        int *def_gold, int *def_rice,
+                                        int *def_troops, int *def_morale,
+                                        int *atk_morale, uint32_t *rng) {
+    uint32_t local_rng = rng ? *rng : 0x2078656Au;
+    int keep_pct = (int)(turn_rng(&local_rng) % 16u) + 70;
+    if (def_gold && *def_gold > 0) *def_gold = (*def_gold * keep_pct) / 100;
+    if (def_rice && *def_rice > 0) *def_rice = (*def_rice * keep_pct) / 100;
+
+    int dm = def_morale ? *def_morale : 50;
+    if (dm < 0) dm = 0;
+    if (dm > 100) dm = 100;
+    int inv = 100 - dm;
+    int trp_loss_pct = (inv >> 1) + 2;
+    int mor_loss = (inv >> 2) + 2;
+
+    if (def_troops && *def_troops > 0) {
+        int loss = (*def_troops * trp_loss_pct) / 100;
+        if (loss < 1) loss = 1;
+        *def_troops = (*def_troops > loss) ? (*def_troops - loss) : 0;
+    }
+    if (def_morale) {
+        *def_morale = (dm > mor_loss) ? (dm - mor_loss) : 0;
+    }
+    if (atk_morale) {
+        int gain = (int)(turn_rng(&local_rng) % 8u) + 3;
+        int nxt = *atk_morale + gain;
+        *atk_morale = (nxt > 100) ? 100 : nxt;
+    }
+    if (ts && atk_faction >= 0 && atk_faction < MAX_FACTIONS &&
+        def_faction >= 0 && def_faction < MAX_FACTIONS && atk_faction != def_faction) {
+        int cur = turn_relation(ts, def_faction, atk_faction);
+        turn_set_relation(ts, def_faction, atk_faction, cur - 10);
+    }
+    if (rng) *rng = local_rng;
+}
