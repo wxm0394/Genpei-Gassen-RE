@@ -249,6 +249,10 @@ struct Vm38cd {
     uint16_t         mouse_x;
     uint16_t         mouse_y;
     uint16_t         mouse_btn;
+    int16_t          map_scroll_x;
+    int16_t          map_scroll_y;
+    uint32_t         hal_table_loads;
+    uint32_t         hal_list_sorts;
     void            *msg_file;
     const uint8_t   *msg_stream_ptr;
     size_t           msg_stream_len;

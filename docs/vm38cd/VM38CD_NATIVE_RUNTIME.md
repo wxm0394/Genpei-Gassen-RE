@@ -990,3 +990,15 @@ Completed full static disassembly of the final four DOS binaries in `games/yphz/
 - **Self-Test & Regression**:
   - Added Test #45 (`resident_genpei_shell_grpdrv`) and Check #270 verifying all 3 `Genpei.com` execution paths (unification `rc=0`, normal quit `rc=1`, OOM abort `rc=2`), `Grpdrv.exe` self-toggling count (`toggle=2`), `CS:0x22FA` 16-color involution (`16/16`), `AH=0x1D` `[0..639, 0..479]` clipping, and `0x1E070` resident return (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `270/270 PASS` in `tools/run_regression.sh`.
+
+## 60. Wave 20: Elimination of All 29 `th_ui_noop_void` Stub Thunks in `src/vm38cd_hal.c`
+
+Replaced all 29 remaining `th_ui_noop_void` stub registrations in `src/vm38cd_hal.c` (`0` remaining) with real state-tracked C11 HAL implementations across 6 subsystems:
+
+- **Window Lifecycle & Visibility (`CWin` / `CRect`, 6 thunks)**: `3B1A:19E8` (`cwin_dtor`), `3B1A:1B20` (`cwin_attach`), `3B1A:1566` (`crect_show`), `3B1A:167C` (`cwin_set_vis`), `3B1A:556A` (`cwin_clr_all`), `1055:1D6A` (`cas_win_clr`) now mutate real `DS` window visibility/link fields (`+0x06`, `+0x10`, `+0x11`), emit `VM38CD_UI_OP_BOX`/`CLEAR` ops, and forward to `hal_video`.
+- **VRAM Sync, Cursor & Map Viewport (`6 thunks`)**: `3B1A:63E4` (`vram_reset`), `3B1A:088E` (`ui_cursor_rst`), `3B1A:43FA` (`cwin_sync43fa`), `3B1A:5686` (`vram_sync5686`), `1055:45A2` (`map_scroll_to` clamping to `[0..70]×[0..22]` in `vm->map_scroll_x/y`), and `1055:37F6` (`ui_map_bg37f6`).
+- **Battle FX, Portrait Dialog, Banner & Formatted Text (`4 thunks`)**: `28FD:5912` (`bat_fx_anim` + OPL2 SE trigger), `4C33:7DCA` (`ui_port_dlg`), `28FD:689A` (`ui_map_banner`), and `1055:0704` (`ui_txt_fmt4` reading `DS:str_ptr` into `VM38CD_UI_OP_TEXT`).
+- **Officer Position, In-Place List Sorting & Tile Marks (`3 thunks`)**: `3B1A:7D16` (`off_set_pos` writing `+0x40` castle byte), `43B3:15C8` (`list_sort_key` performing deterministic ascending/descending in-place sort on `0xFFFF`-terminated `DS` officer lists by leadership/war/int/pol/charm/loyalty/troops), and `18A6:1854` (`tile_clr_mark` clearing bit 1 at `0x5E51:tile*0x13+0x0D`).
+- **Input Release, Tick Wait & DOS Disk Reset (`3 thunks`)**: `28FD:3748` (`ui_wait_rel`), `28FD:3794` (`ui_wait_ticks`), and `28FD:3672` (`dos_disk_rst` via `fflush(NULL)`).
+- **Far-Segment Table Loaders (`7 thunks`)**: `18A6:26F0` (`0x5E51`), `3B1A:70C0` (`0x556F`), `43B3:16D8` (`0x5C5E`), `43B3:1F90` (`0x5C72`), `43B3:1FDC` (`0x5D2C`), `43B3:3240` (`0x5F81`), and `43B3:420A` (`0x5D31`) wired to `th_far_table_load` with `vm->hal_table_loads` tracking and on-demand `Scenario` sync.
+- **Self-Test & Regression**: Added Test #46 (`resident_hal_real_thunks`) and Check #271 (`271/271 PASS`), zero warnings (`-Wall -Wextra -O2`).

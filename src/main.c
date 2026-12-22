@@ -10106,8 +10106,118 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s45_cx1, s45_cy1, s45_cx2, s45_cy2,
                vm38cd_status_str(s45_ret_st), s45_efc ? 1 : 0, s45_unh);
 
+        /* Test #46: Wave 20 — All 29 former legacy noop HAL thunks implemented & verified */
+        bool res_hal_thunks_ok = false;
+        int s46_sorted = 0, s46_loads = 0, s46_ui_ops = 0;
+        int s46_sx = -1, s46_sy = -1;
+        Vm38cdStatus s46_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        bool s46_efc = false;
+        int s46_unh = -1;
+        {
+            uint32_t dummy_r = 0u;
+            vm38cd_ui_clear_ops(&vm);
+            uint32_t loads_before = vm.hal_table_loads;
+            uint32_t sorts_before = vm.hal_list_sorts;
+
+            /* 1. Window lifecycle: cwin_attach + cwin_set_vis + crect_show + cwin_dtor */
+            uint16_t a_att[2] = { 0x8200u, 0x8240u };
+            vm38cd_call_native(&vm, 0x3B1Au, 0x1B20u, a_att, 2, &dummy_r);
+            uint16_t a_vis[2] = { 0x8240u, 1u };
+            vm38cd_call_native(&vm, 0x3B1Au, 0x167Cu, a_vis, 2, &dummy_r);
+            vm38cd_wr16(&vm, vm.ds, 0x8280u, 20u);
+            vm38cd_wr16(&vm, vm.ds, 0x8282u, 24u);
+            vm38cd_wr16(&vm, vm.ds, 0x8284u, 220u);
+            vm38cd_wr16(&vm, vm.ds, 0x8286u, 120u);
+            uint16_t a_rc[1] = { 0x8280u };
+            vm38cd_call_native(&vm, 0x3B1Au, 0x1566u, a_rc, 1, &dummy_r);
+            uint16_t a_dt[1] = { 0x8240u };
+            vm38cd_call_native(&vm, 0x3B1Au, 0x19E8u, a_dt, 1, &dummy_r);
+            bool vis_cleared = ((vm38cd_rd8(&vm, vm.ds, 0x8250u) & 1u) == 0u);
+
+            /* 2. Map scroll + cursor reset + VRAM/CWin sync + map bg */
+            uint16_t a_scr[2] = { 18u, 6u };
+            vm38cd_call_native(&vm, 0x1055u, 0x45A2u, a_scr, 2, &dummy_r);
+            s46_sx = vm.map_scroll_x;
+            s46_sy = vm.map_scroll_y;
+            vm38cd_call_native(&vm, 0x3B1Au, 0x088Eu, NULL, 0, &dummy_r);
+            vm38cd_call_native(&vm, 0x3B1Au, 0x43FAu, NULL, 0, &dummy_r);
+            vm38cd_call_native(&vm, 0x3B1Au, 0x5686u, NULL, 0, &dummy_r);
+            vm38cd_call_native(&vm, 0x1055u, 0x37F6u, NULL, 0, &dummy_r);
+
+            /* 3. Battle FX + portrait dialog + map banner + formatted text */
+            uint16_t a_fx[2] = { 2u, 0u };
+            vm38cd_call_native(&vm, 0x28FDu, 0x5912u, a_fx, 2, &dummy_r);
+            uint16_t a_pd[4] = { 0u, 0u, 32u, 260u };
+            vm38cd_call_native(&vm, 0x4C33u, 0x7DCAu, a_pd, 4, &dummy_r);
+            uint16_t a_bn[3] = { 1u, 0u, 0u };
+            vm38cd_call_native(&vm, 0x28FDu, 0x689Au, a_bn, 3, &dummy_r);
+            const char *msg46 = "HAL_WAVE20";
+            for (size_t k = 0; k <= strlen(msg46); k++) {
+                vm38cd_wr8(&vm, vm.ds, (uint16_t)(0x82A0u + k), (uint8_t)msg46[k]);
+            }
+            uint16_t a_tf[4] = { 32u, 48u, 7u, 0x82A0u };
+            vm38cd_call_native(&vm, 0x1055u, 0x0704u, a_tf, 4, &dummy_r);
+
+            /* 4. list_sort_key descending by leadership (key=1) on 4 officers */
+            uint16_t lst_off = 0x82C0u;
+            uint16_t test_ids[5] = { 0u, 1u, 2u, 3u, 0xFFFFu };
+            for (int i = 0; i < 5; i++) {
+                vm38cd_wr16(&vm, vm.ds, (uint16_t)(lst_off + (uint16_t)(i * 2)), test_ids[i]);
+            }
+            uint16_t a_srt[3] = { lst_off, 1u, 1u };
+            vm38cd_call_native(&vm, 0x43B3u, 0x15C8u, a_srt, 3, &dummy_r);
+            bool mono_desc = true;
+            uint8_t prev_lead = 255u;
+            for (int i = 0; i < 4; i++) {
+                uint16_t oid = vm38cd_rd16(&vm, vm.ds, (uint16_t)(lst_off + (uint16_t)(i * 2)));
+                uint8_t lead = vm38cd_rd8(&vm, VM38CD_OFFICER_SEG, (uint16_t)(oid * VM38CD_OFFICER_STRIDE + 0x35u));
+                if (lead > prev_lead) mono_desc = false;
+                prev_lead = lead;
+            }
+            s46_sorted = (mono_desc && vm.hal_list_sorts > sorts_before) ? 1 : 0;
+
+            /* 5. tile_clr_mark + ui_wait_rel + ui_wait_ticks + dos_disk_rst */
+            vm38cd_wr8(&vm, 0x5E51u, (uint16_t)(5u * 0x13u + 0x0Du), 0x03u);
+            uint16_t a_tm[1] = { 5u };
+            vm38cd_call_native(&vm, 0x18A6u, 0x1854u, a_tm, 1, &dummy_r);
+            bool tile_clr_ok = ((vm38cd_rd8(&vm, 0x5E51u, (uint16_t)(5u * 0x13u + 0x0Du)) & 0x02u) == 0u);
+            vm38cd_call_native(&vm, 0x28FDu, 0x3748u, NULL, 0, &dummy_r);
+            uint16_t a_wt[1] = { 2u };
+            vm38cd_call_native(&vm, 0x28FDu, 0x3794u, a_wt, 1, &dummy_r);
+            vm38cd_call_native(&vm, 0x28FDu, 0x3672u, NULL, 0, &dummy_r);
+
+            /* 6. All 7 far-segment table loaders */
+            uint16_t a_ld[1] = { 0u };
+            vm38cd_call_native(&vm, 0x18A6u, 0x26F0u, a_ld, 1, &dummy_r);
+            vm38cd_call_native(&vm, 0x3B1Au, 0x70C0u, a_ld, 1, &dummy_r);
+            vm38cd_call_native(&vm, 0x43B3u, 0x16D8u, a_ld, 1, &dummy_r);
+            vm38cd_call_native(&vm, 0x43B3u, 0x1F90u, a_ld, 1, &dummy_r);
+            vm38cd_call_native(&vm, 0x43B3u, 0x1FDCu, a_ld, 1, &dummy_r);
+            vm38cd_call_native(&vm, 0x43B3u, 0x3240u, a_ld, 1, &dummy_r);
+            vm38cd_call_native(&vm, 0x43B3u, 0x420Au, a_ld, 1, &dummy_r);
+            s46_loads = (int)(vm.hal_table_loads - loads_before);
+            s46_ui_ops = vm.ui_ops_count;
+
+            bool prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s46_ret = 0u;
+            s46_ret_st = vm38cd_start_resident_entry(&vm, 0, &s46_ret);
+            s46_efc = vm.yielded_at_0efc;
+            s46_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_hal_thunks_ok = (vis_cleared && tile_clr_ok && s46_sorted == 1 &&
+                                 s46_sx == 18 && s46_sy == 6 && s46_loads == 7 && s46_ui_ops >= 6 &&
+                                 s46_ret_st == VM38CD_YIELD && s46_efc && s46_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_hal_real_thunks ok=%d sorted=%d scroll=%d,%d loads=%d/7 ui_ops=%d ret_st=%s efc=%d unh=%d\n",
+               res_hal_thunks_ok ? 1 : 0, s46_sorted, s46_sx, s46_sy, s46_loads, s46_ui_ops,
+               vm38cd_status_str(s46_ret_st), s46_efc ? 1 : 0, s46_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
