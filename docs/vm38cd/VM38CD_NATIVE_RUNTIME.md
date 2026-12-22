@@ -937,3 +937,25 @@ Added historical naval battle recognition, exclusive battle events, `Mainevt.gp`
 - **Self-Test & Regression**:
   - Added Test #42 (`resident_hist_naval_events_bgm`) and Check #267 verifying OPL2 BGM routing (`dan=T9 sea=T11 land=T8`, live PCM `peak=3716`), 3 historical naval events + dedup (`evts=3 chron=3`), Dan-no-ura morale swing (`mor=80->95`), `Mainevt.gp[5]` CG decode (`128x128`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `267/267 PASS` in `tools/run_regression.sh`.
+
+## 57. Decompiled `Open.exe` & `End.exe` Authentic Opening/Ending Storyboard Player
+
+Reverse-engineered the two unpacked Microsoft C 7.0 16-bit DOS PC-98 cutscene executables (`games/yphz/Open.exe`, `79,605` B, `_main` at `0310:6566`; `games/yphz/End.exe`, `92,121` B, `_main` at `0358:6E12`) and replaced the linear block stepper in `include/movie.h` / `src/movie.c` with their authentic multi-act storyboard engines (full disassembly reference in `docs/decompiled/OPEN_END_EXE_DECOMPILED.md`):
+
+- **Embedded PC-98 Header Palettes & 640×400 Layered Canvas (`src/movie.c`)**:
+  - Parses the raw 48-byte PC-98 `[B,R,G]` 4-bit palettes directly from `Opendat.gp` (`41` palettes at `0x000..0x7B0`) and `Enddat.gp` (`14` palettes at `0x000..0x2A0`), applying fixed-point `0..256` brightness fades and palette cycling via `movie_apply_palette()` without `<math.h>`.
+  - Composites paired top/bottom (`640×200`, `576×176`) and left/right (`320×400`) backdrops plus transparent-zero cutout overlays onto an indexed `640×400` offscreen canvas (`MovieState.canvas`).
+- **`Open.exe` 4-Act Storyboard (`Opendat.gp`, 52 blocks, 41 palettes)**:
+  - **Act 1 (`0x94D6`)**: `blk[0]+[1]` (`PAL[0..7]` cycle), `blk[2]+[3]` + `blk[18]` calligraphy (`PAL[8..15]`), `blk[4]+[5]` (`PAL[16]`).
+  - **Act 2 (`0x94F0`)**: L/R `blk[12]+[13]` backdrop + 15-frame `344×192` animation `blk[19..33]` + vertical calligraphy strips `blk[14..17]`.
+  - **Act 3 (`0x950E`)**: `blk[6]+[7]` (`PAL[17]`) + sequential cutouts `blk[34]@(360,56)`, `blk[35]@(16,152)`, `blk[36]@(184,184)` + `PAL[18..24]` cycle.
+  - **Act 4 (`0x9528`)**: `blk[8]+[9]` + `blk[37..39]@(72,64)` (`PAL[25..28]`), `blk[10]+[11]` + `blk[40]@(280,176)` + `blk[41]@(160,152)` (`PAL[29..32]`), and title finale `blk[42]+[43]` + overlays `blk[44..51]` (`PAL[33..36]` → `PAL[37..40]`).
+- **`End.exe` 6-Act Storyboard (`Enddat.gp` 84 blocks / 14 palettes + `Logo.gp`)**:
+  - **Act 1 (`0x8856`)**: Framed `576×352` scene `blk[9]@(32,24)` + `blk[10]@(32,200)` (`PAL[9]`).
+  - **Acts 2–4 (`0x8E86` / `0x9916` / `0x9A20`)**: Full-screen `blk[0]+[1]` / `blk[2]+[3]` / `blk[4]+[5]`, epilogue vignettes `blk[11..23]`, 10-frame `64×64` emblem `blk[30..39]`, `640×16` frame bars `blk[42..43]`, and vertical staff roll `blk[40..51,68..83]`.
+  - **Act 5 (`0x9FAE`)**: 3 faction-matched ending variants (`DGROUP+0x05D0..0x0600`) at `(32,24)` / `(32,200)` — Variant 0 Minamoto (`blk[24]+[25]`, `PAL[11]`), Variant 1 Taira (`blk[28]+[29]`, `PAL[13]`), Variant 2 Other (`blk[26]+[27]`, `PAL[12]`).
+  - **Act 6 (`0xA0EA`)**: KOEI Logo finale loading `Logo.gp` `blk[0]@(216,96)` (`208×112`) + `blk[1]@(184,224)` (`272×104`).
+- **Resident Loop Integration & Self-Test**:
+  - Wired `O` in the resident SDL2 loop to replay `Open.exe` (`Opmusic.gp`) and `M` on the ending screen (plus `--unified`) to play the faction-matched `End.exe` finale (`Edmusic.gp`), cleanly restoring `Mainpal.pld` on skip/completion.
+  - Added Test #43 (`resident_open_end_storyboard`) and Check #268 verifying `open=41p/4a/nz=67330`, `end=14p/6a/logo=1/var=1/lnz=10849`, and seamless `0x1E070` resident return (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `268/268 PASS` in `tools/run_regression.sh`.

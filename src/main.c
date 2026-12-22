@@ -742,6 +742,7 @@ static void ending_enter(void) {
 
     // 子任务 15: the unification sequence plays the 84-frame Enddat.gp
     // animation before the static ending CG. It is skippable like the intro.
+    movie_set_ending_variant(&g_movie, movie_ending_variant_for_faction(g_turn.player_faction));
     if (movie_start(&g_movie, MOVIE_KIND_END, false, s_asset_dir)) {
         g_last_movie_bank = -1;
         printf("[ENDING] play Enddat.gp blocks=%d frames=%d\n",
@@ -9790,8 +9791,91 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s42_evts, s42_mor0, s42_mor1, s42_cg_w, s42_cg_h, s42_peak, s42_chron,
                vm38cd_status_str(s42_ret_st), s42_efc ? 1 : 0, s42_unh);
 
+        /* 43. Decompiled Open.exe (4-act, 41 pals, 52 blocks) & End.exe (6-act, 14 pals, 84 blocks, 3 variants, Logo.gp) */
+        bool res_open_end_ok = false;
+        int s43_open_pals = 0, s43_open_acts = 0, s43_open_nz = 0;
+        int s43_end_pals = 0, s43_end_acts = 0, s43_end_logo = 0;
+        int s43_var_diff = 0, s43_logo_nz = 0;
+        Vm38cdStatus s43_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        bool s43_efc = false;
+        int s43_unh = -1;
+        {
+            MovieState mv;
+            movie_init(&mv);
+            if (movie_start(&mv, MOVIE_KIND_OPEN, false, "games/yphz")) {
+                s43_open_pals = movie_palette_count(&mv);
+                unsigned act_mask = 0u;
+                int min_nz = 640 * 400;
+                int sample_frames[4] = { 12, 160, 260, 390 };
+                for (int si = 0; si < 4; si++) {
+                    while (mv.active && mv.frame < sample_frames[si]) movie_update(&mv);
+                    int act = movie_current_act(&mv);
+                    if (act >= 1 && act <= 4) act_mask |= (1u << (unsigned)(act - 1));
+                    int nz = movie_canvas_nonzero_pixels(&mv);
+                    if (nz < min_nz) min_nz = nz;
+                    movie_render(&mv);
+                }
+                s43_open_acts = (int)__builtin_popcount(act_mask);
+                s43_open_nz = min_nz;
+                movie_free(&mv);
+            }
+
+            movie_init(&mv);
+            movie_set_ending_variant(&mv, movie_ending_variant_for_faction(0));
+            if (movie_start(&mv, MOVIE_KIND_END, false, "games/yphz")) {
+                s43_end_pals = movie_palette_count(&mv);
+                s43_end_logo = movie_has_logo(&mv) ? 1 : 0;
+                unsigned act_mask = 0u;
+                int sample_frames[6] = { 24, 120, 250, 380, 520, 620 };
+                int var_nz[3] = { 0, 0, 0 };
+                int var_pal[3] = { -1, -1, -1 };
+                for (int si = 0; si < 6; si++) {
+                    while (mv.active && mv.frame < sample_frames[si]) movie_update(&mv);
+                    int act = movie_current_act(&mv);
+                    if (act >= 1 && act <= 6) act_mask |= (1u << (unsigned)(act - 1));
+                    if (si == 4) {
+                        for (int v = 0; v < 3; v++) {
+                            movie_set_ending_variant(&mv, v);
+                            var_nz[v] = movie_canvas_nonzero_pixels(&mv);
+                            var_pal[v] = mv.active_pal_idx;
+                        }
+                    } else if (si == 5) {
+                        s43_logo_nz = movie_canvas_nonzero_pixels(&mv);
+                    }
+                    movie_render(&mv);
+                }
+                s43_end_acts = (int)__builtin_popcount(act_mask);
+                if (var_pal[0] == 11 && var_pal[1] == 13 && var_pal[2] == 12 &&
+                    var_nz[0] > 0 && var_nz[1] > 0 && var_nz[2] > 0 &&
+                    (var_nz[0] != var_nz[1] || var_nz[1] != var_nz[2])) {
+                    s43_var_diff = 1;
+                }
+                movie_free(&mv);
+            }
+            if (pld_data) hal_video_load_pld_bank(pld_data, 0);
+
+            bool prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s43_ret = 0u;
+            s43_ret_st = vm38cd_start_resident_entry(&vm, 0, &s43_ret);
+            s43_efc = vm.yielded_at_0efc;
+            s43_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_open_end_ok = (s43_open_pals == 41 && s43_open_acts == 4 && s43_open_nz > 10000 &&
+                               s43_end_pals == 14 && s43_end_acts == 6 && s43_end_logo == 1 &&
+                               s43_var_diff == 1 && s43_logo_nz > 2000 &&
+                               s43_ret_st == VM38CD_YIELD && s43_efc && s43_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_open_end_storyboard ok=%d open=%dp/%da/nz=%d end=%dp/%da/logo=%d/var=%d/lnz=%d ret_st=%s efc=%d unh=%d\n",
+               res_open_end_ok ? 1 : 0, s43_open_pals, s43_open_acts, s43_open_nz,
+               s43_end_pals, s43_end_acts, s43_end_logo, s43_var_diff, s43_logo_nz,
+               vm38cd_status_str(s43_ret_st), s43_efc ? 1 : 0, s43_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -9834,6 +9918,8 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     Vm38cdEndingKind ending_kind = VM38CD_END_NONE;
     EndingEvaluation ending_eval;
     memset(&ending_eval, 0, sizeof(ending_eval));
+    MovieState res_movie;
+    movie_init(&res_movie);
     ImageDecoded cur_end_cg;
     memset(&cur_end_cg, 0, sizeof(cur_end_cg));
     int cur_end_cg_blk = -1;
@@ -9965,8 +10051,23 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             fmdrv_set_muted(&fmdrv, bgm_muted);
             snprintf(last_log, sizeof(last_log), "PC-98 OPL2 BGM: %s", bgm_muted ? "MUTED" : "PLAYING");
             need_redraw = true;
+        } else if (res_movie.active) {
+            if (inp.key != YPHZ_KEY_NONE || inp.lbutton_pressed || inp.rbutton_pressed) {
+                movie_stop(&res_movie);
+                if (pld_data) hal_video_load_pld_bank(pld_data, 0);
+                snprintf(last_log, sizeof(last_log), "MOVIE SKIPPED (%s)", movie_pack_name(res_movie.kind));
+                need_redraw = true;
+            }
         } else if (ending_kind != VM38CD_END_NONE) {
-            if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE ||
+            if (inp.key == YPHZ_KEY_M) {
+                movie_set_ending_variant(&res_movie, movie_ending_variant_for_faction(player_fid));
+                if (movie_start(&res_movie, MOVIE_KIND_END, false, "games/yphz")) {
+                    if (fmbank_ok) fmdrv_player_sync_scene(&fmdrv, &fmbank, FMDRV_SCENE_ENDING);
+                    snprintf(last_log, sizeof(last_log), "END.EXE STORYBOARD (VAR %d)",
+                             movie_ending_variant_for_faction(player_fid));
+                    need_redraw = true;
+                }
+            } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE ||
                 inp.key == YPHZ_KEY_ESCAPE || inp.lbutton_pressed) {
                 ending_kind = VM38CD_END_NONE;
                 (void)vm38cd_switch_scenario(&vm, &sc, &camp, 0);
@@ -10002,6 +10103,12 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 need_redraw = true;
             } else if ((inp.key == YPHZ_KEY_DOWN || inp.key == YPHZ_KEY_S) && chronicle_scroll + 1 < res_chronicle.count) {
                 chronicle_scroll++;
+                need_redraw = true;
+            }
+        } else if (inp.key == YPHZ_KEY_O && !faction_modal && !savedata_modal && !battle_modal && !event_modal && !court_modal && !officer_modal) {
+            if (movie_start(&res_movie, MOVIE_KIND_OPEN, false, "games/yphz")) {
+                if (fmbank_ok) fmdrv_player_sync_scene(&fmdrv, &fmbank, FMDRV_SCENE_OPENING);
+                snprintf(last_log, sizeof(last_log), "OPEN.EXE 4-ACT STORYBOARD");
                 need_redraw = true;
             }
         } else if (inp.key == YPHZ_KEY_H && !title_modal && !faction_modal && !savedata_modal && !battle_modal) {
@@ -11533,6 +11640,20 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_present();
             need_redraw = false;
         }
+        if (res_movie.active) {
+            if (!movie_update(&res_movie)) {
+                if (pld_data) hal_video_load_pld_bank(pld_data, 0);
+                need_redraw = true;
+            } else {
+                movie_render(&res_movie);
+                hal_video_fill_rect(0, 384, PC98_WIDTH, 16, 0);
+                hal_video_draw_string_8x16(8, 384, movie_act_label(res_movie.kind, movie_current_act(&res_movie)), 7u);
+                hal_video_draw_string_8x16(456, 384, "ANY KEY: SKIP", 6u);
+                hal_video_present();
+                SDL_Delay(33);
+                continue;
+            }
+        }
         if (map_view && japan_map && !battle_modal && !title_modal && !event_modal &&
             !court_modal && !officer_modal && !savedata_modal && !chronicle_modal &&
             ending_kind == VM38CD_END_NONE) {
@@ -11542,6 +11663,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         SDL_Delay(16);
     }
 
+    movie_free(&res_movie);
     vm38cd_abort_resident(&vm);
     vm38cd_destroy(&vm);
     fmdrv_player_shutdown(&fmdrv);
@@ -13673,14 +13795,20 @@ int main(int argc, char *argv[]) {
                 movie_update(&g_movie);
             }
             if (g_movie.active) {
-                int bank = movie_palette_bank(&g_movie);
-                if (bank != g_last_movie_bank) {
-                    const uint8_t *pal =
-                        (g_movie.kind == MOVIE_KIND_END && lose_pld_data)
-                            ? lose_pld_data : pld_data;
-                    if (pal) hal_video_load_pld_bank(pal, bank);
-                    g_last_movie_bank = bank;
+                if (movie_palette_count(&g_movie) > 0) {
+                    movie_apply_palette(&g_movie);
+                } else {
+                    int bank = movie_palette_bank(&g_movie);
+                    if (bank != g_last_movie_bank) {
+                        const uint8_t *pal =
+                            (g_movie.kind == MOVIE_KIND_END && lose_pld_data)
+                                ? lose_pld_data : pld_data;
+                        if (pal) hal_video_load_pld_bank(pal, bank);
+                        g_last_movie_bank = bank;
+                    }
                 }
+            } else if (pld_data) {
+                hal_video_load_pld_bank(pld_data, 0);
             }
             if (!g_movie.active && intro_pending) {
                 intro_pending = false;

@@ -479,6 +479,7 @@ check "VM38CD-SDL 0x1EF7C Real-Time Army March & Naval Route Visualization on Ma
 check "VM38CD-SDL 0x214E8 Naval Route Sea-Battle Terrain, Taira Suigun +20% & Fire-Ship HUD" "\[VM38CD-SDL\] resident_naval_battle_handoff ok=1 bg=3 units=12 mor=70->80 chg=[1-9][0-9]*>[1-9][0-9]* fship=[1-9][0-9]* ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x214E8 Naval Fleet Composition (Sekibune/Atakebune/Kohaya) & Tidal Cycle" "\[VM38CD-SDL\] resident_naval_fleet_tide_mod ok=1 tri=3/3 flt_chg=[1-9][0-9]*>[1-9][0-9]* koh_fs=[1-9][0-9]*>[1-9][0-9]* tide_chg=[1-9][0-9]*>[1-9][0-9]* tide_aloss=[0-9]+<[1-9][0-9]* shifts=2 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x214E8 Historical Naval Battles (Dan-no-ura/Yashima/Mizushima) & OPL2 BGM T9/T11" "\[VM38CD-SDL\] resident_hist_naval_events_bgm ok=1 dan=T9 sea=T11 land=T8 evts=3 mor=[0-9]+->[0-9]+ cg=128x128 peak=[1-9][0-9]* chron=3 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL Decompiled Open.exe (4-Act) & End.exe (6-Act/3-Variant/Logo.gp) Storyboard" "\[VM38CD-SDL\] resident_open_end_storyboard ok=1 open=41p/4a/nz=[1-9][0-9]* end=14p/6a/logo=1/var=1/lnz=[1-9][0-9]* ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 
