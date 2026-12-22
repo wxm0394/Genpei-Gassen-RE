@@ -403,5 +403,16 @@ int  kassen_lure_transfer_native(int gold_spent, int charm, int r100,
 // V39A: Map battle command to Opl2SeId (0=CLICK, 1=HORN, 2=SWORD, 3=ARROW, 4=FANFARE)
 int kassen_se_for_command(KassenCommand cmd);
 
+
+// V42: Bit-exact Main.exe mod11/mod12/mod13/mod15 P-Code battle & army formulas
+// (28FD:0494 / 0x29464, 28FD:0C22 / 0x29BF2, 28FD:035E / 0x2932E,
+//  28FD:0562 / 0x29532, 28FD:0326 / 0x292F6)
+int kassen_stratagem_chance_28fd_0494(int strat_intel, int cmd_charm, bool has_bonus_flag);
+int kassen_supply_retreat_need_28fd_0c22(int total_troops, int target_troops, bool under_pressure);
+int kassen_army_power_28fd_035e(int avg_off_power, int total_troops, int training,
+                                int cur_troops, int unit_morale);
+int kassen_assault_chance_28fd_0562(int cmd_war, int cmd_charm, bool has_bonus_flag);
+int kassen_officer_avg_power_28fd_0326(const ScenarioOfficer *const *officers, int count);
+
 #endif // YPHZ_KASSEN_H
 

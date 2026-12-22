@@ -1887,3 +1887,79 @@ int kassen_se_for_command(KassenCommand cmd) {
         default:                 return 0;
     }
 }
+
+// ---------------------------------------------------------------------------
+// V42: Bit-exact Main.exe mod11/mod12/mod13/mod15 P-Code battle & army formulas
+// ---------------------------------------------------------------------------
+
+// fn_28FD_0494 @ 0x29464 (mod11_seg28FD.c):
+//   chance = (43B3:09D0(intel) >> 2) + (43B3:0D12(charm) / 5);
+//   if (fn_2078_4A12) chance += 3B1A:5A38(chance, 10).
+int kassen_stratagem_chance_28fd_0494(int strat_intel, int cmd_charm, bool has_bonus_flag) {
+    if (strat_intel < 0) strat_intel = 0;
+    if (cmd_charm < 0) cmd_charm = 0;
+    int chance = (strat_intel >> 2) + (cmd_charm / 5);
+    if (has_bonus_flag && chance > 0) {
+        chance += (int)kassen_pct_u16((uint16_t)chance, 10u);
+    }
+    return chance;
+}
+
+// fn_28FD_0C22 @ 0x29BF2 (mod12_seg28FD.c):
+//   if (total_troops < target_troops && under_pressure) return 1;
+//   if (total_troops < 3B1A:5A38(target_troops, 75)) return 1;
+//   return 0.
+int kassen_supply_retreat_need_28fd_0c22(int total_troops, int target_troops, bool under_pressure) {
+    if (target_troops <= 0) return 0;
+    if (total_troops < 0) total_troops = 0;
+    if (total_troops < target_troops && under_pressure) return 1;
+    int floor75 = (int)kassen_pct_u16((uint16_t)target_troops, 75u);
+    return (total_troops < floor75) ? 1 : 0;
+}
+
+// fn_28FD_035E @ 0x2932E (mod13_seg28FD.c):
+//   return 3B1A:5A4A(avg_off_power, total_troops, training, cur_troops)
+//          + (43B3:3A4C(unit_morale) / 10) + 1.
+int kassen_army_power_28fd_035e(int avg_off_power, int total_troops, int training,
+                                int cur_troops, int unit_morale) {
+    if (avg_off_power < 0) avg_off_power = 0;
+    if (total_troops < 0) total_troops = 0;
+    if (training < 0) training = 0;
+    if (cur_troops < 0) cur_troops = 0;
+    if (unit_morale < 0) unit_morale = 0;
+    uint16_t wavg = kassen_weighted_avg_u16((uint16_t)avg_off_power, (uint16_t)total_troops,
+                                            (uint16_t)training, (uint16_t)cur_troops);
+    return (int)wavg + (unit_morale / 10) + 1;
+}
+
+// fn_28FD_0562 @ 0x29532 (mod13_seg28FD.c):
+//   chance = (43B3:0886(war/cmd) >> 2) + (43B3:0D12(charm) / 5);
+//   if (fn_2078_4A12) chance += 3B1A:5A38(chance, 10).
+int kassen_assault_chance_28fd_0562(int cmd_war, int cmd_charm, bool has_bonus_flag) {
+    if (cmd_war < 0) cmd_war = 0;
+    if (cmd_charm < 0) cmd_charm = 0;
+    int chance = (cmd_war >> 2) + (cmd_charm / 5);
+    if (has_bonus_flag && chance > 0) {
+        chance += (int)kassen_pct_u16((uint16_t)chance, 10u);
+    }
+    return chance;
+}
+
+// fn_28FD_0326 @ 0x292F6 (mod15_seg28FD.c):
+//   Average (lead + war + (43B3:1336 strat skill ? 10 : 0)) across army officers, +1;
+//   returns 1 when no officers present.
+int kassen_officer_avg_power_28fd_0326(const ScenarioOfficer *const *officers, int count) {
+    if (!officers || count <= 0) return 1;
+    int sum = 0;
+    int valid = 0;
+    for (int i = 0; i < count; i++) {
+        const ScenarioOfficer *o = officers[i];
+        if (!o) continue;
+        int sc = o->lead + o->war;
+        if (scenario_officer_has_skill(o, SKILL_BIT_KIRYAKU)) sc += 10;
+        sum += sc;
+        valid++;
+    }
+    if (valid == 0) return 1;
+    return (sum / valid) + 1;
+}

@@ -394,5 +394,10 @@ void turn_army_raid_attrition_2078_656a(TurnState *ts, int atk_faction, int def_
                                         int *def_troops, int *def_morale,
                                         int *atk_morale, uint32_t *rng);
 
+
+// V42: Bit-exact Main.exe mod14 P-Code castle court-ready officer filter (28FD:149E / 0x2A46E)
+int  turn_collect_elegance100_28fd_149e(const Scenario *sc, int castle_id,
+                                        bool skip_lord, int *out_ids, int max_out);
+
 #endif // YPHZ_TURN_H
 

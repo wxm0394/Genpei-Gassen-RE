@@ -1027,3 +1027,17 @@ Decoded and wired the final two previously unrendered original graphical asset p
 - **Self-Test & Regression**:
   - Added Test #48 (`resident_mainobj_mainstl_render`) and Check #273 verifying `obj_tiles=63`, `obj_drawn>=3`, `obj_px>0`, `stl_blks=13`, `pillar=64x152`, `banner=520x168`, `stl_px>0`, and clean `0x1E070` resident yield (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `273/273 PASS` in `tools/run_regression.sh`.
+
+## 63. V42 Bit-Exact `Main.exe` `mod11..mod15` Battle & Domestic P-Code Formulas
+
+Audited `docs/decompiled/mod11_seg28FD.c` through `mod15_seg28FD.c` and aligned six additional tactical battle, army readiness, and domestic court formulas bit-exact in `src/kassen.c` and `src/turn.c`:
+
+- **`fn_28FD_0494` (`0x29464`, `mod11`) → `kassen_stratagem_chance_28fd_0494()`**: `(intel >> 2) + (charm / 5)` with `+10%` bonus via `kassen_pct_u16()` (`3B1A:5A38`) when the tactician flag (`fn_2078_4A12`) is active.
+- **`fn_28FD_0C22` (`0x29BF2`, `mod12`) → `kassen_supply_retreat_need_28fd_0c22()`**: Returns `1` when `total_troops < target_troops` under pressure or `total_troops < kassen_pct_u16(target_troops, 75)` (`3B1A:5A38`).
+- **`fn_28FD_035E` (`0x2932E`, `mod13`) → `kassen_army_power_28fd_035e()`**: `kassen_weighted_avg_u16(avg_off_power, total_troops, training, cur_troops)` (`3B1A:5A4A`) `+ (unit_morale / 10) + 1` (`43B3:3A4C`).
+- **`fn_28FD_0562` (`0x29532`, `mod13`) → `kassen_assault_chance_28fd_0562()`**: `(war >> 2) + (charm / 5)` with `+10%` bonus via `kassen_pct_u16()` (`3B1A:5A38`).
+- **`fn_28FD_149E` (`0x2A46E`, `mod14`) → `turn_collect_elegance100_28fd_149e()`**: Walks a castle's officer roster (optionally skipping the lord per `3B1A:7F9A`) and collects every officer with `elegance == 100` (`43B3:0B08`) into a `-1`-terminated array.
+- **`fn_28FD_0326` (`0x292F6`, `mod15`) → `kassen_officer_avg_power_28fd_0326()`**: Averages `lead + war + (SKILL_BIT_KIRYAKU ? 10 : 0)` across army officers and adds `1` (returning `1` if empty).
+- **Self-Test & Regression**:
+  - Added Test #49 (`resident_mod11_15_pcode_formulas`) and Check #274 verifying all 6 exact integer results (`strat=38 ret=1/0 avg=131 pow=120 aslt=42 eleg=2`) and clean `0x1E070` resident yield (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `274/274 PASS` in `tools/run_regression.sh`.

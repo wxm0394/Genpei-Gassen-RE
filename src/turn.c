@@ -2651,3 +2651,32 @@ void turn_army_raid_attrition_2078_656a(TurnState *ts, int atk_faction, int def_
     }
     if (rng) *rng = local_rng;
 }
+
+// fn_28FD_149E @ 0x2A46E (mod14_seg28FD.c):
+//   Walk castle officer roster (skipping lord if 3B1A:7F9A flag is set),
+//   collect all officers with elegance == 100 (43B3:0B08), terminate with -1.
+int turn_collect_elegance100_28fd_149e(const Scenario *sc, int castle_id,
+                                       bool skip_lord, int *out_ids, int max_out) {
+    if (!sc || castle_id < 0 || castle_id >= sc->num_castles) {
+        if (out_ids && max_out > 0) out_ids[0] = -1;
+        return 0;
+    }
+    int lord_id = sc->castles[castle_id].lord_officer_id;
+    int n = 0;
+    for (int i = 0; i < sc->num_officers; i++) {
+        const ScenarioOfficer *o = &sc->officers[i];
+        if (!o->is_active || o->castle_id != castle_id) continue;
+        if (skip_lord && o->id == lord_id) continue;
+        if (o->elegance == 100) {
+            if (out_ids && n < max_out - 1) {
+                out_ids[n] = o->id;
+            }
+            n++;
+        }
+    }
+    if (out_ids && max_out > 0) {
+        int term_idx = (n < max_out - 1) ? n : (max_out - 1);
+        out_ids[term_idx] = -1;
+    }
+    return n;
+}

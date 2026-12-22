@@ -10448,8 +10448,64 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s48_pil_w, s48_pil_h, s48_ban_w, s48_ban_h, s48_pil_px + s48_ban_px,
                vm38cd_status_str(s48_ret_st), s48_efc ? 1 : 0, s48_unh);
 
+        /* 49. V42 Bit-exact Main.exe mod11..mod15 P-Code battle & domestic formulas
+         * (28FD:0494, 28FD:0C22, 28FD:035E, 28FD:0562, 28FD:149E, 28FD:0326) */
+        bool res_mod11_15_ok = false;
+        int s49_strat = 0, s49_ret_hi = 0, s49_ret_lo = 0, s49_avg = 0, s49_pow = 0, s49_aslt = 0, s49_eleg = 0;
+        Vm38cdStatus s49_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        bool s49_efc = false;
+        int s49_unh = -1;
+        {
+            /* mod11 fn_28FD_0494: (80>>2)+(75/5)=35; +10% via 3B1A:5A38 -> 35+3=38 */
+            s49_strat = kassen_stratagem_chance_28fd_0494(80, 75, true);
+            /* mod12 fn_28FD_0C22: target=1000 -> 75% floor=750; 749->1, 800 calm->0 */
+            s49_ret_hi = kassen_supply_retreat_need_28fd_0c22(749, 1000, false);
+            s49_ret_lo = kassen_supply_retreat_need_28fd_0c22(800, 1000, false);
+            /* mod15 fn_28FD_0326: o1(80+70+10=160), o2(60+40=100) -> avg=130 + 1 = 131 */
+            ScenarioOfficer o49a, o49b;
+            memset(&o49a, 0, sizeof(o49a));
+            memset(&o49b, 0, sizeof(o49b));
+            o49a.lead = 80; o49a.war = 70; o49a.skill_bits = SKILL_BIT_KIRYAKU;
+            o49b.lead = 60; o49b.war = 40; o49b.skill_bits = 0u;
+            const ScenarioOfficer *list49[2] = { &o49a, &o49b };
+            s49_avg = kassen_officer_avg_power_28fd_0326(list49, 2);
+            /* mod13 fn_28FD_035E: wavg(131,600, 80,400) = (78600+32000)/1000 = 110; + 90/10 + 1 = 120 */
+            s49_pow = kassen_army_power_28fd_035e(s49_avg, 600, 80, 400, 90);
+            /* mod13 fn_28FD_0562: (92>>2)+(80/5)=23+16=39; +10% -> 39+3=42 */
+            s49_aslt = kassen_assault_chance_28fd_0562(92, 80, true);
+            /* mod14 fn_28FD_149E: collect elegance==100 at castle 0 (synthetic copy) */
+            Scenario sc49 = sc;
+            for (int i = 0; i < sc49.num_officers; i++) sc49.officers[i].elegance = 50;
+            sc49.castles[0].lord_officer_id = sc49.officers[0].id;
+            sc49.officers[0].is_active = true; sc49.officers[0].castle_id = 0; sc49.officers[0].elegance = 100;
+            sc49.officers[1].is_active = true; sc49.officers[1].castle_id = 0; sc49.officers[1].elegance = 100;
+            sc49.officers[2].is_active = true; sc49.officers[2].castle_id = 0; sc49.officers[2].elegance = 100;
+            int eids[8];
+            s49_eleg = turn_collect_elegance100_28fd_149e(&sc49, 0, true, eids, 8);
+            bool eleg_ok = (s49_eleg == 2 && eids[0] == sc49.officers[1].id &&
+                            eids[1] == sc49.officers[2].id && eids[2] == -1);
+
+            bool prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s49_ret = 0u;
+            s49_ret_st = vm38cd_start_resident_entry(&vm, 0, &s49_ret);
+            s49_efc = vm.yielded_at_0efc;
+            s49_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_mod11_15_ok = (s49_strat == 38 && s49_ret_hi == 1 && s49_ret_lo == 0 &&
+                               s49_avg == 131 && s49_pow == 120 && s49_aslt == 42 &&
+                               eleg_ok && s49_ret_st == VM38CD_YIELD && s49_efc && s49_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_mod11_15_pcode_formulas ok=%d strat=%d ret=%d/%d avg=%d pow=%d aslt=%d eleg=%d ret_st=%s efc=%d unh=%d\n",
+               res_mod11_15_ok ? 1 : 0, s49_strat, s49_ret_hi, s49_ret_lo,
+               s49_avg, s49_pow, s49_aslt, s49_eleg,
+               vm38cd_status_str(s49_ret_st), s49_efc ? 1 : 0, s49_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok && res_mod07_10_ok && res_obj_stl_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok && res_mod07_10_ok && res_obj_stl_ok && res_mod11_15_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
