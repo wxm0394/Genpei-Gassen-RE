@@ -4349,8 +4349,8 @@ static void vm38cd_measure_unit_delta(const Vm38cd *vm, int uid, int oid,
 }
 
 static bool vm38cd_is_naval_master_faction(int fid) {
-    /* Faction 0 = 平家 (Taira Suigun), Faction 11 = 河野氏 (Kono Setouchi Suigun) */
-    return (fid == 0 || fid == 11);
+    /* Authentic Sndata.gp Suigun clans: 1=平氏 (Taira), 11=熊野別当 (Kumano), 12=伊予河野氏 (Kono) */
+    return (fid == 1 || fid == 11 || fid == 12);
 }
 
 static bool vm38cd_is_naval_battle_active(const KassenState *ks, const KassenGridState *gs) {
@@ -4479,6 +4479,146 @@ static bool vm38cd_handle_tide_shift(KassenState *ks, int prev_turn,
         snprintf(out_msg, msg_sz, "%s", lbl);
     }
     return true;
+}
+
+typedef enum {
+    VM38CD_HNAV_NONE        = 0,
+    VM38CD_HNAV_DAN_NO_URA  = 1, /* 壇ノ浦の戦い (下関#8 <-> 彦島#3) */
+    VM38CD_HNAV_YASHIMA     = 2, /* 屋島の戦い (屋島#6) */
+    VM38CD_HNAV_MIZUSHIMA   = 3, /* 水島の戦い (備中国府#12 / 備後国府#11) */
+    VM38CD_HNAV_ITSUKUSHIMA = 4  /* 厳島海戦 (厳島#10 / 伊予国府#4) */
+} Vm38cdHistNavalId;
+
+static Vm38cdHistNavalId vm38cd_match_hist_naval_battle(const KassenState *ks, const KassenGridState *gs) {
+    if (!ks || !vm38cd_is_naval_battle_active(ks, gs)) return VM38CD_HNAV_NONE;
+    int a = ks->from_castle, b = ks->to_castle;
+    if (a == 3 || b == 3 || a == 8 || b == 8) return VM38CD_HNAV_DAN_NO_URA;
+    if (a == 6 || b == 6) return VM38CD_HNAV_YASHIMA;
+    if (a == 12 || b == 12 || a == 11 || b == 11) return VM38CD_HNAV_MIZUSHIMA;
+    if (a == 10 || b == 10 || a == 4 || b == 4) return VM38CD_HNAV_ITSUKUSHIMA;
+    return VM38CD_HNAV_NONE;
+}
+
+static int vm38cd_hist_naval_cg_block(Vm38cdHistNavalId hid) {
+    switch (hid) {
+        case VM38CD_HNAV_DAN_NO_URA:  return 5; /* Mainevt.gp[5] DANNNOURA */
+        case VM38CD_HNAV_YASHIMA:     return 4; /* Mainevt.gp[4] YASHIMA */
+        case VM38CD_HNAV_MIZUSHIMA:   return 3; /* Mainevt.gp[3] ICHINOTANI / Setouchi */
+        case VM38CD_HNAV_ITSUKUSHIMA: return 4; /* Mainevt.gp[4] Setouchi naval */
+        default:                      return -1;
+    }
+}
+
+static const char *vm38cd_hist_naval_title_jp(Vm38cdHistNavalId hid) {
+    switch (hid) {
+        case VM38CD_HNAV_DAN_NO_URA:  return "壇ノ浦海戦";
+        case VM38CD_HNAV_YASHIMA:     return "屋島海戦";
+        case VM38CD_HNAV_MIZUSHIMA:   return "水島海戦";
+        case VM38CD_HNAV_ITSUKUSHIMA: return "厳島海戦";
+        default:                      return "海戦";
+    }
+}
+
+static Vm38cdHistNavalId vm38cd_eval_hist_naval_event(Vm38cd *vm,
+                                                      const Scenario *sc,
+                                                      KassenState *ks,
+                                                      const KassenGridState *gs,
+                                                      uint8_t *fired_mask,
+                                                      FmdrvPlayer *fmdrv,
+                                                      bool sound_on,
+                                                      CampaignChronicle *chron,
+                                                      int year, int month,
+                                                      char *out_log, size_t log_sz) {
+    if (out_log && log_sz > 0) out_log[0] = '\0';
+    if (!vm || !sc || !ks || !fired_mask) return VM38CD_HNAV_NONE;
+    Vm38cdHistNavalId hid = vm38cd_match_hist_naval_battle(ks, gs);
+    if (hid == VM38CD_HNAV_NONE) return VM38CD_HNAV_NONE;
+    uint8_t bit = (uint8_t)(1u << (unsigned)hid);
+    if ((*fired_mask & bit) != 0u) return VM38CD_HNAV_NONE;
+    *fired_mask |= bit;
+
+    int att_fid = (ks->from_castle >= 0 && ks->from_castle < sc->num_castles)
+                  ? sc->castles[ks->from_castle].faction_id : -1;
+    int def_fid = (ks->to_castle >= 0 && ks->to_castle < sc->num_castles)
+                  ? sc->castles[ks->to_castle].faction_id : -1;
+    bool att_suigun = vm38cd_is_naval_master_faction(att_fid);
+    bool def_suigun = vm38cd_is_naval_master_faction(def_fid);
+
+    const char *chron_txt = NULL;
+    const char *log_txt = NULL;
+    Opl2SeId se = OPL2_SE_FANFARE;
+    if (hid == VM38CD_HNAV_DAN_NO_URA) {
+        /* 壇ノ浦の戦い: 潮流反転 & 熊野水軍寝返り */
+        ks->att_morale = (ks->att_morale + 15 <= 100) ? (ks->att_morale + 15) : 100;
+        ks->def_morale = (ks->def_morale > 20) ? (ks->def_morale - 20) : 0;
+        chron_txt = "Hist Naval: Dan-no-ura (Tide Reversal & Kumano Defection)";
+        log_txt   = "HIST NAVAL: DAN-NO-URA TIDE REVERSAL!";
+        se = OPL2_SE_FANFARE;
+    } else if (hid == VM38CD_HNAV_YASHIMA) {
+        /* 屋島の戦い: 那須与一の扇の的 */
+        ks->att_morale = (ks->att_morale + 15 <= 100) ? (ks->att_morale + 15) : 100;
+        ks->def_morale = (ks->def_morale > 12) ? (ks->def_morale - 12) : 0;
+        chron_txt = "Hist Naval: Yashima (Nasu no Yoichi Fan Shot)";
+        log_txt   = "HIST NAVAL: YASHIMA FAN OF YOICHI!";
+        se = OPL2_SE_FANFARE;
+    } else if (hid == VM38CD_HNAV_MIZUSHIMA) {
+        /* 水島の戦い: 平家連環船と日食 */
+        if (att_suigun && !def_suigun) {
+            ks->att_morale = (ks->att_morale + 15 <= 100) ? (ks->att_morale + 15) : 100;
+            ks->def_morale = (ks->def_morale > 15) ? (ks->def_morale - 15) : 0;
+        } else if (def_suigun && !att_suigun) {
+            ks->def_morale = (ks->def_morale + 15 <= 100) ? (ks->def_morale + 15) : 100;
+            ks->att_morale = (ks->att_morale > 15) ? (ks->att_morale - 15) : 0;
+        } else {
+            ks->att_morale = (ks->att_morale + 10 <= 100) ? (ks->att_morale + 10) : 100;
+        }
+        chron_txt = "Hist Naval: Mizushima (Taira Chained Fleet & Eclipse)";
+        log_txt   = "HIST NAVAL: MIZUSHIMA CHAINED FLEET!";
+        se = OPL2_SE_HORN;
+    } else {
+        /* 厳島海戦: 瀬戸内水軍決戦 */
+        ks->att_morale = (ks->att_morale + 12 <= 100) ? (ks->att_morale + 12) : 100;
+        chron_txt = "Hist Naval: Itsukushima (Setouchi Suigun Clash)";
+        log_txt   = "HIST NAVAL: ITSUKUSHIMA SUIGUN CLASH!";
+        se = OPL2_SE_HORN;
+    }
+
+    int max_logs = (int)(sizeof(ks->log) / sizeof(ks->log[0]));
+    if (log_txt) {
+        if (ks->log_count < max_logs) {
+            snprintf(ks->log[ks->log_count], sizeof(ks->log[0]), "%s", log_txt);
+            ks->log_count++;
+        } else if (max_logs > 1) {
+            for (int i = 1; i < max_logs; i++) {
+                snprintf(ks->log[i - 1], sizeof(ks->log[0]), "%s", ks->log[i]);
+            }
+            snprintf(ks->log[max_logs - 1], sizeof(ks->log[0]), "%s", log_txt);
+        }
+    }
+
+    /* Decode authentic Message.gp battle narration via 0x2CCC2 */
+    bool prev_yield = vm->yield_on_event_poll;
+    bool prev_sw    = vm->enable_switch_w;
+    bool prev_rq    = vm->enable_ret_quote;
+    vm->yield_on_event_poll = false;
+    vm->enable_switch_w     = true;
+    vm->enable_ret_quote    = true;
+    uint16_t a_msg[2] = { 4u, 0u };
+    uint32_t r_msg = 0u;
+    vm->osp = 0u;
+    vm38cd_call(vm, 0x2CCC2u, a_msg, 2, &r_msg);
+    vm->yield_on_event_poll = prev_yield;
+    vm->enable_switch_w     = prev_sw;
+    vm->enable_ret_quote    = prev_rq;
+
+    if (fmdrv) fmdrv_play_se(fmdrv, se, sound_on);
+    if (chron && chron_txt) {
+        event_chronicle_add(chron, year, month, 1, chron_txt);
+    }
+    if (out_log && log_sz > 0 && log_txt) {
+        snprintf(out_log, log_sz, "%s", log_txt);
+    }
+    return hid;
 }
 
 static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
@@ -5044,8 +5184,11 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
     const char *adv_s = (f_adv > 0) ? "ADV+25%" : ((f_adv < 0) ? "DIS-16%" : "EVEN");
 
     char b_hdr[64], b_frm[48], b_att[48], b_def[48];
+    Vm38cdHistNavalId hnav_m = vm38cd_match_hist_naval_battle(ks, gs);
     const char *b_mode = is_naval_bat
-                         ? ((att_suigun_m || def_suigun_m) ? "海戦・水軍+20%" : "海戦")
+                         ? ((hnav_m != VM38CD_HNAV_NONE)
+                            ? vm38cd_hist_naval_title_jp(hnav_m)
+                            : ((att_suigun_m || def_suigun_m) ? "海戦・水軍+20%" : "海戦"))
                          : (ks->player_defends ? "防衛戦" : "攻城戦");
     snprintf(b_hdr, sizeof(b_hdr), "%s C#%02d->C#%02d [%s]",
              b_mode, ks->from_castle, ks->to_castle, stg);
@@ -7340,6 +7483,15 @@ static bool vm38cd_bgm_sync_for_resident_state(FmdrvPlayer *pl,
         } else if (ks && ks->duel_active) {
             target = fmdrv_scene_track(FMDRV_SCENE_DUEL);
             lbl = "DUEL";
+        } else if (ks && ks->bg == 3) {
+            Vm38cdHistNavalId hnav = vm38cd_match_hist_naval_battle(ks, NULL);
+            if (hnav == VM38CD_HNAV_DAN_NO_URA || hnav == VM38CD_HNAV_YASHIMA || hnav == VM38CD_HNAV_MIZUSHIMA) {
+                target = 9; /* Music.gp[9] Decisive Historical Naval Battle */
+                lbl = "NAVAL_HIST";
+            } else {
+                target = 11; /* Music.gp[11] Open-Sea Naval Battle */
+                lbl = "NAVAL_SEA";
+            }
         } else {
             target = fmdrv_scene_track(FMDRV_SCENE_BATTLE);
             lbl = "BATTLE";
@@ -9358,10 +9510,10 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             }
             if (nv_a >= 0 && nv_b >= 0) {
                 Scenario sc_land = sc, sc_sea = sc;
-                sc_land.castles[nv_a].faction_id = 1; sc_land.castles[nv_b].faction_id = 2;
+                sc_land.castles[nv_a].faction_id = 0; sc_land.castles[nv_b].faction_id = 2;
                 sc_land.castles[nv_a].troops = 5000;  sc_land.castles[nv_b].troops = 5000;
                 sc_land.castles[nv_b].defense = 100;
-                sc_sea.castles[nv_a].faction_id = 0;  sc_sea.castles[nv_b].faction_id = 2;
+                sc_sea.castles[nv_a].faction_id = 1;  sc_sea.castles[nv_b].faction_id = 2;
                 sc_sea.castles[nv_a].troops = 5000;   sc_sea.castles[nv_b].troops = 5000;
                 sc_sea.castles[nv_b].defense = 100;
 
@@ -9447,7 +9599,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             }
             if (nv_a >= 0 && nv_b >= 0) {
                 Scenario sc_nv = sc;
-                sc_nv.castles[nv_a].faction_id = 1; sc_nv.castles[nv_b].faction_id = 2;
+                sc_nv.castles[nv_a].faction_id = 0; sc_nv.castles[nv_b].faction_id = 2;
                 sc_nv.castles[nv_a].troops = 5000;  sc_nv.castles[nv_b].troops = 5000;
                 sc_nv.castles[nv_b].defense = 100;
 
@@ -9524,8 +9676,122 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s41_flow_aloss, s41_ebb_aloss, s41_shifts,
                vm38cd_status_str(s41_ret_st), s41_efc ? 1 : 0, s41_unh);
 
+        /* 42. Verify Historical Naval Battles (Dan-no-ura/Yashima/Mizushima/Itsukushima) Events & Dedicated OPL2 BGM */
+        bool res_hist_naval_ok = false;
+        int s42_dan_trk = -1, s42_sea_trk = -1, s42_land_trk = -1;
+        int s42_evts = 0, s42_mor0 = 0, s42_mor1 = 0, s42_cg_w = 0, s42_cg_h = 0;
+        int s42_peak = 0, s42_chron = 0, s42_unh = 0;
+        bool s42_efc = false, s42_dedup = false;
+        Vm38cdStatus s42_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        {
+            Scenario sc42 = sc;
+            KassenState ks_dan, ks_yas, ks_miz, ks_gen, ks_lnd;
+            KassenGridState gs_dan, gs_yas, gs_miz;
+            /* Dan-no-ura: Shimonoseki (#8) -> Hikoshima (#3) */
+            kassen_begin(&ks_dan, &sc42, 8, 3, 0);
+            kassen_grid_init(&gs_dan, &ks_dan);
+            ks_dan.att_morale = 70; ks_dan.def_morale = 80;
+            (void)vm38cd_apply_naval_battle_setup(&ks_dan, &gs_dan, &sc42, true, NULL, 0);
+            s42_mor0 = ks_dan.att_morale;
+
+            /* Yashima: Harima (#14) -> Yashima (#6) */
+            kassen_begin(&ks_yas, &sc42, 14, 6, 0);
+            kassen_grid_init(&gs_yas, &ks_yas);
+            (void)vm38cd_apply_naval_battle_setup(&ks_yas, &gs_yas, &sc42, true, NULL, 0);
+
+            /* Mizushima: Bingo (#11) -> Bitchu (#12) */
+            kassen_begin(&ks_miz, &sc42, 11, 12, 0);
+            kassen_grid_init(&gs_miz, &ks_miz);
+            (void)vm38cd_apply_naval_battle_setup(&ks_miz, &gs_miz, &sc42, true, NULL, 0);
+
+            /* General sea battle (non-historical): Higo (#0) -> Bungo (#1) */
+            kassen_begin(&ks_gen, &sc42, 0, 1, 0);
+            ks_gen.bg = 3;
+
+            /* Land battle baseline */
+            kassen_begin(&ks_lnd, &sc42, 30, 31, 0);
+            ks_lnd.bg = 0;
+
+            uint8_t hmask42 = 0u;
+            CampaignChronicle ch42;
+            event_chronicle_init(&ch42);
+            char hlog42[96] = {0};
+            if (vm38cd_eval_hist_naval_event(&vm, &sc42, &ks_dan, &gs_dan, &hmask42,
+                                             fmbank_ok ? &fmdrv : NULL, false, &ch42, 1185, 3,
+                                             hlog42, sizeof(hlog42)) == VM38CD_HNAV_DAN_NO_URA) {
+                s42_evts++;
+            }
+            s42_mor1 = ks_dan.att_morale;
+            /* Dedup check: second call on Dan-no-ura must not re-fire */
+            s42_dedup = (vm38cd_eval_hist_naval_event(&vm, &sc42, &ks_dan, &gs_dan, &hmask42,
+                                                      NULL, false, &ch42, 1185, 3,
+                                                      hlog42, sizeof(hlog42)) == VM38CD_HNAV_NONE);
+            if (vm38cd_eval_hist_naval_event(&vm, &sc42, &ks_yas, &gs_yas, &hmask42,
+                                             NULL, false, &ch42, 1185, 2,
+                                             hlog42, sizeof(hlog42)) == VM38CD_HNAV_YASHIMA) {
+                s42_evts++;
+            }
+            if (vm38cd_eval_hist_naval_event(&vm, &sc42, &ks_miz, &gs_miz, &hmask42,
+                                             NULL, false, &ch42, 1183, 10,
+                                             hlog42, sizeof(hlog42)) == VM38CD_HNAV_MIZUSHIMA) {
+                s42_evts++;
+            }
+            s42_chron = ch42.count;
+
+            /* Decode Dan-no-ura Mainevt.gp CG block (block 5) */
+            if (evt_pack.data) {
+                ImageDecoded dan_cg;
+                memset(&dan_cg, 0, sizeof(dan_cg));
+                if (npk_decode(&evt_pack, vm38cd_hist_naval_cg_block(VM38CD_HNAV_DAN_NO_URA), &dan_cg)) {
+                    s42_cg_w = dan_cg.width;
+                    s42_cg_h = dan_cg.height;
+                    free_decoded_image(&dan_cg);
+                }
+            }
+
+            /* Dedicated OPL2 BGM routing: Land (T8) -> General Sea (T11) -> Dan-no-ura (T9) */
+            int cur_t42 = -1;
+            const char *cur_l42 = "";
+            if (fmbank_ok) {
+                (void)vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, VM38CD_END_NONE, false, false, 4, true, &ks_lnd, false, false, false, false, 3, &cur_t42, &cur_l42);
+                s42_land_trk = cur_t42;
+                (void)vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, VM38CD_END_NONE, false, false, 4, true, &ks_gen, false, false, false, false, 3, &cur_t42, &cur_l42);
+                s42_sea_trk = cur_t42;
+                (void)vm38cd_bgm_sync_for_resident_state(&fmdrv, &fmbank, VM38CD_END_NONE, false, false, 4, true, &ks_dan, false, false, false, false, 3, &cur_t42, &cur_l42);
+                s42_dan_trk = cur_t42;
+                int16_t pcm42[1024];
+                fmdrv_render_samples(&fmdrv, pcm42, 1024);
+                for (int i = 0; i < 1024; i++) {
+                    int a = pcm42[i] < 0 ? -pcm42[i] : pcm42[i];
+                    if (a > s42_peak) s42_peak = a;
+                }
+            }
+
+            vm38cd_draw_battle_modal(&sc42, &vm, &ks_dan, &gs_dan, NULL, 0, VM38CD_FLEET_SEKIBUNE);
+
+            prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s42_ret = 0u;
+            s42_ret_st = vm38cd_start_resident_entry(&vm, 1, &s42_ret);
+            s42_efc = vm.yielded_at_0efc;
+            s42_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_hist_naval_ok = (s42_dan_trk == 9 && s42_sea_trk == 11 && s42_land_trk == 8 &&
+                                 s42_evts == 3 && s42_dedup &&
+                                 s42_mor1 > s42_mor0 && s42_cg_w == 128 && s42_cg_h == 128 &&
+                                 s42_peak > 0 && s42_chron == 3 &&
+                                 s42_ret_st == VM38CD_YIELD && s42_efc && s42_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_hist_naval_events_bgm ok=%d dan=T%d sea=T%d land=T%d evts=%d mor=%d->%d cg=%dx%d peak=%d chron=%d ret_st=%s efc=%d unh=%d\n",
+               res_hist_naval_ok ? 1 : 0, s42_dan_trk, s42_sea_trk, s42_land_trk,
+               s42_evts, s42_mor0, s42_mor1, s42_cg_w, s42_cg_h, s42_peak, s42_chron,
+               vm38cd_status_str(s42_ret_st), s42_efc ? 1 : 0, s42_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -9580,6 +9846,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     bool chronicle_return_to_res = false;
     int chronicle_scroll = 0;
     uint16_t pcode_evt_mask = 0u;
+    uint8_t hist_naval_evt_mask = 0u;
     uint32_t pcode_evt_rng = 0x11800901u;
     TreasureState res_treasures;
     treasure_init(&res_treasures, &sc);
@@ -11027,6 +11294,22 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                                                        bevt_log, sizeof(bevt_log)) != 0u) {
                         if (fmbank_ok) fmdrv_play_se(&fmdrv, OPL2_SE_FANFARE, !bgm_muted);
                         snprintf(last_log, sizeof(last_log), "%s", bevt_log);
+                    }
+                    if (vm38cd_is_naval_battle_active(&vm_ks, &vm_gs)) {
+                        char hnv_log[96] = {0};
+                        Vm38cdHistNavalId hfired = vm38cd_eval_hist_naval_event(&vm, &sc, &vm_ks, &vm_gs,
+                                                                                &hist_naval_evt_mask,
+                                                                                fmbank_ok ? &fmdrv : NULL, !bgm_muted,
+                                                                                &res_chronicle, (int)camp.year, (int)camp.month,
+                                                                                hnv_log, sizeof(hnv_log));
+                        if (hfired != VM38CD_HNAV_NONE) {
+                            int cg_blk = vm38cd_hist_naval_cg_block(hfired);
+                            if (evt_pack.data && cg_blk >= 0 && cg_blk != cur_evt_cg_blk) {
+                                free_decoded_image(&cur_evt_cg);
+                                if (npk_decode(&evt_pack, cg_blk, &cur_evt_cg)) cur_evt_cg_blk = cg_blk;
+                            }
+                            if (hnv_log[0] != '\0') snprintf(bdet, sizeof(bdet), "%s", hnv_log);
+                        }
                     }
                 }
                 if (vm_ks.finished) {

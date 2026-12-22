@@ -478,6 +478,7 @@ check "VM38CD-SDL 0x214E8 Three-Stage Siege Progression (Outer/Gate/Keep SE, Mes
 check "VM38CD-SDL 0x1EF7C Real-Time Army March & Naval Route Visualization on Mainmap.gp" "\[VM38CD-SDL\] resident_map_march_naval_routes ok=1 land=[1-9][0-9]* naval=[1-9][0-9]* drawn=[3-9][0-9]* moved=1 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x214E8 Naval Route Sea-Battle Terrain, Taira Suigun +20% & Fire-Ship HUD" "\[VM38CD-SDL\] resident_naval_battle_handoff ok=1 bg=3 units=12 mor=70->80 chg=[1-9][0-9]*>[1-9][0-9]* fship=[1-9][0-9]* ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL 0x214E8 Naval Fleet Composition (Sekibune/Atakebune/Kohaya) & Tidal Cycle" "\[VM38CD-SDL\] resident_naval_fleet_tide_mod ok=1 tri=3/3 flt_chg=[1-9][0-9]*>[1-9][0-9]* koh_fs=[1-9][0-9]*>[1-9][0-9]* tide_chg=[1-9][0-9]*>[1-9][0-9]* tide_aloss=[0-9]+<[1-9][0-9]* shifts=2 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL 0x214E8 Historical Naval Battles (Dan-no-ura/Yashima/Mizushima) & OPL2 BGM T9/T11" "\[VM38CD-SDL\] resident_hist_naval_events_bgm ok=1 dan=T9 sea=T11 land=T8 evts=3 mor=[0-9]+->[0-9]+ cg=128x128 peak=[1-9][0-9]* chron=3 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

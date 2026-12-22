@@ -921,3 +921,19 @@ Expanded the `0x214E8` sea-battle layer with historical Genpei fleet ship classe
 - **Self-Test & Regression**:
   - Added Test #41 (`resident_naval_fleet_tide_mod`) and Check #266 verifying fleet triangle (`tri=3/3`), Sekibune charge edge (`flt_chg=4844>1833`), Kohaya fire-ship edge (`koh_fs=62>57`), tidal `FLOW` vs `EBB` damage & casualty swing (`tide_chg=5000>4262`, `tide_aloss=318<522`), tide-shift alerts (`shifts=2`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `266/266 PASS` in `tools/run_regression.sh`.
+
+## 56. Historical Naval Battle Events (Dan-no-ura / Yashima / Mizushima / Itsukushima) & Dedicated OPL2 BGM Routing
+
+Added historical naval battle recognition, exclusive battle events, `Mainevt.gp` CG preloading, and dedicated `Music.gp` OPL2 BGM track routing inside `0x214E8` (`src/main.c`), alongside aligning `vm38cd_is_naval_master_faction()` to the exact `Sndata.gp` Suigun faction IDs (`1=平氏`, `11=熊野別当`, `12=伊予河野氏`):
+
+- **Historical Sea-Battle Recognition & Events (`vm38cd_match_hist_naval_battle()`, `vm38cd_eval_hist_naval_event()`)**:
+  - **壇ノ浦海戦 (`VM38CD_HNAV_DAN_NO_URA`, Shimonoseki `#8` ↔ Hikoshima `#3`)**: Triggers *Dan-no-ura Tide Reversal & Kumano Defection* (`att_morale +15`, `def_morale -20`, `OPL2_SE_FANFARE`, `Mainevt.gp[5]`, `Message.gp` `0x2CCC2` decode, `CampaignChronicle` entry).
+  - **屋島海戦 (`VM38CD_HNAV_YASHIMA`, Yashima `#6`)**: Triggers *Nasu no Yoichi Fan Shot* (`att_morale +15`, `def_morale -12`, `OPL2_SE_FANFARE`, `Mainevt.gp[4]`).
+  - **水島海戦 (`VM38CD_HNAV_MIZUSHIMA`, Bitchu `#12` / Bingo `#11`)**: Triggers *Taira Chained Fleet & Solar Eclipse* (Suigun `+15` morale / opponent `-15` morale, `OPL2_SE_HORN`, `Mainevt.gp[3]`).
+  - **厳島海戦 (`VM38CD_HNAV_ITSUKUSHIMA`, Itsukushima `#10` / Iyo `#4`)**: Triggers *Setouchi Suigun Clash* (`att_morale +12`, `OPL2_SE_HORN`, `Mainevt.gp[4]`).
+  - Deduplicated via `hist_naval_evt_mask` so each historical naval event fires once per campaign; `vm38cd_draw_battle_modal()` renders the matched historical battle title (`壇ノ浦海戦` / `屋島海戦` / `水島海戦` / `厳島海戦`) directly in the header.
+- **Dedicated Sea-Battle OPL2 BGM Routing (`vm38cd_bgm_sync_for_resident_state()`)**:
+  - Routes decisive historical sea battles (Dan-no-ura / Yashima / Mizushima) to **`Music.gp[9]` (`NAVAL_HIST`)**, general/Setouchi sea battles (`ks->bg == 3`) to **`Music.gp[11]` (`NAVAL_SEA`)**, and preserves standard land battles on **`Music.gp[8]` (`BATTLE`)** and duels on **`Music.gp[10]` (`DUEL`)** without changing `FMDRV_SCENE_COUNT == 10`.
+- **Self-Test & Regression**:
+  - Added Test #42 (`resident_hist_naval_events_bgm`) and Check #267 verifying OPL2 BGM routing (`dan=T9 sea=T11 land=T8`, live PCM `peak=3716`), 3 historical naval events + dedup (`evts=3 chron=3`), Dan-no-ura morale swing (`mor=80->95`), `Mainevt.gp[5]` CG decode (`128x128`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `267/267 PASS` in `tools/run_regression.sh`.
