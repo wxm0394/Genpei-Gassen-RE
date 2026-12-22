@@ -486,6 +486,7 @@ check "VM38CD-SDL Wave 20 All 29 Former th_ui_noop_void HAL Thunks Replaced" "\[
 check "VM38CD-SDL V40 Bit-Exact Main.exe mod07..mod10 AI & Diplomacy/Raid Formulas" "\[VM38CD-SDL\] resident_mod07_10_pcode_formulas ok=1 comp=1 ap=9/6 war_rel=50 inh=100 raid_g=(7[0-9]{2}|8[0-5][0-9]) raid_rel=40 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL V41 Mainobj.gp (63x 24x32) & Mainstl.gp (13-blk) Resident Render" "\[VM38CD-SDL\] resident_mainobj_mainstl_render ok=1 obj_tiles=63 obj_drawn=[3-9][0-9]* obj_px=[1-9][0-9]* stl_blks=13 pillar=64x152 banner=520x168 stl_px=[1-9][0-9]* ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL V42 Bit-Exact Main.exe mod11..mod15 Battle & Domestic Formulas" "\[VM38CD-SDL\] resident_mod11_15_pcode_formulas ok=1 strat=38 ret=1/0 avg=131 pow=120 aslt=42 eleg=2 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL V43 Bit-Exact Main.exe mod16..mod20 Economy, Dev & Officer Formulas" "\[VM38CD-SDL\] resident_mod16_20_pcode_formulas ok=1 quota=8 g2r=300 r2g=150 dev=9 qual=3/3 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

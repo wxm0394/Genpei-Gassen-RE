@@ -1000,3 +1000,31 @@ int ai_unit_ap_2078_4660(int morale, bool on_castle, bool has_skill_flag, int cm
     }
     return ap;
 }
+
+// ---------------------------------------------------------------------------
+// V43: Bit-exact Main.exe mod18/mod19/mod20 P-Code officer qualification checks
+// ---------------------------------------------------------------------------
+
+// fn_31CA_0258 @ 0x31EF8 (mod18_seg31CA.c):
+//   (43B3:0886(war) + 43B3:0BB6(merit) + 43B3:0B08(elegance)) >= 210.
+bool ai_officer_court_qual_31ca_0258(const ScenarioOfficer *o) {
+    if (!o) return false;
+    return (o->war + o->merit + o->elegance) >= 210;
+}
+
+// fn_31CA_013E @ 0x31DDE (mod19_seg31CA.c):
+//   (43B3:09D0(intel) + 43B3:0B08(elegance)) >= 140
+//   and !(43B3:07D8(lead) >= 70 && 43B3:09D0(intel) < 60).
+bool ai_officer_civil_spec_31ca_013e(const ScenarioOfficer *o) {
+    if (!o) return false;
+    if ((o->intel + o->elegance) < 140) return false;
+    if (o->lead >= 70 && o->intel < 60) return false;
+    return true;
+}
+
+// fn_31CA_1062 @ 0x32D02 (mod20_seg31CA.c):
+//   (43B3:0886(war) + 43B3:07D8(lead) + 43B3:0B08(elegance)) >= 210.
+bool ai_officer_commander_qual_31ca_1062(const ScenarioOfficer *o) {
+    if (!o) return false;
+    return (o->war + o->lead + o->elegance) >= 210;
+}

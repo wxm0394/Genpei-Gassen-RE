@@ -2680,3 +2680,57 @@ int turn_collect_elegance100_28fd_149e(const Scenario *sc, int castle_id,
     }
     return n;
 }
+
+// ---------------------------------------------------------------------------
+// V43: Bit-exact Main.exe mod16/mod17/mod18/mod20 P-Code domestic & economy
+// ---------------------------------------------------------------------------
+
+// fn_28FD_180E @ 0x2A7DE (mod16_seg28FD.c):
+//   if (!43B3:1EB6(clan_active)) return 0;
+//   return 3B1A:596E_min(base_limit, 43B3:1B90(clan_stat) >> 3).
+int turn_clan_quota_28fd_180e(bool clan_active, int base_limit, int clan_stat) {
+    if (!clan_active) return 0;
+    if (base_limit < 0) base_limit = 0;
+    if (clan_stat < 0) clan_stat = 0;
+    int cap = clan_stat >> 3;
+    return (base_limit < cap) ? base_limit : cap;
+}
+
+// fn_31CA_0068 @ 0x31D08 (mod17_seg31CA.c):
+//   gained_rice = 3B1A:5A0E(gold_spent, 3, 5) = (gold_spent * 3) / 5;
+//   43B3:2746(c, gold_spent); 43B3:27B4(c, gained_rice).
+int turn_castle_gold_to_rice_31ca_0068(ScenarioCastle *c, int gold_spent) {
+    if (!c || gold_spent <= 0) return 0;
+    if (gold_spent > c->gold) gold_spent = c->gold;
+    int gained = (int)(((uint32_t)gold_spent * 3u) / 5u);
+    c->gold -= gold_spent;
+    c->rice += gained;
+    return gained;
+}
+
+// fn_31CA_0046 @ 0x31CE6 (mod18_seg31CA.c):
+//   gained_gold = 3B1A:5A0E(rice_spent, 3, 5) = (rice_spent * 3) / 5;
+//   43B3:27E6(c, rice_spent); 43B3:2714(c, gained_gold).
+int turn_castle_rice_to_gold_31ca_0046(ScenarioCastle *c, int rice_spent) {
+    if (!c || rice_spent <= 0) return 0;
+    if (rice_spent > c->rice) rice_spent = c->rice;
+    int gained = (int)(((uint32_t)rice_spent * 3u) / 5u);
+    c->rice -= rice_spent;
+    c->gold += gained;
+    return gained;
+}
+
+// fn_31CA_05A8 @ 0x32248 (mod20_seg31CA.c):
+//   gain = 3B1A:5A38(gold_spent / 100, 43B3:0A6C(officer_fame)) + 1;
+//   43B3:25BC(c, gain); 43B3:2746(c, gold_spent).
+int turn_castle_dev_gain_31ca_05a8(ScenarioCastle *c, const ScenarioOfficer *o, int gold_spent) {
+    if (!c || !o || gold_spent <= 0) return 0;
+    if (gold_spent > c->gold) gold_spent = c->gold;
+    int fame = (o->fame > 0) ? o->fame : 0;
+    int units = gold_spent / 100;
+    int gain = (int)(((uint32_t)units * (uint32_t)fame) / 100u) + 1;
+    c->gold -= gold_spent;
+    c->defense += gain;
+    if (c->defense > 1000) c->defense = 1000;
+    return gain;
+}

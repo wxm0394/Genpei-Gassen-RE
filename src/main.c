@@ -10504,8 +10504,60 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s49_avg, s49_pow, s49_aslt, s49_eleg,
                vm38cd_status_str(s49_ret_st), s49_efc ? 1 : 0, s49_unh);
 
+        /* 50. V43 Bit-exact Main.exe mod16..mod20 P-Code domestic, economy & officer qualification
+         * (28FD:180E, 31CA:0068, 31CA:0046, 31CA:0258, 31CA:013E, 31CA:05A8, 31CA:1062) */
+        bool res_mod16_20_ok = false;
+        int s50_quota = 0, s50_g2r = 0, s50_r2g = 0, s50_dev = 0;
+        int s50_qual = 0;
+        Vm38cdStatus s50_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        bool s50_efc = false;
+        int s50_unh = -1;
+        {
+            /* mod16 fn_28FD_180E: min(10, 64>>3=8) = 8; inactive -> 0 */
+            s50_quota = turn_clan_quota_28fd_180e(true, 10, 64);
+            bool q_off = (turn_clan_quota_28fd_180e(false, 10, 64) == 0);
+
+            /* mod17 fn_31CA_0068 & mod18 fn_31CA_0046: 500 gold -> 300 rice; 250 rice -> 150 gold */
+            ScenarioCastle c50 = sc.castles[0];
+            c50.gold = 2000; c50.rice = 1000; c50.defense = 400;
+            s50_g2r = turn_castle_gold_to_rice_31ca_0068(&c50, 500);
+            s50_r2g = turn_castle_rice_to_gold_31ca_0046(&c50, 250);
+            bool ex_ok = (s50_g2r == 300 && s50_r2g == 150 && c50.gold == 1650 && c50.rice == 1050);
+
+            /* mod20 fn_31CA_05A8: 1000 gold, fame=80 -> ((10*80)/100)+1 = 9, def 400->409 */
+            ScenarioOfficer o50;
+            memset(&o50, 0, sizeof(o50));
+            o50.fame = 80; o50.war = 70; o50.lead = 70; o50.merit = 70; o50.elegance = 70; o50.intel = 75;
+            s50_dev = turn_castle_dev_gain_31ca_05a8(&c50, &o50, 1000);
+            bool dev_ok = (s50_dev == 9 && c50.defense == 409 && c50.gold == 650);
+
+            /* mod18 fn_31CA_0258, mod19 fn_31CA_013E, mod20 fn_31CA_1062 */
+            ScenarioOfficer o50_no = o50;
+            o50_no.intel = 55; o50_no.elegance = 85; o50_no.lead = 75; /* sum=140 but lead>=70 && intel<60 -> false */
+            bool q1 = ai_officer_court_qual_31ca_0258(&o50);
+            bool q2 = ai_officer_civil_spec_31ca_013e(&o50) && !ai_officer_civil_spec_31ca_013e(&o50_no);
+            bool q3 = ai_officer_commander_qual_31ca_1062(&o50);
+            s50_qual = (q1 ? 1 : 0) + (q2 ? 1 : 0) + (q3 ? 1 : 0);
+
+            bool prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s50_ret = 0u;
+            s50_ret_st = vm38cd_start_resident_entry(&vm, 0, &s50_ret);
+            s50_efc = vm.yielded_at_0efc;
+            s50_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_mod16_20_ok = (s50_quota == 8 && q_off && ex_ok && dev_ok && s50_qual == 3 &&
+                               s50_ret_st == VM38CD_YIELD && s50_efc && s50_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_mod16_20_pcode_formulas ok=%d quota=%d g2r=%d r2g=%d dev=%d qual=%d/3 ret_st=%s efc=%d unh=%d\n",
+               res_mod16_20_ok ? 1 : 0, s50_quota, s50_g2r, s50_r2g, s50_dev, s50_qual,
+               vm38cd_status_str(s50_ret_st), s50_efc ? 1 : 0, s50_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok && res_mod07_10_ok && res_obj_stl_ok && res_mod11_15_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok && res_mod07_10_ok && res_obj_stl_ok && res_mod11_15_ok && res_mod16_20_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);

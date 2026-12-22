@@ -399,5 +399,13 @@ void turn_army_raid_attrition_2078_656a(TurnState *ts, int atk_faction, int def_
 int  turn_collect_elegance100_28fd_149e(const Scenario *sc, int castle_id,
                                         bool skip_lord, int *out_ids, int max_out);
 
+
+// V43: Bit-exact Main.exe mod16/mod17/mod18/mod20 P-Code quota, exchange & dev formulas
+// (28FD:180E / 0x2A7DE, 31CA:0068 / 0x31D08, 31CA:0046 / 0x31CE6, 31CA:05A8 / 0x32248)
+int  turn_clan_quota_28fd_180e(bool clan_active, int base_limit, int clan_stat);
+int  turn_castle_gold_to_rice_31ca_0068(ScenarioCastle *c, int gold_spent);
+int  turn_castle_rice_to_gold_31ca_0046(ScenarioCastle *c, int rice_spent);
+int  turn_castle_dev_gain_31ca_05a8(ScenarioCastle *c, const ScenarioOfficer *o, int gold_spent);
+
 #endif // YPHZ_TURN_H
 

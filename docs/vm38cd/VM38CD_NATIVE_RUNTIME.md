@@ -1041,3 +1041,18 @@ Audited `docs/decompiled/mod11_seg28FD.c` through `mod15_seg28FD.c` and aligned 
 - **Self-Test & Regression**:
   - Added Test #49 (`resident_mod11_15_pcode_formulas`) and Check #274 verifying all 6 exact integer results (`strat=38 ret=1/0 avg=131 pow=120 aslt=42 eleg=2`) and clean `0x1E070` resident yield (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `274/274 PASS` in `tools/run_regression.sh`.
+
+## 64. V43 Bit-Exact `Main.exe` `mod16..mod20` Economy, Development & Officer Qualification Formulas
+
+Audited `docs/decompiled/mod16_seg28FD.c` through `mod20_seg31CA.c` and aligned seven domestic economy, fortification development, and officer qualification formulas bit-exact in `src/turn.c` and `src/ai.c`:
+
+- **`fn_28FD_180E` (`0x2A7DE`, `mod16`) → `turn_clan_quota_28fd_180e()`**: Returns `0` if clan is inactive (`43B3:1EB6`), else `min(base_limit, clan_stat >> 3)` (`3B1A:596E`, `43B3:1B90`).
+- **`fn_31CA_0068` (`0x31D08`, `mod17`) → `turn_castle_gold_to_rice_31ca_0068()`**: Market buy exchange `gained_rice = (gold_spent * 3) / 5` (`3B1A:5A0E`), deducting castle gold (`43B3:2746`) and adding rice (`43B3:27B4`).
+- **`fn_31CA_0046` (`0x31CE6`, `mod18`) → `turn_castle_rice_to_gold_31ca_0046()`**: Market sell exchange `gained_gold = (rice_spent * 3) / 5` (`3B1A:5A0E`), deducting castle rice (`43B3:27E6`) and adding gold (`43B3:2714`).
+- **`fn_31CA_0258` (`0x31EF8`, `mod18`) → `ai_officer_court_qual_31ca_0258()`**: Elite court qualification `(war + merit + elegance) >= 210` (`43B3:0886 + 0BB6 + 0B08`).
+- **`fn_31CA_013E` (`0x31DDE`, `mod19`) → `ai_officer_civil_spec_31ca_013e()`**: Civil/tactician specialist check `(intel + elegance) >= 140` (`43B3:09D0 + 0B08`), excluding frontline-only commanders (`lead >= 70 && intel < 60`).
+- **`fn_31CA_05A8` (`0x32248`, `mod20`) → `turn_castle_dev_gain_31ca_05a8()`**: Fortification/development gain `((gold_spent / 100) * officer_fame) / 100 + 1` (`3B1A:5A38`, `43B3:0A6C`), deducting gold (`43B3:2746`) and updating defense (`43B3:25BC`, clamped to `1000`).
+- **`fn_31CA_1062` (`0x32D02`, `mod20`) → `ai_officer_commander_qual_31ca_1062()`**: Grand commander qualification `(war + lead + elegance) >= 210` (`43B3:0886 + 07D8 + 0B08`).
+- **Self-Test & Regression**:
+  - Added Test #50 (`resident_mod16_20_pcode_formulas`) and Check #275 verifying `quota=8 g2r=300 r2g=150 dev=9 qual=3/3` and clean `0x1E070` resident yield (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `275/275 PASS` in `tools/run_regression.sh`.

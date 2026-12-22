@@ -171,4 +171,11 @@ int ai_pick_reinforce_hop_native(const Scenario *sc, int src_castle, int target_
 bool ai_officer_competent_2078_43fa(const ScenarioOfficer *o);
 int  ai_unit_ap_2078_4660(int morale, bool on_castle, bool has_skill_flag, int cmd_lead);
 
+
+// V43: Bit-exact Main.exe mod18/mod19/mod20 P-Code officer qualification formulas
+// (31CA:0258 / 0x31EF8, 31CA:013E / 0x31DDE, 31CA:1062 / 0x32D02)
+bool ai_officer_court_qual_31ca_0258(const ScenarioOfficer *o);
+bool ai_officer_civil_spec_31ca_013e(const ScenarioOfficer *o);
+bool ai_officer_commander_qual_31ca_1062(const ScenarioOfficer *o);
+
 #endif // YPHZ_AI_H
