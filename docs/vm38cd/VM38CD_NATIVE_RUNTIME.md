@@ -959,3 +959,18 @@ Reverse-engineered the two unpacked Microsoft C 7.0 16-bit DOS PC-98 cutscene ex
   - Wired `O` in the resident SDL2 loop to replay `Open.exe` (`Opmusic.gp`) and `M` on the ending screen (plus `--unified`) to play the faction-matched `End.exe` finale (`Edmusic.gp`), cleanly restoring `Mainpal.pld` on skip/completion.
   - Added Test #43 (`resident_open_end_storyboard`) and Check #268 verifying `open=41p/4a/nz=67330`, `end=14p/6a/logo=1/var=1/lnz=10849`, and seamless `0x1E070` resident return (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `268/268 PASS` in `tools/run_regression.sh`.
+
+## 58. Decompiled `Fmdrv.com` Native OPL2 Driver Details (Attenuation, 5-Wave Software LFO, Portamento & Master Fade)
+
+Completed full static disassembly of `games/yphz/Fmdrv.com` (`4,774` B KOEI DOS TSR, `"Sound Blaster BGM Driver Version 1.00"`, `INT 66h` — noting this DOS/V release uses `Fmdrv.com` OPL2 rather than PC-98 `Fm26.com`/`Fm86.com`) and restored all remaining driver subsystems in `include/fmdrv.h` and `src/fmdrv.c` (full reference in `docs/decompiled/FMDRV_COM_DECOMPILED.md`):
+
+- **Exact `0xF0` Attenuation Volume (`0x0A3B..0x0A9E`)**:
+  - Corrected `0xF0` from inverted loudness to authentic attenuation (`0` = loudest .. `127` = silent, default `0x0E`), summing `ch->volume + pl->fade_atten` clamped to `127`, shifting right 1 (`0..63`), and adding `lfo_tl_mod[op]` while preserving `KSL` (`patch[5+op] & 0xC0`).
+- **5-Waveform Software LFO (`0xF8`/`0xF9` + Patch Bytes `p[12..21]`, `0x0E1E..0x105D`)**:
+  - Fixed `0xF8` / `0xF9` from mistakenly toggling `tie_mode` to their true `Fmdrv.com` functions (`0x0BB5` LFO ON / `0x0BCA` LFO OFF with base pitch & TL restoration).
+  - Implemented all 5 KOEI LFO waveforms (`0x0EC4`: Sawtooth, Square, Triangle, Sample & Hold PRNG `0x383`, One-Shot Ramp), LFO delay (`(p[20] - 1) * 4`), pitch vibrato using the exact 16-entry `0x0724` PMS table (`0x004C..0xEA08`), and per-operator amplitude tremolo (`p[17..19]`).
+- **Pitch Bend / Portamento (`0xF6`/`0xF7`, `0x0B3F..0x0BB4`) & OPL2 `0xBD` Depth (`0xEE`/`0xEF`)**:
+  - Implemented tick-based (`0xF7`) and tempo-scaled (`0xF6`) portamento using the exact 13-semitone table at `0x070A` (`0x0000..0x7FFF`), plus `0xEE` (bit 7 AM Depth) and `0xEF` (bit 6 VIB Depth) writes to OPL2 register `0xBD`.
+- **Master Fade-Out (`fmdrv_start_fade()`, `0x105E..0x10FD`) & Self-Test**:
+  - Added smooth hardware-stepped master fade-out ramping `fade_atten` to `127` and halting playback cleanly.
+  - Added Test #44 (`resident_fmdrv_lfo_porta_fade`) and Check #269 verifying real `Music.gp[10]` software LFO ticks (`lfo=1582`), portamento ticks (`porta=92`), peak `12116`, non-zero PCM output, and full fade-out completion (`fade=1(127)`), with `269/269 PASS` in `tools/run_regression.sh`.

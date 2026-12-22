@@ -9874,8 +9874,57 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s43_end_pals, s43_end_acts, s43_end_logo, s43_var_diff, s43_logo_nz,
                vm38cd_status_str(s43_ret_st), s43_efc ? 1 : 0, s43_unh);
 
+        /* 44. Decompiled Fmdrv.com OPL2 Driver: 0xF0 attenuation, 0xF8 5-wave LFO, 0xF7 portamento, master fade-out */
+        bool res_fmdrv_drv_ok = false;
+        uint32_t s44_lfo = 0u, s44_porta = 0u;
+        int s44_peak = 0, s44_fade_done = 0, s44_fade_att = 0;
+        Vm38cdStatus s44_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        bool s44_efc = false;
+        int s44_unh = -1;
+        {
+            FmdrvPlayer pl44;
+            fmdrv_player_init(&pl44, 11025u, false);
+            if (fmbank_ok && fmdrv_play_track(&pl44, &fmbank, 10, true)) {
+                int16_t buf44[1024];
+                for (int blk = 0; blk < 96; blk++) {
+                    fmdrv_render_samples(&pl44, buf44, 1024);
+                    for (int k = 0; k < 1024; k++) {
+                        int av = buf44[k] < 0 ? -buf44[k] : buf44[k];
+                        if (av > s44_peak) s44_peak = av;
+                    }
+                }
+                s44_lfo = pl44.lfo_mod_ticks;
+                s44_porta = pl44.porta_ticks;
+
+                fmdrv_start_fade(&pl44, 1);
+                for (int blk = 0; blk < 40 && pl44.playing; blk++) {
+                    fmdrv_render_samples(&pl44, buf44, 1024);
+                }
+                s44_fade_att = (int)pl44.fade_atten;
+                s44_fade_done = (!pl44.playing && pl44.fade_atten >= 127u) ? 1 : 0;
+            }
+            fmdrv_player_shutdown(&pl44);
+
+            bool prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s44_ret = 0u;
+            s44_ret_st = vm38cd_start_resident_entry(&vm, 0, &s44_ret);
+            s44_efc = vm.yielded_at_0efc;
+            s44_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_fmdrv_drv_ok = (s44_lfo > 0u && s44_porta > 0u && s44_peak > 500 &&
+                                s44_fade_done == 1 && s44_fade_att == 127 &&
+                                s44_ret_st == VM38CD_YIELD && s44_efc && s44_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_fmdrv_lfo_porta_fade ok=%d lfo=%u porta=%u peak=%d fade=%d(%d) ret_st=%s efc=%d unh=%d\n",
+               res_fmdrv_drv_ok ? 1 : 0, s44_lfo, s44_porta, s44_peak,
+               s44_fade_done, s44_fade_att, vm38cd_status_str(s44_ret_st), s44_efc ? 1 : 0, s44_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);

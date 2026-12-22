@@ -16,6 +16,18 @@ static const uint16_t s_fnum_tab[12] = {
     0x01E5, 0x0202, 0x0220, 0x0241, 0x0263, 0x0287
 };
 
+// Fmdrv.com 0x0724: 16-entry PMS (pitch modulation sensitivity) scale table
+static const uint16_t s_pms_scale_tab[16] = {
+    0x004C, 0x0072, 0x00BE, 0x010A, 0x017D, 0x02FE, 0x079C, 0x0FAD,
+    0x2145, 0x2ADC, 0x3FC8, 0x4B2F, 0x5744, 0x7FFF, 0x9F58, 0xEA08
+};
+
+// Fmdrv.com 0x070A: 13-entry portamento / pitch-bend semitone ratio table (0..12)
+static const uint16_t s_porta_scale_tab[13] = {
+    0x0000, 0x079C, 0x0FAD, 0x1838, 0x2145, 0x2ADC, 0x3505,
+    0x3FC8, 0x4B2F, 0x5744, 0x6411, 0x71A1, 0x7FFF
+};
+
 // OPL2 Modulator operator slot offset per channel (0..6)
 static const uint8_t s_mod_slot[FMDRV_NUM_CHANNELS] = {
     0x00, 0x01, 0x02, 0x08, 0x09, 0x0A, 0x10
@@ -86,7 +98,7 @@ static void inspect_track_header(FmdrvTrackInfo *ti) {
                 break;
             } else if (op >= 0xF8) {
                 p += 1;
-            } else if (op == 0xF4 || op == 0xF6 || op == 0xF7 || op <= 0x5F) {
+            } else if (op == 0xF4 || op == 0xF5 || op == 0xF6 || op == 0xF7 || op <= 0x5F) {
                 p += 3;
             } else if (op >= 0x60 && op <= 0xDF) {
                 p += 1;
@@ -156,23 +168,32 @@ void fmdrv_bank_free(FmdrvBank *bank) {
 }
 
 // ---------------------------------------------------------------------------
-// OPL2 Sequencer Helpers (faithful to Fmdrv.com 0x77e..0xf5c)
+// OPL2 Sequencer Helpers (faithful to Fmdrv.com 0x077E..0x10FD)
 // ---------------------------------------------------------------------------
 
 static void fmdrv_update_tempo(FmdrvPlayer *pl, uint8_t tempo) {
     if (tempo < 20) tempo = 20;
     pl->tempo = tempo;
-    // Fmdrv.com 0x8d3: tick_hz = tempo * 0.8000 Hz (48 ticks = 1 quarter note)
+    // Fmdrv.com 0x08D3: tick_hz = tempo * 0.8000 Hz (48 ticks = 1 quarter note)
     // samples_per_tick = sample_rate / (tempo * 0.8) = (sample_rate * 5) / (tempo * 4)
     uint32_t denom = (uint32_t)tempo * 4u;
     pl->samples_per_tick = (pl->sample_rate * 5u + denom / 2u) / denom;
     if (pl->samples_per_tick < 1) pl->samples_per_tick = 1;
 }
 
+static void fmdrv_write_pitch_keep_key(FmdrvPlayer *pl, int c, uint16_t fnum_block) {
+    FmdrvChannel *ch = &pl->ch[c];
+    opl2_write(&pl->opl, (uint8_t)(0xA0 + c), (uint8_t)(fnum_block & 0xFFu));
+    uint8_t hi = (uint8_t)((fnum_block >> 8) & 0x1Fu);
+    if (ch->key_on) hi |= 0x20u;
+    opl2_write(&pl->opl, (uint8_t)(0xB0 + c), hi);
+}
+
 static void fmdrv_key_off(FmdrvPlayer *pl, int c) {
     FmdrvChannel *ch = &pl->ch[c];
     if (ch->key_on) {
         ch->key_on = 0;
+        ch->flags &= (uint8_t)(~FMDRV_CH_FLAG_KEY_ON);
         uint8_t hi = (uint8_t)((ch->last_fnum_block >> 8) & 0x1Fu);
         opl2_write(&pl->opl, (uint8_t)(0xB0 + c), hi);
     }
@@ -181,34 +202,36 @@ static void fmdrv_key_off(FmdrvPlayer *pl, int c) {
 static void fmdrv_key_on(FmdrvPlayer *pl, int c, uint16_t fnum_block) {
     FmdrvChannel *ch = &pl->ch[c];
     ch->last_fnum_block = fnum_block;
-    opl2_write(&pl->opl, (uint8_t)(0xA0 + c), (uint8_t)(fnum_block & 0xFFu));
-    uint8_t hi = (uint8_t)(((fnum_block >> 8) & 0x1Fu) | 0x20u);
-    opl2_write(&pl->opl, (uint8_t)(0xB0 + c), hi);
     ch->key_on = 1;
+    ch->flags |= FMDRV_CH_FLAG_KEY_ON;
+    fmdrv_write_pitch_keep_key(pl, c, fnum_block);
 }
 
 static void fmdrv_apply_volume(FmdrvPlayer *pl, int c) {
     FmdrvChannel *ch = &pl->ch[c];
     if (!ch->patch_valid) return;
 
-    // Fmdrv.com 0xa42..0xa9e: adjust carrier (and modulator if additive) TL
+    // Fmdrv.com 0x0A42..0x0A9E + 0x08F3:
+    //   ch->volume is attenuation (0=loudest .. 127=silent), summed with master
+    //   fade_atten (0..127), shifted right 1 -> 0..63 TL boost.
+    //   Carrier always receives attenuation; Modulator receives it if conn==1.
+    //   Software LFO tremolo adds lfo_tl_mod[op] on top.
     uint8_t mod_slot = s_mod_slot[c];
     uint8_t conn = ch->patch[2] & 1u; // bit 0 = additive
-    // Volume 0..127 -> attenuation 63..0
-    uint8_t vol = ch->volume;
-    if (vol > 127) vol = 127;
-    uint8_t atten_boost = (uint8_t)((127 - vol) >> 2);
+    uint16_t eff_vol = (uint16_t)(ch->volume & 0x7Fu) + (uint16_t)pl->fade_atten;
+    if (eff_vol > 127u) eff_vol = 127u;
+    uint8_t atten_boost = (uint8_t)(eff_vol >> 1);
 
     for (int op = 0; op < 2; op++) {
         uint8_t raw_tl = ch->patch[5 + op];
         uint8_t ksl = raw_tl & 0xC0u;
-        uint8_t tl = raw_tl & 0x3Fu;
+        uint16_t tl = (uint16_t)(raw_tl & 0x3Fu);
         if (op == 1 || conn == 1) {
-            uint16_t new_tl = (uint16_t)tl + atten_boost;
-            if (new_tl > 63) new_tl = 63;
-            tl = (uint8_t)new_tl;
+            tl += atten_boost;
         }
-        opl2_write(&pl->opl, (uint8_t)(0x40 + mod_slot + op * 3), (uint8_t)(ksl | tl));
+        tl += ch->lfo_tl_mod[op];
+        if (tl > 63u) tl = 63u;
+        opl2_write(&pl->opl, (uint8_t)(0x40 + mod_slot + op * 3), (uint8_t)(ksl | (uint8_t)tl));
     }
 }
 
@@ -233,13 +256,198 @@ static void fmdrv_apply_patch(FmdrvPlayer *pl, int c, uint16_t patch_off) {
     opl2_write(&pl->opl, (uint8_t)(0x63 + slot), p[8]);
     opl2_write(&pl->opl, (uint8_t)(0x80 + slot), p[9]);
     opl2_write(&pl->opl, (uint8_t)(0x83 + slot), p[10]);
+
+    // Fmdrv.com 0x0B10..0x0B3A: patch[21] != 0 enables software LFO capability
+    ch->lfo_state &= (uint8_t)(~FMDRV_LFO_ACTIVE);
+    ch->flags &= (uint8_t)(~FMDRV_CH_FLAG_PATCH_LFO);
+    ch->lfo_tl_mod[0] = 0;
+    ch->lfo_tl_mod[1] = 0;
+    if (p[21] != 0) {
+        ch->flags |= FMDRV_CH_FLAG_PATCH_LFO;
+        if (ch->flags & FMDRV_CH_FLAG_LFO_ON) {
+            ch->lfo_state |= (FMDRV_LFO_ACTIVE | 0x03u);
+            ch->lfo_counter = 0;
+            ch->lfo_val = 0;
+            ch->lfo_dir = 1;
+        }
+    }
     fmdrv_apply_volume(pl, c);
+}
+
+// ---------------------------------------------------------------------------
+// Fmdrv.com 0x0E1E..0x105D: 5-Waveform Software LFO (Vibrato & Tremolo)
+// plus 0x0B3F..0x0BB4 Portamento / Pitch Bend
+// ---------------------------------------------------------------------------
+
+static void fmdrv_apply_pitch_mod(FmdrvPlayer *pl, int c, int32_t signed_mod, uint16_t scale) {
+    FmdrvChannel *ch = &pl->ch[c];
+    uint16_t base = ch->last_fnum_block;
+    uint32_t fnum = base & 0x3FFu;
+    uint32_t blk  = base & 0x1C00u;
+
+    if (signed_mod >= 0) {
+        uint32_t m = (uint32_t)signed_mod;
+        uint32_t delta = ((fnum * m) / 0x7FFFu);
+        delta = (delta * (uint32_t)scale) / 0x7FFFu;
+        uint32_t nf = fnum + delta;
+        while (nf > 0x3FFu) {
+            if (blk < 0x1C00u) {
+                blk += 0x0400u;
+                nf >>= 1;
+            } else {
+                nf = 0x3FFu;
+                break;
+            }
+        }
+        fmdrv_write_pitch_keep_key(pl, c, (uint16_t)(blk | nf));
+    } else {
+        uint32_t m = (uint32_t)(-signed_mod);
+        uint32_t ratio = (m * (uint32_t)scale) / 0x7FFFu;
+        uint32_t denom = 0x7FFFu + ratio;
+        uint32_t nf = (denom > 0u) ? ((fnum * 0x7FFFu) / denom) : fnum;
+        if (nf > 0x3FFu) nf = 0x3FFu;
+        fmdrv_write_pitch_keep_key(pl, c, (uint16_t)(blk | nf));
+    }
+}
+
+static int16_t fmdrv_lfo_step_wave(FmdrvPlayer *pl, FmdrvChannel *ch, uint8_t wave) {
+    uint16_t spd = ch->lfo_speed;
+    if (spd == 0) return ch->lfo_val;
+    int32_t step;
+
+    switch (wave) {
+        case 0: // 0x0E37: Sawtooth
+            step = (int32_t)spd * (int32_t)ch->lfo_dir;
+            {
+                int32_t next = (int32_t)ch->lfo_val + step;
+                if (next > 32767 || next < -32768) {
+                    ch->lfo_val = (int16_t)(-ch->lfo_val);
+                } else {
+                    ch->lfo_val = (int16_t)next;
+                }
+            }
+            break;
+        case 1: // 0x0E79: Square
+            {
+                uint16_t half_per = (uint16_t)(0x7FFFu / spd);
+                if (half_per == 0) half_per = 1;
+                uint16_t phase = ch->lfo_counter / half_per;
+                ch->lfo_val = (phase & 1u) ? (int16_t)-32767 : (int16_t)32767;
+            }
+            break;
+        case 2: // 0x0E40: Triangle
+            step = (int32_t)(spd << 1) * (int32_t)ch->lfo_dir;
+            {
+                int32_t next = (int32_t)ch->lfo_val + step;
+                if (next > 32767 || next < -32768) {
+                    ch->lfo_dir = (int16_t)(-ch->lfo_dir);
+                } else {
+                    ch->lfo_val = (int16_t)next;
+                }
+            }
+            break;
+        case 3: // 0x0E9A: Sample & Hold PRNG (seed = (seed * 0x383) % 0x7FFF)
+            {
+                uint16_t per = (uint16_t)((0x7FFFu / spd) | 1u);
+                if ((ch->lfo_counter % per) == 0u) {
+                    uint32_t r = ((uint32_t)pl->lfo_rng * 0x383u + 1u) % 0x7FFFu;
+                    pl->lfo_rng = (uint16_t)r;
+                    ch->lfo_val = (int16_t)r;
+                }
+            }
+            break;
+        case 4: // 0x0E64: One-shot ramp (clamps at +32767)
+        default:
+            if (ch->lfo_val < 32767) {
+                int32_t next = (int32_t)ch->lfo_val + (int32_t)spd * (int32_t)ch->lfo_dir;
+                if (next > 32767) next = 32767;
+                if (next < -32767) next = -32767;
+                ch->lfo_val = (int16_t)next;
+            }
+            break;
+    }
+    if (ch->lfo_val == (int16_t)-32768) ch->lfo_val = -32767;
+    return ch->lfo_val;
+}
+
+static void fmdrv_update_channel_modulation(FmdrvPlayer *pl, int c) {
+    FmdrvChannel *ch = &pl->ch[c];
+    if (!ch->active || !ch->key_on || !ch->patch_valid) return;
+
+    // 1. Portamento / Pitch Bend (0xF6 / 0xF7)
+    if (ch->flags & FMDRV_CH_FLAG_PORTA) {
+        int32_t next = (int32_t)ch->lfo_val + (int32_t)ch->lfo_speed;
+        if (next > 32767) next = 32767;
+        ch->lfo_val = (int16_t)next;
+        int32_t signed_mod = (ch->lfo_state & FMDRV_LFO_PORTA_DOWN) ? -next : next;
+        fmdrv_apply_pitch_mod(pl, c, signed_mod, ch->lfo_pms_scale);
+        pl->porta_ticks++;
+        return;
+    }
+
+    // 2. Software LFO (0x0FC8..0x105D)
+    if (!(ch->lfo_state & FMDRV_LFO_ACTIVE)) return;
+    const uint8_t *p = ch->patch;
+    uint16_t spd = read_u16_le(p + 12);
+    if (spd == 0) return;
+
+    ch->lfo_speed = spd;
+    ch->lfo_pms_scale = s_pms_scale_tab[p[16] & 0x0Fu];
+
+    uint8_t st = ch->lfo_state & FMDRV_LFO_STATE_MASK;
+    if (st == 3u) {
+        // Re-arm delay on new note (0x1007..0x1033)
+        ch->lfo_state = (uint8_t)((ch->lfo_state & ~FMDRV_LFO_STATE_MASK) | 1u);
+        uint8_t dly = p[20];
+        if (dly <= 1u) {
+            ch->lfo_counter = 0;
+            ch->lfo_val = 0;
+            ch->lfo_dir = 1;
+            ch->lfo_state = (uint8_t)((ch->lfo_state & ~FMDRV_LFO_STATE_MASK) | 2u);
+        } else {
+            ch->lfo_counter = (uint16_t)((uint16_t)(dly - 1u) << 2);
+            return;
+        }
+    } else if (st == 1u) {
+        // Delay countdown (0x1035)
+        if (ch->lfo_counter > 0u) ch->lfo_counter--;
+        if (ch->lfo_counter > 0u) return;
+        ch->lfo_val = 0;
+        ch->lfo_dir = 1;
+        ch->lfo_state = (uint8_t)((ch->lfo_state & ~FMDRV_LFO_STATE_MASK) | 2u);
+    }
+
+    if ((ch->lfo_state & FMDRV_LFO_STATE_MASK) == 2u) {
+        uint8_t wave = (p[14] <= 4u) ? p[14] : 0u;
+        int16_t lv = fmdrv_lfo_step_wave(pl, ch, wave);
+        ch->lfo_counter++;
+
+        // Pitch Vibrato (0x0EE8..0x0F5C)
+        int8_t pms_depth = (int8_t)p[15];
+        if (pms_depth != 0) {
+            int32_t mod = ((int32_t)lv * (int32_t)pms_depth) / 127;
+            fmdrv_apply_pitch_mod(pl, c, mod, ch->lfo_pms_scale);
+        }
+
+        // Amplitude Tremolo (0x0F5D..0x0FC7)
+        int8_t ams_depth = (int8_t)p[17];
+        if (ams_depth != 0) {
+            int32_t a_val = (lv < 0) ? -lv : lv;
+            int32_t depth = (ams_depth < 0) ? -ams_depth : ams_depth;
+            uint32_t base_atten = ((uint32_t)a_val * (uint32_t)depth) / 0x7FFFu;
+            ch->lfo_tl_mod[0] = (uint8_t)((base_atten * (uint32_t)(p[18] & 0x0Fu)) / 15u);
+            ch->lfo_tl_mod[1] = (uint8_t)((base_atten * (uint32_t)(p[19] & 0x0Fu)) / 15u);
+            fmdrv_apply_volume(pl, c);
+        }
+        pl->lfo_mod_ticks++;
+    }
 }
 
 static void fmdrv_play_note(FmdrvPlayer *pl, int c, uint8_t raw_note) {
     FmdrvChannel *ch = &pl->ch[c];
     if (ch->last_gate == 0 || raw_note == 0) {
         if (ch->key_on) fmdrv_key_off(pl, c);
+        ch->flags &= (uint8_t)(~FMDRV_CH_FLAG_PORTA);
         return;
     }
 
@@ -251,18 +459,22 @@ static void fmdrv_play_note(FmdrvPlayer *pl, int c, uint8_t raw_note) {
     if (oct > 7) oct = 7;
 
     uint16_t fnum_block = (uint16_t)(s_fnum_tab[semi] | ((uint16_t)oct << 10));
+    ch->lfo_tl_mod[0] = 0;
+    ch->lfo_tl_mod[1] = 0;
+
     if (!ch->tie_mode) {
         if (ch->key_on) fmdrv_key_off(pl, c);
         fmdrv_key_on(pl, c, fnum_block);
+        if (ch->lfo_state & FMDRV_LFO_ACTIVE) {
+            ch->lfo_state = (uint8_t)((ch->lfo_state & ~FMDRV_LFO_STATE_MASK) | 3u);
+        }
     } else {
         // Tie/slur: update pitch without retriggering envelope if already on
         if (!ch->key_on) {
             fmdrv_key_on(pl, c, fnum_block);
         } else {
             ch->last_fnum_block = fnum_block;
-            opl2_write(&pl->opl, (uint8_t)(0xA0 + c), (uint8_t)(fnum_block & 0xFFu));
-            opl2_write(&pl->opl, (uint8_t)(0xB0 + c),
-                       (uint8_t)(((fnum_block >> 8) & 0x1Fu) | 0x20u));
+            fmdrv_write_pitch_keep_key(pl, c, fnum_block);
         }
     }
 }
@@ -282,6 +494,9 @@ static void fmdrv_step_channel(FmdrvPlayer *pl, int c) {
         return;
     }
 
+    // Clear any completed portamento from the previous note before fetching next opcodes
+    ch->flags &= (uint8_t)(~FMDRV_CH_FLAG_PORTA);
+
     // Fetch bytecode until a note/rest consumes a duration or channel stops
     for (int guard = 0; guard < 128; guard++) {
         if (ch->cur_ptr >= pl->track_size) {
@@ -300,6 +515,8 @@ static void fmdrv_step_channel(FmdrvPlayer *pl, int c) {
             ch->dur_cnt = ch->last_dur;
             ch->gate_cnt = ch->last_gate;
             ch->tie_mode = (ch->last_gate > ch->last_dur) ? 1 : 0;
+            if (ch->tie_mode) ch->flags |= FMDRV_CH_FLAG_TIE;
+            else ch->flags &= (uint8_t)(~FMDRV_CH_FLAG_TIE);
             ch->last_note = op;
             fmdrv_play_note(pl, c, op);
             return;
@@ -308,12 +525,16 @@ static void fmdrv_step_channel(FmdrvPlayer *pl, int c) {
             ch->dur_cnt = (ch->last_dur > 0) ? ch->last_dur : 1;
             ch->gate_cnt = ch->last_gate;
             ch->tie_mode = (ch->last_gate > ch->last_dur) ? 1 : 0;
+            if (ch->tie_mode) ch->flags |= FMDRV_CH_FLAG_TIE;
+            else ch->flags &= (uint8_t)(~FMDRV_CH_FLAG_TIE);
             ch->last_note = note;
             fmdrv_play_note(pl, c, note);
             return;
         } else if (op <= 0xCF) {
+            // 0x0C6E: 0-byte NOP
             continue;
         } else if (op <= 0xDF) {
+            // 0x0A0A: Repeat loop start (0xD0) / end (0xD1..0xDF)
             uint8_t cnt = op & 0x0Fu;
             if (cnt == 0) {
                 if (ch->repeat_start == 0) ch->repeat_start = ch->cur_ptr;
@@ -330,27 +551,47 @@ static void fmdrv_step_channel(FmdrvPlayer *pl, int c) {
                 }
             }
         } else if (op <= 0xED) {
+            // 0x0C6D: 1-byte skip
             if (ch->cur_ptr < pl->track_size) ch->cur_ptr++;
-        } else if (op == 0xEE || op == 0xEF) {
-            if (ch->cur_ptr < pl->track_size) ch->cur_ptr++;
+        } else if (op == 0xEE) {
+            // 0x0BE8: OPL2 reg 0xBD bit 7 (AM depth 4.8dB vs 1.0dB)
+            if (ch->cur_ptr < pl->track_size) {
+                uint8_t v = pl->track_data[ch->cur_ptr++];
+                pl->reg_bd = (uint8_t)((pl->reg_bd & 0x7Fu) | ((v & 1u) << 7));
+                opl2_write(&pl->opl, 0xBD, pl->reg_bd);
+                pl->bd_writes++;
+            }
+        } else if (op == 0xEF) {
+            // 0x0C00: OPL2 reg 0xBD bit 6 (VIB depth 14 cent vs 7 cent)
+            if (ch->cur_ptr < pl->track_size) {
+                uint8_t v = pl->track_data[ch->cur_ptr++];
+                pl->reg_bd = (uint8_t)((pl->reg_bd & 0xBFu) | ((v & 1u) << 6));
+                opl2_write(&pl->opl, 0xBD, pl->reg_bd);
+                pl->bd_writes++;
+            }
         } else if (op == 0xF0) {
+            // 0x0A3B: Channel volume attenuation (0=loudest .. 127=silent)
             if (ch->cur_ptr < pl->track_size) {
                 ch->volume = pl->track_data[ch->cur_ptr++] & 0x7Fu;
                 fmdrv_apply_volume(pl, c);
             }
         } else if (op == 0xF1) {
+            // 0x0AC3: Timer-based tempo
             if (ch->cur_ptr < pl->track_size) {
                 uint8_t v = pl->track_data[ch->cur_ptr++];
                 uint32_t d = (uint32_t)((uint8_t)(~v) + 1u) * 18u;
                 if (d > 0) fmdrv_update_tempo(pl, (uint8_t)(0x1312Du / d));
             }
         } else if (op == 0xF2) {
+            // 0x0AB0: Direct tempo
             if (ch->cur_ptr < pl->track_size) {
                 fmdrv_update_tempo(pl, pl->track_data[ch->cur_ptr++]);
             }
         } else if (op == 0xF3) {
+            // 0x0C6D: 1-byte skip
             if (ch->cur_ptr < pl->track_size) ch->cur_ptr++;
         } else if (op == 0xF4) {
+            // 0x0ADD: Relative 22-byte OPL2 + LFO patch pointer
             if ((uint32_t)ch->cur_ptr + 2u <= pl->track_size) {
                 int16_t rel = read_i16_le(pl->track_data + ch->cur_ptr);
                 ch->cur_ptr += 2;
@@ -359,21 +600,65 @@ static void fmdrv_step_channel(FmdrvPlayer *pl, int c) {
                     fmdrv_apply_patch(pl, c, (uint16_t)target);
                 }
             }
-        } else if (op == 0xF5 || op == 0xF6 || op == 0xF7) {
+        } else if (op == 0xF5) {
+            // 0x0C6C: 2-byte skip
             if ((uint32_t)ch->cur_ptr + 2u <= pl->track_size) ch->cur_ptr += 2;
+        } else if (op == 0xF6 || op == 0xF7) {
+            // 0x0B4A (0xF6 tempo-scaled) / 0x0B3F (0xF7 tick-based) Portamento
+            if ((uint32_t)ch->cur_ptr + 2u <= pl->track_size) {
+                int8_t semi = (int8_t)pl->track_data[ch->cur_ptr++];
+                uint8_t len = pl->track_data[ch->cur_ptr++];
+                uint32_t ticks = 1u;
+                if (op == 0xF7) {
+                    ticks = (uint32_t)len + 1u;
+                } else {
+                    uint32_t n = (len == 0u) ? 256u : (uint32_t)len;
+                    uint32_t denom = (uint32_t)(pl->tempo ? pl->tempo : 1u) * 16u;
+                    ticks = (n * 0x04E2u) / denom;
+                    if (ticks == 0u) ticks = 1u;
+                }
+                ch->lfo_speed = (uint16_t)(0x8000u / ticks);
+                ch->lfo_state &= (uint8_t)(~FMDRV_LFO_PORTA_DOWN);
+                int asemi = semi;
+                if (asemi < 0) {
+                    asemi = -asemi;
+                    ch->lfo_state |= FMDRV_LFO_PORTA_DOWN;
+                }
+                if (asemi > 12) asemi = 0;
+                ch->lfo_pms_scale = s_porta_scale_tab[asemi];
+                ch->lfo_counter = 0;
+                ch->lfo_val = 0;
+                ch->lfo_dir = 1;
+                ch->flags |= FMDRV_CH_FLAG_PORTA;
+            }
         } else if (op == 0xF8) {
-            ch->tie_mode = 1;
+            // 0x0BB5: Software LFO ON
+            ch->flags |= FMDRV_CH_FLAG_LFO_ON;
+            if (ch->flags & FMDRV_CH_FLAG_PATCH_LFO) {
+                ch->lfo_state |= (FMDRV_LFO_ACTIVE | 0x03u);
+            }
         } else if (op == 0xF9) {
-            ch->tie_mode = 0;
+            // 0x0BCA: Software LFO OFF (restores unmodified pitch & TL)
+            ch->flags &= (uint8_t)(~FMDRV_CH_FLAG_LFO_ON);
+            ch->lfo_state &= (uint8_t)(~FMDRV_LFO_ACTIVE);
+            ch->lfo_tl_mod[0] = 0;
+            ch->lfo_tl_mod[1] = 0;
+            if (ch->key_on) {
+                fmdrv_write_pitch_keep_key(pl, c, ch->last_fnum_block);
+                fmdrv_apply_volume(pl, c);
+            }
         } else if (op == 0xFD) {
+            // 0x0C1A: Repeat break on last iteration
             if (ch->repeat_cnt == 1) {
                 ch->repeat_cnt = 0;
                 ch->repeat_start = 0;
                 if (ch->repeat_ret != 0) ch->cur_ptr = ch->repeat_ret;
             }
         } else if (op == 0xFE) {
+            // 0x0C2D: Set song loop point
             ch->loop_ptr = ch->cur_ptr;
         } else if (op == 0xFF) {
+            // 0x0C31: Track end / loop back
             fmdrv_key_off(pl, c);
             if (pl->loop_enabled && ch->loop_ptr != 0) {
                 ch->cur_ptr = ch->loop_ptr;
@@ -389,17 +674,42 @@ static void fmdrv_step_channel(FmdrvPlayer *pl, int c) {
     }
 }
 
+static void fmdrv_step_fade(FmdrvPlayer *pl) {
+    // Fmdrv.com 0x105E..0x10FD: master fade-out stepper
+    if (!pl->fade_active) return;
+    pl->fade_sub++;
+    uint8_t step_ticks = (pl->fade_speed > 0u) ? pl->fade_speed : 4u;
+    if (pl->fade_sub < step_ticks) return;
+    pl->fade_sub = 0;
+    if (pl->fade_atten < 127u) {
+        pl->fade_atten++;
+        for (int c = 0; c < FMDRV_NUM_CHANNELS; c++) {
+            if (pl->ch[c].active) fmdrv_apply_volume(pl, c);
+        }
+    }
+    if (pl->fade_atten >= 127u) {
+        pl->fade_active = 0;
+        pl->playing = false;
+        for (int c = 0; c < FMDRV_NUM_CHANNELS; c++) {
+            pl->ch[c].active = 0;
+            fmdrv_key_off(pl, c);
+        }
+    }
+}
+
 static void fmdrv_tick(FmdrvPlayer *pl) {
     if (!pl->playing) return;
     int any_active = 0;
     for (int c = 0; c < FMDRV_NUM_CHANNELS; c++) {
         if (pl->ch[c].active) {
             fmdrv_step_channel(pl, c);
+            fmdrv_update_channel_modulation(pl, c);
             if (pl->ch[c].active) any_active = 1;
         }
     }
+    fmdrv_step_fade(pl);
     pl->total_ticks++;
-    if (!any_active) {
+    if (!any_active && pl->playing) {
         if (pl->loop_enabled) {
             for (int c = 0; c < FMDRV_NUM_CHANNELS; c++) {
                 if (pl->ch[c].start_ptr != 0) {
@@ -462,6 +772,7 @@ void fmdrv_player_init(FmdrvPlayer *pl, uint32_t sample_rate, bool open_sdl_audi
     memset(pl, 0, sizeof(*pl));
     pl->sample_rate = (sample_rate > 0) ? sample_rate : FMDRV_SAMPLE_RATE;
     pl->current_track = -1;
+    pl->lfo_rng = 0x1235u;
     opl2_init(&pl->opl, pl->sample_rate);
     fmdrv_update_tempo(pl, 120);
 
@@ -507,7 +818,8 @@ bool fmdrv_play_track(FmdrvPlayer *pl, const FmdrvBank *bank, int track_idx, boo
     opl2_reset(&pl->opl);
     opl2_write(&pl->opl, 0x01, 0x20); // Enable waveform select
     opl2_write(&pl->opl, 0x08, 0x40);
-    opl2_write(&pl->opl, 0xBD, 0x00);
+    pl->reg_bd = 0x00;
+    opl2_write(&pl->opl, 0xBD, pl->reg_bd);
 
     memset(pl->ch, 0, sizeof(pl->ch));
     pl->track_data = ti->data;
@@ -516,6 +828,14 @@ bool fmdrv_play_track(FmdrvPlayer *pl, const FmdrvBank *bank, int track_idx, boo
     pl->loop_enabled = loop;
     pl->tick_accum = 0;
     pl->total_ticks = 0;
+    pl->fade_active = 0;
+    pl->fade_speed = 4;
+    pl->fade_sub = 0;
+    pl->fade_atten = 0;
+    pl->lfo_mod_ticks = 0;
+    pl->porta_ticks = 0;
+    pl->bd_writes = 0;
+    if (pl->lfo_rng == 0u) pl->lfo_rng = 0x1235u;
     fmdrv_update_tempo(pl, 120);
 
     int active_cnt = 0;
@@ -525,10 +845,11 @@ bool fmdrv_play_track(FmdrvPlayer *pl, const FmdrvBank *bank, int track_idx, boo
             pl->ch[c].start_ptr = p;
             pl->ch[c].cur_ptr = p;
             pl->ch[c].active = 1;
-            pl->ch[c].volume = 0x30;
+            pl->ch[c].volume = 0x0E; // Fmdrv.com default attenuation (14 -> TL+7)
             pl->ch[c].last_dur = 0x30;
             pl->ch[c].last_gate = 0x2D;
             pl->ch[c].dur_cnt = 1;
+            pl->ch[c].lfo_dir = 1;
             active_cnt++;
         }
     }
@@ -542,10 +863,20 @@ void fmdrv_stop(FmdrvPlayer *pl) {
     if (!pl) return;
     if (pl->audio_open) SDL_LockAudioDevice((SDL_AudioDeviceID)pl->audio_dev_id);
     pl->playing = false;
+    pl->fade_active = 0;
     for (int c = 0; c < FMDRV_NUM_CHANNELS; c++) {
         pl->ch[c].active = 0;
         fmdrv_key_off(pl, c);
     }
+    if (pl->audio_open) SDL_UnlockAudioDevice((SDL_AudioDeviceID)pl->audio_dev_id);
+}
+
+void fmdrv_start_fade(FmdrvPlayer *pl, uint8_t speed) {
+    if (!pl || !pl->playing) return;
+    if (pl->audio_open) SDL_LockAudioDevice((SDL_AudioDeviceID)pl->audio_dev_id);
+    pl->fade_active = 1;
+    pl->fade_speed = (speed > 0u) ? speed : 4u;
+    pl->fade_sub = 0;
     if (pl->audio_open) SDL_UnlockAudioDevice((SDL_AudioDeviceID)pl->audio_dev_id);
 }
 
