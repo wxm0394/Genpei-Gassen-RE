@@ -974,3 +974,19 @@ Completed full static disassembly of `games/yphz/Fmdrv.com` (`4,774` B KOEI DOS 
 - **Master Fade-Out (`fmdrv_start_fade()`, `0x105E..0x10FD`) & Self-Test**:
   - Added smooth hardware-stepped master fade-out ramping `fade_atten` to `127` and halting playback cleanly.
   - Added Test #44 (`resident_fmdrv_lfo_porta_fade`) and Check #269 verifying real `Music.gp[10]` software LFO ticks (`lfo=1582`), portamento ticks (`porta=92`), peak `12116`, non-zero PCM output, and full fade-out completion (`fade=1(127)`), with `269/269 PASS` in `tools/run_regression.sh`.
+
+## 59. Decompiled `Genpei.com` Shell Orchestrator, `Grpdrv.exe` (`INT 18h`), `DOSJP.COM` & `Install.exe`
+
+Completed full static disassembly of the final four DOS binaries in `games/yphz/`, achieving 100% binary decompilation coverage across the entire 1994 KOEI *Genpei Gassen* DOS/V distribution (full reference in `docs/decompiled/GENPEI_GRPDRV_DECOMPILED.md`):
+
+- **`Genpei.com` (`1,884` B, `Ver 1.0 1992-07-20 By S.Yoshida`)**:
+  - Hooks `INT 24h` (`0x0706`), loads `FMDRV.COM` (`0x0735`) and `GRPDRV.EXE` (`0x0752`), executes `OPEN.EXE` (`0x06A3`) → `MAIN.EXE` (`0x06C9`) → `END.EXE` (`0x06E3`, triggered specifically when `MAIN.EXE` exits with `rc == 0`; `rc == 2` prints Shift-JIS OOM error at `0x05D3` and aborts), then invokes `GRPDRV.EXE` a second time (`0x06E9`) to self-uninstall `INT 18h`, calls `INT 66h AH=FFh` (`0x0745`) to unload `FMDRV.COM`, and restores `INT 24h` (`0x0722`).
+  - Modeled as `Vm38cdShellPhase` / `genpei_shell_step()` in `src/main.c`.
+- **`Grpdrv.exe` (`21,875` B, `GRAPHIC DRIVER V0.00 (c) KOEI`)**:
+  - Self-toggling `INT 18h` VGA 640×480×16 (Mode 12h) planar TSR (`CS:001D` signature check at `0x529C`) with a 38-entry jump table (`CS:003D`, `AH=0x00..0x25`): Bresenham line (`0x3066`), clipped rect fill (`0x3489`), flood fill (`0x36B7`), planar BitBlt (`0x2A1D`/`0x2C2D`), RLE/LZ unpacker (`0x41EB`), VGA DAC fade (`0x2947`), `MS$KANJI` / `INT 15h AX=5000h` Kanji font service (`0x270F`/`0x2EA3`), `640×480` clipping clamp (`AH=0x1D`, `0x2E17`), and exact PC-98 `(B,R,G,I)` ↔ VGA `(B,G,R,I)` plane color remap table (`CS:0x22FA`, bit 1 ↔ bit 2 involution).
+  - Implemented `grpdrv_remap_pc98_color()`, `grpdrv_set_clip_rect()`, and `grpdrv_pack_text_color()` in `src/main.c`.
+- **`DOSJP.COM` (`3,871` B) & `Install.exe` (`21,731` B)**:
+  - Documented `Dos-J Plus Ver. 1.1s [MJ]` XMS Kanji font TSR (`JIS.FNT` → `MS$KANJI`) and KOEI `INSTALL.EXE(DOS/V) Ver 1.0` (`A:INSTALL.SYS` floppy installer).
+- **Self-Test & Regression**:
+  - Added Test #45 (`resident_genpei_shell_grpdrv`) and Check #270 verifying all 3 `Genpei.com` execution paths (unification `rc=0`, normal quit `rc=1`, OOM abort `rc=2`), `Grpdrv.exe` self-toggling count (`toggle=2`), `CS:0x22FA` 16-color involution (`16/16`), `AH=0x1D` `[0..639, 0..479]` clipping, and `0x1E070` resident return (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `270/270 PASS` in `tools/run_regression.sh`.

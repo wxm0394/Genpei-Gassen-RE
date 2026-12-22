@@ -7684,6 +7684,112 @@ static bool vm38cd_sync_resident_campaign_launch(Vm38cd *vm,
     return true;
 }
 
+/* ── Decompiled Genpei.com Shell Orchestrator & Grpdrv.exe INT 18h Parity ── */
+typedef enum {
+    SHELL_BOOT_DRIVERS = 0,
+    SHELL_OPEN_EXE,
+    SHELL_MAIN_EXE,
+    SHELL_END_EXE,
+    SHELL_UNLOAD_DRIVERS,
+    SHELL_EXITED
+} Vm38cdShellPhase;
+
+typedef struct {
+    Vm38cdShellPhase phase;
+    bool int24_hooked;
+    bool fmdrv_loaded;
+    bool grpdrv_loaded;
+    int grpdrv_toggle_count;
+    bool open_ran;
+    bool main_ran;
+    bool end_ran;
+    bool oom_error;
+} Vm38cdShellState;
+
+static void genpei_shell_init(Vm38cdShellState *sh) {
+    memset(sh, 0, sizeof(*sh));
+    sh->phase = SHELL_BOOT_DRIVERS;
+}
+
+/* Authentic Genpei.com (0x0655..0x0760) child-process state machine */
+static void genpei_shell_step(Vm38cdShellState *sh, int child_rc) {
+    switch (sh->phase) {
+        case SHELL_BOOT_DRIVERS:
+            sh->int24_hooked = true;
+            sh->fmdrv_loaded = true;        /* 0x0735: EXEC FMDRV.COM (INT 66h) */
+            sh->grpdrv_loaded = true;       /* 0x0752: EXEC GRPDRV.EXE (INT 18h) */
+            sh->grpdrv_toggle_count++;
+            sh->phase = SHELL_OPEN_EXE;
+            break;
+        case SHELL_OPEN_EXE:
+            sh->open_ran = true;            /* 0x06A3: EXEC OPEN.EXE */
+            if (child_rc == 2) {
+                sh->oom_error = true;       /* 0x05D3: OOM Shift-JIS abort */
+                sh->phase = SHELL_UNLOAD_DRIVERS;
+            } else if (child_rc == 0) {
+                sh->phase = SHELL_MAIN_EXE;
+            } else {
+                sh->phase = SHELL_UNLOAD_DRIVERS;
+            }
+            break;
+        case SHELL_MAIN_EXE:
+            sh->main_ran = true;            /* 0x06C9: EXEC MAIN.EXE */
+            if (child_rc == 2) {
+                sh->oom_error = true;
+                sh->phase = SHELL_UNLOAD_DRIVERS;
+            } else if (child_rc == 0) {
+                sh->phase = SHELL_END_EXE;  /* 0x06E3: rc==0 -> campaign ending */
+            } else {
+                sh->phase = SHELL_UNLOAD_DRIVERS;
+            }
+            break;
+        case SHELL_END_EXE:
+            sh->end_ran = true;             /* 0x06E3: EXEC END.EXE */
+            sh->phase = SHELL_UNLOAD_DRIVERS;
+            break;
+        case SHELL_UNLOAD_DRIVERS:
+            /* 0x06E9: 2nd EXEC GRPDRV.EXE self-uninstalls INT 18h TSR */
+            if (sh->grpdrv_loaded) {
+                sh->grpdrv_loaded = false;
+                sh->grpdrv_toggle_count++;
+            }
+            sh->fmdrv_loaded = false;       /* 0x0745: INT 66h AH=FFh + free */
+            sh->int24_hooked = false;       /* 0x0722: restore INT 24h */
+            sh->phase = SHELL_EXITED;
+            break;
+        case SHELL_EXITED:
+        default:
+            break;
+    }
+}
+
+/* Grpdrv.exe CS:0x22FA / AH=0x05/0x06/0x1B/0x25 PC-98 (B,R,G,I) <-> VGA (B,G,R,I) remap */
+static uint8_t grpdrv_remap_pc98_color(uint8_t c) {
+    static const uint8_t lut[16] = {
+        0, 1, 4, 5, 2, 3, 6, 7, 8, 9, 12, 13, 10, 11, 14, 15
+    };
+    return lut[c & 0x0Fu];
+}
+
+/* Grpdrv.exe AH=0x1D (0x2E17) VGA 640x480 clipping rectangle clamp */
+static void grpdrv_set_clip_rect(int x1, int y1, int x2, int y2,
+                                 int *ox1, int *oy1, int *ox2, int *oy2) {
+    if (x1 < 0) x1 = 0;
+    if (y1 < 0) y1 = 0;
+    if (x2 >= 640) x2 = 639;
+    if (y2 >= 480) y2 = 479;
+    if (ox1) *ox1 = x1;
+    if (oy1) *oy1 = y1;
+    if (ox2) *ox2 = x2;
+    if (oy2) *oy2 = y2;
+}
+
+/* Grpdrv.exe AH=0x25 (0x2F0C) packed fg/bg nibble remap */
+static void grpdrv_pack_text_color(uint8_t packed, uint8_t *fg_vga, uint8_t *bg_vga) {
+    if (fg_vga) *fg_vga = grpdrv_remap_pc98_color(packed & 0x0Fu);
+    if (bg_vga) *bg_vga = grpdrv_remap_pc98_color((packed >> 4) & 0x0Fu);
+}
+
 static void run_vm38cd_sdl(bool selftest_mode) {
     if (!hal_video_init("《源平合戦》 - 38CD Native P-Code VM (SDL2/PC-98)", 2)) {
         printf("[VM38CD-SDL] FAIL (hal_video_init)\n");
@@ -9923,8 +10029,85 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                res_fmdrv_drv_ok ? 1 : 0, s44_lfo, s44_porta, s44_peak,
                s44_fade_done, s44_fade_att, vm38cd_status_str(s44_ret_st), s44_efc ? 1 : 0, s44_unh);
 
+        /* Test #45: Decompiled Genpei.com Shell Orchestrator & Grpdrv.exe INT 18h Parity */
+        bool res_shell_grp_ok = false;
+        int s45_paths = 0, s45_toggle = 0, s45_remap = 0;
+        int s45_cx1 = -1, s45_cy1 = -1, s45_cx2 = -1, s45_cy2 = -1;
+        Vm38cdStatus s45_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        bool s45_efc = false;
+        int s45_unh = -1;
+        {
+            /* Path A: Full unification flow OPEN(0) -> MAIN(0) -> END(0) -> clean unload */
+            Vm38cdShellState sh_a;
+            genpei_shell_init(&sh_a);
+            genpei_shell_step(&sh_a, 0); /* BOOT -> OPEN */
+            genpei_shell_step(&sh_a, 0); /* OPEN(0) -> MAIN */
+            genpei_shell_step(&sh_a, 0); /* MAIN(0) -> END */
+            genpei_shell_step(&sh_a, 0); /* END(0) -> UNLOAD */
+            genpei_shell_step(&sh_a, 0); /* UNLOAD -> EXITED */
+            if (sh_a.phase == SHELL_EXITED && sh_a.open_ran && sh_a.main_ran && sh_a.end_ran &&
+                !sh_a.oom_error && !sh_a.fmdrv_loaded && !sh_a.grpdrv_loaded &&
+                !sh_a.int24_hooked && sh_a.grpdrv_toggle_count == 2) {
+                s45_paths++;
+            }
+            s45_toggle = sh_a.grpdrv_toggle_count;
+
+            /* Path B: Normal quit flow OPEN(0) -> MAIN(1) -> skips END -> clean unload */
+            Vm38cdShellState sh_b;
+            genpei_shell_init(&sh_b);
+            genpei_shell_step(&sh_b, 0); /* BOOT -> OPEN */
+            genpei_shell_step(&sh_b, 0); /* OPEN(0) -> MAIN */
+            genpei_shell_step(&sh_b, 1); /* MAIN(1) -> UNLOAD */
+            genpei_shell_step(&sh_b, 0); /* UNLOAD -> EXITED */
+            if (sh_b.phase == SHELL_EXITED && sh_b.open_ran && sh_b.main_ran && !sh_b.end_ran &&
+                !sh_b.oom_error && !sh_b.fmdrv_loaded && !sh_b.grpdrv_loaded &&
+                sh_b.grpdrv_toggle_count == 2) {
+                s45_paths++;
+            }
+
+            /* Path C: OOM abort OPEN(2) -> skips MAIN & END -> clean unload */
+            Vm38cdShellState sh_c;
+            genpei_shell_init(&sh_c);
+            genpei_shell_step(&sh_c, 0); /* BOOT -> OPEN */
+            genpei_shell_step(&sh_c, 2); /* OPEN(2) -> OOM -> UNLOAD */
+            genpei_shell_step(&sh_c, 0); /* UNLOAD -> EXITED */
+            if (sh_c.phase == SHELL_EXITED && sh_c.open_ran && !sh_c.main_ran && !sh_c.end_ran &&
+                sh_c.oom_error && !sh_c.fmdrv_loaded && !sh_c.grpdrv_loaded &&
+                sh_c.grpdrv_toggle_count == 2) {
+                s45_paths++;
+            }
+
+            /* Grpdrv.exe CS:0x22FA involution + AH=0x1D clip + AH=0x25 packed text color */
+            for (uint8_t c = 0; c < 16u; c++) {
+                uint8_t v = grpdrv_remap_pc98_color(c);
+                if (grpdrv_remap_pc98_color(v) == c) s45_remap++;
+            }
+            uint8_t pfg = 0, pbg = 0;
+            grpdrv_pack_text_color(0x2Au, &pfg, &pbg);
+            grpdrv_set_clip_rect(-20, -10, 700, 500, &s45_cx1, &s45_cy1, &s45_cx2, &s45_cy2);
+
+            bool prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s45_ret = 0u;
+            s45_ret_st = vm38cd_start_resident_entry(&vm, 0, &s45_ret);
+            s45_efc = vm.yielded_at_0efc;
+            s45_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_shell_grp_ok = (s45_paths == 3 && s45_toggle == 2 && s45_remap == 16 &&
+                                pfg == 12u && pbg == 4u &&
+                                s45_cx1 == 0 && s45_cy1 == 0 && s45_cx2 == 639 && s45_cy2 == 479 &&
+                                s45_ret_st == VM38CD_YIELD && s45_efc && s45_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_genpei_shell_grpdrv ok=%d paths=%d/3 toggle=%d remap=%d/16 clip=%d,%d,%d,%d ret_st=%s efc=%d unh=%d\n",
+               res_shell_grp_ok ? 1 : 0, s45_paths, s45_toggle, s45_remap,
+               s45_cx1, s45_cy1, s45_cx2, s45_cy2,
+               vm38cd_status_str(s45_ret_st), s45_efc ? 1 : 0, s45_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
