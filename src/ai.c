@@ -51,6 +51,37 @@ static const char *ai_cmd_ascii(TurnCommand cmd) {
 
 // Run one domestic order, trying the preferred command then falling back.
 // Returns the command that succeeded, or TURN_CMD_NONE.
+static uint32_t s_ai_live_dom_75 = 0u;
+static uint32_t s_ai_live_cmd_qual = 0u;
+static uint32_t s_ai_live_war_dip = 0u;
+
+void ai_live_formula_stats(uint32_t *out_dom_75, uint32_t *out_cmd_qual, uint32_t *out_war_dip) {
+    if (out_dom_75)   *out_dom_75   = s_ai_live_dom_75;
+    if (out_cmd_qual) *out_cmd_qual = s_ai_live_cmd_qual;
+    if (out_war_dip)  *out_war_dip  = s_ai_live_war_dip;
+}
+
+static int ai_pick_live_commander_v45(const Scenario *sc, const TurnState *ts,
+                                      int faction, int castle) {
+    int best_qual = -1;
+    int best_comp = -1;
+    for (int i = 0; i < sc->num_officers; i++) {
+        const ScenarioOfficer *o = &sc->officers[i];
+        if (!o->is_active || o->faction_id != faction || o->castle_id != castle) continue;
+        if (turn_officer_has_acted(ts, i)) continue;
+        s_ai_live_cmd_qual++;
+        if (ai_officer_commander_qual_31ca_1062(o)) {
+            if (best_qual < 0 || o->lead > sc->officers[best_qual].lead) best_qual = i;
+        } else if (ai_officer_competent_2078_43fa(o)) {
+            if (best_comp < 0 || o->lead > sc->officers[best_comp].lead) best_comp = i;
+        }
+    }
+    if (best_qual >= 0) return best_qual;
+    if (best_comp >= 0) return best_comp;
+    int oid = turn_find_attack_officer_faction(sc, ts, faction, castle);
+    return (oid >= 0) ? oid : sc->castles[castle].lord_officer_id;
+}
+
 static TurnCommand ai_do_domestic(TurnState *ts, Scenario *sc, int faction,
                                   int castle, AiReport *rep) {
     ScenarioCastle *cs = &sc->castles[castle];
@@ -61,7 +92,8 @@ static TurnCommand ai_do_domestic(TurnState *ts, Scenario *sc, int faction,
     int gold_cost = turn_recruit_gold_cost(cs);
     int rice_cost = turn_recruit_rice_cost(cs);
 
-    if (cs->troops < cap * 3 / 4 && cs->gold >= gold_cost && cs->rice >= rice_cost) {
+    s_ai_live_dom_75++;
+    if (kassen_supply_retreat_need_28fd_0c22(cs->troops, cap, false) && cs->gold >= gold_cost && cs->rice >= rice_cost) {
         order[n++] = TURN_CMD_RECRUIT;
     }
     if (cs->gold < 800) order[n++] = TURN_CMD_TAX;
@@ -139,14 +171,15 @@ void ai_run_turn(TurnState *ts, Scenario *sc, AiReport *report) {
 
             if ((int)(ai_rng(&rng) % 100u) >= AI_ATTACK_CHANCE) continue;
 
-            int officer = turn_find_attack_officer_faction(sc, ts, f, c);
-            if (officer < 0) officer = sc->castles[c].lord_officer_id;
+            int officer = ai_pick_live_commander_v45(sc, ts, f, c);
             if (officer < 0) continue;
 
             // The commander is committed for the month either way.
             ts->acted[officer] = 1;
             launched++;
             report->attacks++;
+            turn_diplomacy_war_penalty_2078_15f6(ts, sc, f, NULL);
+            s_ai_live_war_dip++;
 
             if (sc->castles[target].faction_id == player) {
                 if (report->pending_count < AI_MAX_PENDING) {
@@ -702,12 +735,13 @@ void ai_run_turn_original(TurnState *ts, Scenario *sc, AiReport *report) {
                     }
                 }
                 if (target >= 0 && (int)(ai_rng(&rng) % 100u) < AI_ATTACK_CHANCE) {
-                    int officer = turn_find_attack_officer_faction(sc, ts, f, c);
-                    if (officer < 0) officer = cs->lord_officer_id;
+                    int officer = ai_pick_live_commander_v45(sc, ts, f, c);
                     if (officer >= 0) {
                         ts->acted[officer] = 1;
                         launched++;
                         report->attacks++;
+                        turn_diplomacy_war_penalty_2078_15f6(ts, sc, f, NULL);
+                        s_ai_live_war_dip++;
                         strategic_done = true;
 
                         if (sc->castles[target].faction_id == player) {

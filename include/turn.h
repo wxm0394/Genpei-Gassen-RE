@@ -413,5 +413,10 @@ int  turn_castle_dev_gain_31ca_05a8(ScenarioCastle *c, const ScenarioOfficer *o,
 int  turn_fmt_u16_dec_3b1a_6814(uint16_t val, char *out, size_t out_sz);
 int  turn_dma_blocks_544f_0d34(bool active, int byte_len);
 
+
+// V45: Live execution telemetry verifying V40-V44 formulas run inside turn_run_month_cycle
+void turn_live_formula_stats(uint32_t *out_cycles, uint32_t *out_eleg, uint32_t *out_quota,
+                             uint32_t *out_fmt, uint32_t *out_dma);
+
 #endif // YPHZ_TURN_H
 

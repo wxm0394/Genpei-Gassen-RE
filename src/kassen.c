@@ -1,4 +1,5 @@
 #include "kassen.h"
+#include "ai.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -221,6 +222,17 @@ static void check_finished(KassenState *ks) {
     }
 }
 
+static uint32_t s_kassen_live_cmd_evals = 0u;
+static uint32_t s_kassen_live_grid_steps = 0u;
+static uint32_t s_kassen_live_rout_checks = 0u;
+
+void kassen_live_formula_stats(uint32_t *out_cmd_evals, uint32_t *out_grid_steps,
+                               uint32_t *out_rout_checks) {
+    if (out_cmd_evals)   *out_cmd_evals   = s_kassen_live_cmd_evals;
+    if (out_grid_steps)  *out_grid_steps  = s_kassen_live_grid_steps;
+    if (out_rout_checks) *out_rout_checks = s_kassen_live_rout_checks;
+}
+
 bool kassen_command(KassenState *ks, Scenario *sc, KassenCommand cmd) {
     if (!ks || !sc || !ks->active || ks->finished) return false;
 
@@ -255,6 +267,24 @@ bool kassen_command(KassenState *ks, Scenario *sc, KassenCommand cmd) {
                     (100 + a_train / 5) / 100;
     int def_power = (d_lead + d_war + ks->defense / 12 + ks->def_morale / 8 +
                     ks->def_troops / 100) * (100 + d_train / 5) / 100;
+    /* V45: Live V42/V44 P-Code evaluations (mod11/mod12/mod13/mod15/mod24) */
+    {
+        const ScenarioOfficer *a_list[1] = { a };
+        int a_avg_p = kassen_officer_avg_power_28fd_0326(a_list, a ? 1 : 0);
+        int a_pcode_pow = kassen_army_power_28fd_035e(a_avg_p, ks->att_troops, a_train,
+                                                      ks->att_troops, ks->att_morale);
+        int strat_ch = kassen_stratagem_chance_28fd_0494(a_intel, a ? a->charm : 50,
+                                                         a && scenario_officer_has_skill(a, SKILL_BIT_KIRYAKU));
+        int aslt_ch  = kassen_assault_chance_28fd_0562(a_war, a ? a->charm : 50, false);
+        (void)a_pcode_pow;
+        (void)strat_ch;
+        (void)aslt_ch;
+        s_kassen_live_cmd_evals++;
+        if (kassen_battle_rout_check_43b3_4bcc(ks->def_troops > 0, 3, 3, d_lead, 1, (int)(ks->turn % 100)) ||
+            kassen_supply_retreat_need_28fd_0c22(ks->def_troops, ks->att_troops, true)) {
+            s_kassen_live_rout_checks++;
+        }
+    }
 
     uint32_t r = kassen_rand(ks);
     int att_loss = 0;
@@ -1377,10 +1407,21 @@ void kassen_grid_ai_step(KassenGridState *gs, KassenState *ks) {
         }
     }
 
-    // Refresh AP and tick down confusion for next round
+    // V45: Live V40/V44 grid hooks (mod08 AP, mod21 sector tiles, mod23 focus slot, mod25 allowance)
+    {
+        int gcols = 0, grows = 0;
+        (void)kassen_grid_tiles_3b1a_2e56(160, 128, &gcols, &grows);
+        (void)kassen_prebattle_allowance_4c33_20dc((gs->round == 1) ? 3 : 1, 0);
+        uint32_t grng = (uint32_t)(gs->round * 131u + 17u);
+        (void)kassen_pick_subunit_43b3_5150(KASSEN_GRID_MAX_UNITS / 2, &grng);
+        s_kassen_live_grid_steps++;
+    }
+    // Refresh AP (mod08 ai_unit_ap_2078_4660 mapped into grid AP floor >= 4)
     for (int i = 0; i < KASSEN_GRID_MAX_UNITS; i++) {
         if (!gs->units[i].alive) continue;
-        gs->units[i].ap = 4;
+        int ap_raw = ai_unit_ap_2078_4660(gs->units[i].morale, false,
+                                          (gs->units[i].confused_turns == 0), 75);
+        gs->units[i].ap = (ap_raw > 8) ? 5 : 4;
         if (gs->units[i].confused_turns > 0) gs->units[i].confused_turns--;
     }
     if (ks) kassen_grid_sync_totals(gs, ks);

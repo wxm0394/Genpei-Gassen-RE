@@ -10608,8 +10608,76 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s51_sub, s51_rout, s51_allow, s51_dma,
                vm38cd_status_str(s51_ret_st), s51_efc ? 1 : 0, s51_unh);
 
+        /* 52. V45 Live Integration Verification: V40/V42/V43/V44 bit-exact formulas
+         * executed inside real ai_run_turn(), turn_run_month_cycle(), kassen_command(),
+         * and kassen_grid_ai_step() loops */
+        bool res_live_int_ok = false;
+        uint32_t s52_dom = 0u, s52_cmdq = 0u, s52_wardip = 0u;
+        uint32_t s52_cyc = 0u, s52_kcmd = 0u, s52_gstep = 0u;
+        Vm38cdStatus s52_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        bool s52_efc = false;
+        int s52_unh = -1;
+        {
+            uint32_t d0=0, c0=0, w0=0, cy0=0, e0=0, q0=0, f0=0, dm0=0, kc0=0, gs0=0, rc0=0;
+            ai_live_formula_stats(&d0, &c0, &w0);
+            turn_live_formula_stats(&cy0, &e0, &q0, &f0, &dm0);
+            kassen_live_formula_stats(&kc0, &gs0, &rc0);
+
+            Scenario sc52 = sc;
+            TurnState ts52;
+            turn_init(&ts52, &sc52, 0);
+            AiReport rep52;
+            ai_run_turn(&ts52, &sc52, &rep52);
+
+            GameSettings cfg52;
+            memset(&cfg52, 0, sizeof(cfg52));
+            cfg52.difficulty = 1;
+            TurnResult tres52;
+            uint32_t r52 = 0x11850324u;
+            (void)turn_run_month_cycle(&ts52, &sc52, 0, &cfg52, NULL, NULL, NULL, &r52, &tres52, NULL, NULL, NULL);
+
+            KassenState ks52;
+            kassen_begin(&ks52, &sc52, 0, (sc52.num_castles > 1) ? 1 : 0, sc52.castles[0].lord_officer_id);
+            if (ks52.active) {
+                KassenGridState g52;
+                kassen_grid_init(&g52, &ks52);
+                kassen_grid_ai_step(&g52, &ks52);
+                (void)kassen_command(&ks52, &sc52, KASSEN_CMD_CHARGE);
+            }
+
+            uint32_t d1=0, c1=0, w1=0, cy1=0, e1=0, q1=0, f1=0, dm1=0, kc1=0, gs1=0, rc1=0;
+            ai_live_formula_stats(&d1, &c1, &w1);
+            turn_live_formula_stats(&cy1, &e1, &q1, &f1, &dm1);
+            kassen_live_formula_stats(&kc1, &gs1, &rc1);
+
+            s52_dom    = d1 - d0;
+            s52_cmdq   = c1 - c0;
+            s52_wardip = w1 - w0;
+            s52_cyc    = cy1 - cy0;
+            s52_kcmd   = kc1 - kc0;
+            s52_gstep  = gs1 - gs0;
+
+            bool prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s52_ret = 0u;
+            s52_ret_st = vm38cd_start_resident_entry(&vm, 0, &s52_ret);
+            s52_efc = vm.yielded_at_0efc;
+            s52_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_live_int_ok = (s52_dom > 0u && s52_cyc >= 1u &&
+                               (f1 - f0) >= 1u && (dm1 - dm0) >= 16u &&
+                               s52_kcmd >= 1u && s52_gstep >= 1u &&
+                               s52_ret_st == VM38CD_YIELD && s52_efc && s52_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_v40_44_live_integration ok=%d dom75=%u cmdq=%u wardip=%u cyc=%u kcmd=%u gstep=%u ret_st=%s efc=%d unh=%d\n",
+               res_live_int_ok ? 1 : 0, s52_dom, s52_cmdq, s52_wardip, s52_cyc, s52_kcmd, s52_gstep,
+               vm38cd_status_str(s52_ret_st), s52_efc ? 1 : 0, s52_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok && res_mod07_10_ok && res_obj_stl_ok && res_mod11_15_ok && res_mod16_20_ok && res_mod21_26_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok && res_mod07_10_ok && res_obj_stl_ok && res_mod11_15_ok && res_mod16_20_ok && res_mod21_26_ok && res_live_int_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);

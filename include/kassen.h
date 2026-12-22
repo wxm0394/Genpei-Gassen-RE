@@ -423,5 +423,10 @@ bool kassen_battle_rout_check_43b3_4bcc(bool can_rout, int my_units, int enemy_u
                                         int cmd_lead, int turn_mult, int rand100);
 int  kassen_prebattle_allowance_4c33_20dc(int phase, int base_level);
 
+
+// V45: Live execution telemetry verifying V40-V44 formulas run inside battle & grid loops
+void kassen_live_formula_stats(uint32_t *out_cmd_evals, uint32_t *out_grid_steps,
+                               uint32_t *out_rout_checks);
+
 #endif // YPHZ_KASSEN_H
 

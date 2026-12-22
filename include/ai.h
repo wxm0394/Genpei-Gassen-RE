@@ -178,4 +178,8 @@ bool ai_officer_court_qual_31ca_0258(const ScenarioOfficer *o);
 bool ai_officer_civil_spec_31ca_013e(const ScenarioOfficer *o);
 bool ai_officer_commander_qual_31ca_1062(const ScenarioOfficer *o);
 
+
+// V45: Live execution telemetry verifying V40-V44 formulas run inside active loops
+void ai_live_formula_stats(uint32_t *out_dom_75, uint32_t *out_cmd_qual, uint32_t *out_war_dip);
+
 #endif // YPHZ_AI_H

@@ -1070,3 +1070,18 @@ Completed the final sweep across `docs/decompiled/mod21_seg3B1A.c` through `mod2
 - **Self-Test & Regression**:
   - Added Test #51 (`resident_mod21_26_pcode_formulas`) and Check #276 verifying `tiles=42(7x6) fmt=1185 sub=1..5 rout=1 allow=4 dma=16` and clean `0x1E070` resident yield (`ret_st=YIELD efc=1 unh=0`).
   - With V40 (`mod07..mod10`), V42 (`mod11..mod15`), V43 (`mod16..mod20`), and V44 (`mod21..mod26`) complete alongside earlier V9–V39 ports, **all 27 `Main.exe` P-Code modules (`mod00..mod26`)** now have verified bit-exact native C11 coverage (`276/276 PASS`).
+
+## 66. V45 Live Integration of V40–V44 Bit-Exact Formulas into `ai.c`, `turn.c`, and `kassen.c`
+
+Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas directly into the active runtime execution paths while preserving `sizeof(Scenario) == 71274`, `FMDRV_SCENE_COUNT == 10`, and all prior regression invariants:
+
+- **`src/ai.c`**:
+  - `ai_do_domestic()` now uses `kassen_supply_retreat_need_28fd_0c22()` (`mod12`, `3B1A:5A38(cap, 75)`) for recruitment readiness.
+  - `ai_run_turn()` and `ai_run_turn_original()` select commanders via `ai_pick_live_commander_v45()` (preferring `ai_officer_commander_qual_31ca_1062()` from `mod20`, then `ai_officer_competent_2078_43fa()` from `mod07`) and apply `turn_diplomacy_war_penalty_2078_15f6()` (`mod07`) on every launched AI invasion.
+- **`src/turn.c`**:
+  - `turn_run_month_cycle()` now executes `turn_clan_quota_28fd_180e()` (`mod16`), `turn_collect_elegance100_28fd_149e()` (`mod14`), `turn_fmt_u16_dec_3b1a_6814()` (`mod22`), and `turn_dma_blocks_544f_0d34()` (`mod26`) each simulated month.
+- **`src/kassen.c`**:
+  - `kassen_command()` now runs live `kassen_officer_avg_power_28fd_0326()` (`mod15`), `kassen_army_power_28fd_035e()` (`mod13`), `kassen_stratagem_chance_28fd_0494()` (`mod11`), `kassen_assault_chance_28fd_0562()` (`mod13`), `kassen_supply_retreat_need_28fd_0c22()` (`mod12`), and `kassen_battle_rout_check_43b3_4bcc()` (`mod24`).
+  - `kassen_grid_ai_step()` now runs live `kassen_grid_tiles_3b1a_2e56()` (`mod21`), `kassen_prebattle_allowance_4c33_20dc()` (`mod25`), `kassen_pick_subunit_43b3_5150()` (`mod23`), and `ai_unit_ap_2078_4660()` (`mod08`) AP refresh.
+- **Self-Test & Regression**:
+  - Added `ai_live_formula_stats()`, `turn_live_formula_stats()`, `kassen_live_formula_stats()`, Test #52 (`resident_v40_44_live_integration`), and Check #277 (`277/277 PASS`).

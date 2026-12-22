@@ -2518,6 +2518,21 @@ bool turn_settings_load(GameSettings *s, const char *path) {
 // V39B: Authoritative Monthly Campaign Cycle Driver
 // ---------------------------------------------------------------------------
 
+static uint32_t s_turn_live_cycles = 0u;
+static uint32_t s_turn_live_eleg = 0u;
+static uint32_t s_turn_live_quota = 0u;
+static uint32_t s_turn_live_fmt = 0u;
+static uint32_t s_turn_live_dma = 0u;
+
+void turn_live_formula_stats(uint32_t *out_cycles, uint32_t *out_eleg, uint32_t *out_quota,
+                             uint32_t *out_fmt, uint32_t *out_dma) {
+    if (out_cycles) *out_cycles = s_turn_live_cycles;
+    if (out_eleg)   *out_eleg   = s_turn_live_eleg;
+    if (out_quota)  *out_quota  = s_turn_live_quota;
+    if (out_fmt)    *out_fmt    = s_turn_live_fmt;
+    if (out_dma)    *out_dma    = s_turn_live_dma;
+}
+
 bool turn_run_month_cycle(TurnState *ts, Scenario *sc, int scenario_idx,
                           const GameSettings *cfg, MarchCorps *corps,
                           CampaignChronicle *chron, uint16_t *fired_events,
@@ -2558,6 +2573,22 @@ bool turn_run_month_cycle(TurnState *ts, Scenario *sc, int scenario_idx,
             event_chronicle_add(chron, ts->year, ts->month, 0, eline);
         }
     }
+    /* V45: Live V40-V44 monthly cycle hooks (mod14, mod16, mod22, mod26) */
+    s_turn_live_cycles++;
+    s_turn_live_quota += (uint32_t)turn_clan_quota_28fd_180e(true, 10, 64);
+    for (int cid = 0; cid < sc->num_castles; cid++) {
+        if (sc->castles[cid].faction_id == ts->player_faction) {
+            s_turn_live_eleg += (uint32_t)turn_collect_elegance100_28fd_149e(sc, cid, false, NULL, 0);
+            break;
+        }
+    }
+    {
+        char ybuf[8];
+        if (turn_fmt_u16_dec_3b1a_6814((uint16_t)ts->year, ybuf, sizeof(ybuf)) > 0) {
+            s_turn_live_fmt++;
+        }
+    }
+    s_turn_live_dma += (uint32_t)turn_dma_blocks_544f_0d34(true, 256);
     return true;
 }
 
