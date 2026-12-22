@@ -899,3 +899,25 @@ Linked the `Mainmap.gp` naval route classifier (`vm38cd_is_naval_route()`) direc
 - **Self-Test & Regression**:
   - Added Test #40 (`resident_naval_battle_handoff`) and Check #265 verifying automatic sea-battle setup (`bg=3 units=12 mor=70->80`), Taira Suigun charge advantage (`chg=4285>3571`), Fire-Ship resolution (`fship=17`), sea-arena HUD rendering, and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `265/265 PASS` in `tools/run_regression.sh`.
+
+## 55. `0x214E8` Naval Fleet Composition & 6-Turn Tidal Current Modifiers
+
+Expanded the `0x214E8` sea-battle layer with historical Genpei fleet ship classes and a Dan-no-ura-inspired 6-turn tidal current cycle without changing `Scenario`, `KassenState`, or `KassenGridState` layouts (`src/main.c`):
+
+- **Naval Fleet Composition (`vm38cd_naval_fleet_class()`, `vm38cd_naval_fleet_counter()`)**:
+  - Pressing `F` during a sea battle cycles between 3 ship classes (`att_form % 3`):
+    - **関船 (`SEKIBUNE`)**: boarding/charge specialist (`+18%` `CHARGE` damage, `-10%` self-casualties); counters **小早 (`KOHAYA`)**.
+    - **安宅船 (`ATAKEBUNE`)**: armored flagship archer deck (`+18%` `VOLLEY` damage, `-12%` self-casualties); counters **関船 (`SEKIBUNE`)**.
+    - **小早 (`KOHAYA`)**: agile scout & fire-ship flotilla (`+25%` Fire-Ship `FIRE` damage, `+5` extra morale shock, halved retreat pursuit casualties); counters **安宅船 (`ATAKEBUNE`)**.
+  - Fleet triangle matchup applies `+15%` offense / `-8%` self-casualties on advantage (`ADV+15%`) and `-12%` offense on disadvantage (`DIS-12%`).
+- **6-Turn Tidal Current Cycle (`vm38cd_naval_tide_phase()`, `vm38cd_handle_tide_shift()`)**:
+  - Cycles deterministically with `ks->turn % 6`:
+    - **潮止まり (`SLACK`, turns `0, 3`)**: calm neutral current (`+5%` `VOLLEY` accuracy).
+    - **順潮 (`FLOW+15%`, turns `1, 2`)**: current sweeps toward defender (`+15%` attacker damage on `CHARGE`/`VOLLEY`/`FIRE`, `-10%` attacker self-casualties).
+    - **逆潮 (`EBB-12%`, turns `4, 5`)**: current reverses toward attacker (`-12%` attacker damage, `+15%` attacker self-casualties; softened to `-6%` / `+8%` for Taira/Kono Suigun masters).
+  - Phase transitions trigger `vm38cd_handle_tide_shift()` (`TIDE SHIFT -> FLOW / EBB / SLACK` log entry + `OPL2_SE_HORN` alert).
+- **Sea-Battle Minimap & HUD (`vm38cd_draw_battle_modal()`)**:
+  - Drifts wave crests across the `20×16` coastal arena in the active tidal direction, displays the live fleet matchup (`FLT:SEKIBUNE vs ...`), shows a color-coded `TIDE:FLOW +15%` / `TIDE:EBB -12%` / `TIDE:SLACK 0%` indicator, and updates the control hint to `1-7 F:Fleet A:Au`.
+- **Self-Test & Regression**:
+  - Added Test #41 (`resident_naval_fleet_tide_mod`) and Check #266 verifying fleet triangle (`tri=3/3`), Sekibune charge edge (`flt_chg=4844>1833`), Kohaya fire-ship edge (`koh_fs=62>57`), tidal `FLOW` vs `EBB` damage & casualty swing (`tide_chg=5000>4262`, `tide_aloss=318<522`), tide-shift alerts (`shifts=2`), and seamless `0x1EF7C` resume (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `266/266 PASS` in `tools/run_regression.sh`.

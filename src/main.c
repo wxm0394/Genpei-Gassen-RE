@@ -4399,6 +4399,88 @@ static bool vm38cd_apply_naval_battle_setup(KassenState *ks, KassenGridState *gs
     return true;
 }
 
+typedef enum {
+    VM38CD_FLEET_SEKIBUNE  = 0, /* 関船: Boarding/Charge +18%, counters Kohaya */
+    VM38CD_FLEET_ATAKEBUNE = 1, /* 安宅船: Armored Volley +18%, counters Sekibune */
+    VM38CD_FLEET_KOHAYA    = 2  /* 小早: Fire-Ship +25% / Agile Retreat, counters Atakebune */
+} Vm38cdNavalFleet;
+
+typedef enum {
+    VM38CD_TIDE_SLACK    = 0, /* 潮止まり (turns 0, 3): neutral current, volley +5% */
+    VM38CD_TIDE_FLOW_ATT = 1, /* 順潮 (turns 1, 2): attacker +15% dmg, -10% self-loss */
+    VM38CD_TIDE_FLOW_DEF = 2  /* 逆潮 (turns 4, 5): attacker -12% dmg, +15% self-loss (halved for Suigun) */
+} Vm38cdTidePhase;
+
+static int vm38cd_naval_fleet_class(int form) {
+    int f = (form >= 0) ? (form % 3) : 0;
+    return f;
+}
+
+static const char *vm38cd_naval_fleet_ascii(int cls) {
+    switch (vm38cd_naval_fleet_class(cls)) {
+        case VM38CD_FLEET_SEKIBUNE:  return "SEKIBUNE";
+        case VM38CD_FLEET_ATAKEBUNE: return "ATAKEBUNE";
+        default:                     return "KOHAYA";
+    }
+}
+
+static int vm38cd_naval_fleet_counter(int att_cls, int def_cls) {
+    int a = vm38cd_naval_fleet_class(att_cls);
+    int d = vm38cd_naval_fleet_class(def_cls);
+    if (a == d) return 0;
+    if ((a == VM38CD_FLEET_SEKIBUNE  && d == VM38CD_FLEET_KOHAYA) ||
+        (a == VM38CD_FLEET_ATAKEBUNE && d == VM38CD_FLEET_SEKIBUNE) ||
+        (a == VM38CD_FLEET_KOHAYA    && d == VM38CD_FLEET_ATAKEBUNE)) {
+        return 1;
+    }
+    return -1;
+}
+
+static Vm38cdTidePhase vm38cd_naval_tide_phase(int turn) {
+    int cyc = (turn >= 0 ? turn : 0) % 6;
+    if (cyc == 1 || cyc == 2) return VM38CD_TIDE_FLOW_ATT;
+    if (cyc == 4 || cyc == 5) return VM38CD_TIDE_FLOW_DEF;
+    return VM38CD_TIDE_SLACK;
+}
+
+static const char *vm38cd_naval_tide_ascii(Vm38cdTidePhase phase) {
+    switch (phase) {
+        case VM38CD_TIDE_FLOW_ATT: return "FLOW+15%";
+        case VM38CD_TIDE_FLOW_DEF: return "EBB-12%";
+        default:                   return "SLACK 0%";
+    }
+}
+
+static bool vm38cd_handle_tide_shift(KassenState *ks, int prev_turn,
+                                     FmdrvPlayer *fmdrv, bool sound_on,
+                                     char *out_msg, size_t msg_sz) {
+    if (out_msg && msg_sz > 0) out_msg[0] = '\0';
+    if (!ks) return false;
+    Vm38cdTidePhase p0 = vm38cd_naval_tide_phase(prev_turn);
+    Vm38cdTidePhase p1 = vm38cd_naval_tide_phase(ks->turn);
+    if (p0 == p1) return false;
+    const char *lbl = (p1 == VM38CD_TIDE_FLOW_ATT) ? "TIDE SHIFT -> FLOW (ATT+15%)"
+                      : ((p1 == VM38CD_TIDE_FLOW_DEF) ? "TIDE SHIFT -> EBB (DEF+15%)"
+                                                      : "TIDE SHIFT -> SLACK (CALM)");
+    int max_logs = (int)(sizeof(ks->log) / sizeof(ks->log[0]));
+    if (ks->log_count < max_logs) {
+        snprintf(ks->log[ks->log_count], sizeof(ks->log[0]), "%s", lbl);
+        ks->log_count++;
+    } else if (max_logs > 1) {
+        for (int i = 1; i < max_logs; i++) {
+            snprintf(ks->log[i - 1], sizeof(ks->log[0]), "%s", ks->log[i]);
+        }
+        snprintf(ks->log[max_logs - 1], sizeof(ks->log[0]), "%s", lbl);
+    }
+    if (fmdrv && p1 != VM38CD_TIDE_SLACK) {
+        fmdrv_play_se(fmdrv, OPL2_SE_HORN, sound_on);
+    }
+    if (out_msg && msg_sz > 0) {
+        snprintf(out_msg, msg_sz, "%s", lbl);
+    }
+    return true;
+}
+
 static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
                                   KassenGridState *gs, const TreasureState *tr,
                                   Vm38cdBattleAction act,
@@ -4456,14 +4538,25 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
         uint8_t tile = kassen_terrain_loaded() ? kassen_terrain_at(x0 + 10, y0 + 8) : 0u;
         bool is_naval_bat = vm38cd_is_naval_battle_active(ks, gs);
         bool att_suigun = is_naval_bat && vm38cd_is_naval_master_faction((int)att_fac);
+        int att_fleet = vm38cd_naval_fleet_class(att_form);
+        int def_fleet = vm38cd_naval_fleet_class(def_form);
+        int flt_adv = vm38cd_naval_fleet_counter(att_fleet, def_fleet);
+        Vm38cdTidePhase tide = vm38cd_naval_tide_phase(ks->turn - 1);
         int fire_dmg = (bd.vm_def_loss > 0) ? bd.vm_def_loss : (28 + att_intel / 3);
         if (bd.vm_def_loss > 0) bd.vm_takeover = true;
         if (f_adv > 0) fire_dmg += 12;
         int wall_dmg = 22 + att_intel / 6 + (att_tm.intel_bonus / 2);
         if (is_naval_bat) {
-            /* 火船 (Fire Ship) bonus on naval engagements */
+            /* 火船 (Fire Ship) + Kohaya raiding bonus + Tidal current modifier */
+            int min_fship = 24 + att_intel / 4;
+            if (fire_dmg < min_fship) fire_dmg = min_fship;
             fire_dmg = (fire_dmg * 120) / 100;
             if (att_suigun) fire_dmg = (fire_dmg * 115) / 100;
+            if (att_fleet == VM38CD_FLEET_KOHAYA) fire_dmg = (fire_dmg * 125) / 100;
+            if (flt_adv > 0) fire_dmg = (fire_dmg * 115) / 100;
+            else if (flt_adv < 0) fire_dmg = (fire_dmg * 88) / 100;
+            if (tide == VM38CD_TIDE_FLOW_ATT) fire_dmg = (fire_dmg * 115) / 100;
+            else if (tide == VM38CD_TIDE_FLOW_DEF) fire_dmg = (fire_dmg * (att_suigun ? 94 : 88)) / 100;
             wall_dmg = (wall_dmg * 3) / 4;
         } else if (tile == 2u) {
             fire_dmg = (fire_dmg * 3) / 2;
@@ -4474,6 +4567,7 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
         }
         if (fire_dmg > ks->def_troops) fire_dmg = ks->def_troops;
         int mor_loss = (bd.vm_def_mor_drop > 0) ? bd.vm_def_mor_drop : 10;
+        if (is_naval_bat && att_fleet == VM38CD_FLEET_KOHAYA) mor_loss += 5;
         ks->def_troops -= fire_dmg;
         ks->defense = (ks->defense > wall_dmg) ? (ks->defense - wall_dmg) : 0;
         ks->def_morale = (ks->def_morale > mor_loss) ? (ks->def_morale - mor_loss) : 0;
@@ -4616,6 +4710,10 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
                 }
             } else {
                 int ploss = (ks->att_troops * att_tm.retreat_loss_pct) / 100;
+                if (vm38cd_is_naval_battle_active(ks, gs) &&
+                    vm38cd_naval_fleet_class(att_form) == VM38CD_FLEET_KOHAYA) {
+                    ploss /= 2;
+                }
                 if (ploss >= ks->att_troops) ploss = (ks->att_troops > 1) ? (ks->att_troops - 1) : 0;
                 ks->att_troops -= ploss;
                 ks->last_att_loss = ploss;
@@ -4697,10 +4795,14 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
                 }
             }
 
-            /* Apply Naval Battle & Taira/Kono Suigun (+20% offense, -15% self-casualties) */
+            /* Apply Naval Battle: Suigun (+20%/-15%), Fleet Composition (Sekibune/Atakebune/Kohaya) & Tide */
             bool is_naval_bat = vm38cd_is_naval_battle_active(ks, gs);
             bool att_suigun = is_naval_bat && vm38cd_is_naval_master_faction((int)att_fac);
             bool def_suigun = is_naval_bat && vm38cd_is_naval_master_faction((int)def_fac);
+            int att_fleet = vm38cd_naval_fleet_class(att_form);
+            int def_fleet = vm38cd_naval_fleet_class(def_form);
+            int flt_adv = vm38cd_naval_fleet_counter(att_fleet, def_fleet);
+            Vm38cdTidePhase tide = vm38cd_naval_tide_phase(ks->turn - 1);
             if (is_naval_bat) {
                 if (att_suigun) {
                     def_dmg = (def_dmg * 120) / 100;
@@ -4709,6 +4811,30 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
                 if (def_suigun) {
                     def_dmg = (def_dmg * 85) / 100;
                     att_dmg = (att_dmg * 120) / 100;
+                }
+                /* Fleet class specialty & rock-paper-scissors counter */
+                if (att_fleet == VM38CD_FLEET_SEKIBUNE && kcmd == KASSEN_CMD_CHARGE) {
+                    def_dmg = (def_dmg * 118) / 100;
+                    att_dmg = (att_dmg * 90) / 100;
+                } else if (att_fleet == VM38CD_FLEET_ATAKEBUNE && kcmd == KASSEN_CMD_VOLLEY) {
+                    def_dmg = (def_dmg * 118) / 100;
+                    att_dmg = (att_dmg * 88) / 100;
+                }
+                if (flt_adv > 0) {
+                    def_dmg = (def_dmg * 115) / 100;
+                    att_dmg = (att_dmg * 92) / 100;
+                } else if (flt_adv < 0) {
+                    def_dmg = (def_dmg * 88) / 100;
+                }
+                /* Tidal current turn modifier (Dan-no-ura 6-turn cycle) */
+                if (tide == VM38CD_TIDE_FLOW_ATT) {
+                    def_dmg = (def_dmg * 115) / 100;
+                    att_dmg = (att_dmg * 90) / 100;
+                } else if (tide == VM38CD_TIDE_FLOW_DEF) {
+                    def_dmg = (def_dmg * (att_suigun ? 94 : 88)) / 100;
+                    att_dmg = (att_dmg * (att_suigun ? 108 : 115)) / 100;
+                } else if (kcmd == KASSEN_CMD_VOLLEY) {
+                    def_dmg = (def_dmg * 105) / 100; /* Calm slack-water archery */
                 }
             }
 
@@ -4730,13 +4856,21 @@ static bool vm38cd_battle_step_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
                 ks->victory = false;
             }
             if (out_detail && detail_sz > 0) {
-                snprintf(out_detail, detail_sz, "%s%s%s[%s/%s]: D-%d A-%d",
-                         (kcmd == KASSEN_CMD_CHARGE) ? "CHG" : "VOL",
-                         bd.vm_takeover ? "[VM]" : "",
-                         is_naval_bat ? ((att_suigun || def_suigun) ? "[SEA+20%]" : "[SEA]") : "",
-                         kassen_formation_ascii(att_form),
-                         (f_adv > 0) ? "ADV" : ((f_adv < 0) ? "DIS" : "EQ"),
-                         ks->last_def_loss, ks->last_att_loss);
+                if (is_naval_bat) {
+                    snprintf(out_detail, detail_sz, "%s%s[%s/%s]: D-%d A-%d",
+                             (kcmd == KASSEN_CMD_CHARGE) ? "CHG" : "VOL",
+                             (att_suigun || def_suigun) ? "[SG]" : "[SEA]",
+                             vm38cd_naval_fleet_ascii(att_fleet),
+                             vm38cd_naval_tide_ascii(tide),
+                             ks->last_def_loss, ks->last_att_loss);
+                } else {
+                    snprintf(out_detail, detail_sz, "%s%s[%s/%s]: D-%d A-%d",
+                             (kcmd == KASSEN_CMD_CHARGE) ? "CHG" : "VOL",
+                             bd.vm_takeover ? "[VM]" : "",
+                             kassen_formation_ascii(att_form),
+                             (f_adv > 0) ? "ADV" : ((f_adv < 0) ? "DIS" : "EQ"),
+                             ks->last_def_loss, ks->last_att_loss);
+                }
             }
         }
         if (gs && gs->active) {
@@ -4841,10 +4975,13 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
             uint8_t t = kassen_terrain_loaded() ? kassen_terrain_at(x0 + gx, y0 + gy) : 0u;
             uint8_t col = 4u;
             if (is_naval_bat) {
+                Vm38cdTidePhase tph = vm38cd_naval_tide_phase(ks->turn);
+                int wshift = (tph == VM38CD_TIDE_FLOW_ATT) ? -ks->turn
+                             : ((tph == VM38CD_TIDE_FLOW_DEF) ? ks->turn : 0);
                 if (gx <= 1) col = 6u; /* Attacker landing beach */
                 else if (gx >= KASSEN_SECTOR_W - 2 && gy >= 4 && gy <= 11) col = 7u; /* Coastal keep */
                 else if (t == 3u && gx >= 7 && gx <= 12 && gy >= 6 && gy <= 9) col = 5u; /* Shoal/islet */
-                else col = (((gx + gy) & 3) == 0) ? 1u : 3u; /* Open sea + wave crest */
+                else col = ((((gx + gy + wshift) & 3) == 0)) ? 1u : 3u; /* Open sea + tidal wave drift */
             } else {
                 if (t == 1u) col = 6u;
                 else if (t == 3u) col = 5u;
@@ -4875,9 +5012,15 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
     hal_video_draw_string_8x16(tx - 2, ty + th + 6,  m_sub, 7u);
     hal_video_draw_string_8x16(tx - 2, ty + th + 24, m_skl, 5u);
     if (is_naval_bat) {
+        Vm38cdTidePhase tph = vm38cd_naval_tide_phase(ks->turn);
         const char *nv_tag = att_suigun_m ? "SUIGUN ATT+20%"
                              : (def_suigun_m ? "SUIGUN DEF+20%" : "SEA:FSHIP+20%");
+        const char *td_tag = (tph == VM38CD_TIDE_FLOW_ATT) ? "TIDE:FLOW +15%"
+                             : ((tph == VM38CD_TIDE_FLOW_DEF) ? "TIDE:EBB  -12%" : "TIDE:SLACK 0%");
+        uint8_t td_col = (tph == VM38CD_TIDE_FLOW_ATT) ? 4u
+                         : ((tph == VM38CD_TIDE_FLOW_DEF) ? 2u : 3u);
         hal_video_draw_string_8x16(tx - 2, ty + th + 42, nv_tag, def_suigun_m ? 2u : 3u);
+        hal_video_draw_string_8x16(tx - 2, ty + th + 60, td_tag, td_col);
     } else if (tr != NULL) {
         TreasureBattleMod htm = treasure_officer_battle_mod(tr, ks->attacker_officer);
         if (htm.charge_dmg_pct > 0 || htm.duel_war_bonus > 0 || htm.has_famous_horse) {
@@ -4906,12 +5049,20 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
                          : (ks->player_defends ? "防衛戦" : "攻城戦");
     snprintf(b_hdr, sizeof(b_hdr), "%s C#%02d->C#%02d [%s]",
              b_mode, ks->from_castle, ks->to_castle, stg);
-    snprintf(b_frm, sizeof(b_frm), "F:%s vs %s [%s]",
-             kassen_formation_ascii(att_form), kassen_formation_ascii(def_form), adv_s);
+    int flt_adv_m = vm38cd_naval_fleet_counter(att_form, def_form);
+    if (is_naval_bat) {
+        const char *fadv_s = (flt_adv_m > 0) ? "ADV+15%" : ((flt_adv_m < 0) ? "DIS-12%" : "EVEN");
+        snprintf(b_frm, sizeof(b_frm), "FLT:%s vs %s [%s]",
+                 vm38cd_naval_fleet_ascii(att_form), vm38cd_naval_fleet_ascii(def_form), fadv_s);
+    } else {
+        snprintf(b_frm, sizeof(b_frm), "F:%s vs %s [%s]",
+                 kassen_formation_ascii(att_form), kassen_formation_ascii(def_form), adv_s);
+    }
     snprintf(b_att, sizeof(b_att), "ATT TRP:%-4d MOR:%-3d", ks->att_troops, ks->att_morale);
     snprintf(b_def, sizeof(b_def), "DEF TRP:%-4d DEF:%-3d", ks->def_troops, ks->defense);
     vm38cd_draw_ui_text(cx, my + 6, b_hdr, b_hdr, is_naval_bat ? 3u : 6u);
-    hal_video_draw_string_8x16(cx, my + 24, b_frm, (f_adv > 0) ? 4u : ((f_adv < 0) ? 2u : 7u));
+    int show_adv = is_naval_bat ? flt_adv_m : f_adv;
+    hal_video_draw_string_8x16(cx, my + 24, b_frm, (show_adv > 0) ? 4u : ((show_adv < 0) ? 2u : 7u));
     hal_video_draw_string_8x16(cx, my + 44, b_att, 3u);
     hal_video_draw_string_8x16(cx, my + 62, b_def, 2u);
 
@@ -4998,7 +5149,7 @@ static void vm38cd_draw_battle_modal(const Scenario *sc, const Vm38cd *vm,
         vm38cd_draw_ui_text(rx + 8, ry, bcmds[i], bcmds[i],
                             (i == bat_cmd_sel && !ks->finished) ? 7u : 6u);
     }
-    hal_video_draw_string_8x16(rx + 8, my + 198, "1-7 F:Form A:Au", 3u);
+    hal_video_draw_string_8x16(rx + 8, my + 198, is_naval_bat ? "1-7 F:Fleet A:Au" : "1-7 F:Form A:Au", 3u);
 }
 
 static bool vm38cd_duel_exchange_vm(Vm38cd *vm, Scenario *sc, KassenState *ks,
@@ -9270,8 +9421,111 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s40_sea_chg, s40_land_chg, s40_fship,
                vm38cd_status_str(s40_ret_st), s40_efc ? 1 : 0, s40_unh);
 
+        /* 41. Verify Naval Fleet Composition (Sekibune/Atakebune/Kohaya) & 6-Turn Tidal Current Modifiers */
+        bool res_fleet_tide_ok = false;
+        int s41_tri = 0, s41_sek_chg = 0, s41_ata_chg = 0;
+        int s41_koh_fs = 0, s41_sek_fs = 0;
+        int s41_flow_chg = 0, s41_ebb_chg = 0;
+        int s41_flow_aloss = 0, s41_ebb_aloss = 0;
+        int s41_shifts = 0, s41_unh = 0;
+        bool s41_efc = false;
+        Vm38cdStatus s41_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        {
+            if (vm38cd_naval_fleet_counter(VM38CD_FLEET_SEKIBUNE, VM38CD_FLEET_KOHAYA) == 1) s41_tri++;
+            if (vm38cd_naval_fleet_counter(VM38CD_FLEET_ATAKEBUNE, VM38CD_FLEET_SEKIBUNE) == 1) s41_tri++;
+            if (vm38cd_naval_fleet_counter(VM38CD_FLEET_KOHAYA, VM38CD_FLEET_ATAKEBUNE) == 1) s41_tri++;
+
+            int nv_a = -1, nv_b = -1;
+            for (int a = 0; a < sc.num_castles && nv_a < 0; a++) {
+                for (int ci = 0; ci < sc.castles[a].num_conns && ci < 8; ci++) {
+                    int b = sc.castles[a].conns[ci];
+                    if (b <= a || b >= sc.num_castles) continue;
+                    if (vm38cd_is_naval_route(japan_map, map_w, map_h, &sc, a, b, NULL)) {
+                        nv_a = a; nv_b = b; break;
+                    }
+                }
+            }
+            if (nv_a >= 0 && nv_b >= 0) {
+                Scenario sc_nv = sc;
+                sc_nv.castles[nv_a].faction_id = 1; sc_nv.castles[nv_b].faction_id = 2;
+                sc_nv.castles[nv_a].troops = 5000;  sc_nv.castles[nv_b].troops = 5000;
+                sc_nv.castles[nv_b].defense = 100;
+
+                KassenState ks_base;
+                KassenGridState gs_base;
+                kassen_begin(&ks_base, &sc_nv, nv_a, nv_b, 0);
+                kassen_grid_init(&gs_base, &ks_base);
+                ks_base.att_troops = 5000; ks_base.def_troops = 5000;
+                ks_base.att_morale = 70;   ks_base.def_morale = 70;
+                (void)vm38cd_apply_naval_battle_setup(&ks_base, &gs_base, &sc_nv, true, NULL, 0);
+
+                /* Fleet class test: Sekibune vs Atakebune on CHARGE (turn=0 SLACK) */
+                KassenState ks_sek = ks_base, ks_ata = ks_base;
+                KassenGridState gs_sek = gs_base, gs_ata = gs_base;
+                char d41[96] = {0};
+                vm38cd_battle_step_vm(&vm, &sc_nv, &ks_sek, &gs_sek, NULL, VM38CD_BAT_CHARGE, VM38CD_FLEET_SEKIBUNE, NULL, NULL, d41, sizeof(d41));
+                vm38cd_battle_step_vm(&vm, &sc_nv, &ks_ata, &gs_ata, NULL, VM38CD_BAT_CHARGE, VM38CD_FLEET_ATAKEBUNE, NULL, NULL, d41, sizeof(d41));
+                s41_sek_chg = ks_sek.last_def_loss;
+                s41_ata_chg = ks_ata.last_def_loss;
+
+                /* Fleet class test: Kohaya vs Sekibune on FIRE (Fire-Ship, turn=0 SLACK) */
+                KassenState ks_koh_f = ks_base, ks_sek_f = ks_base;
+                KassenGridState gs_koh_f = gs_base, gs_sek_f = gs_base;
+                vm38cd_battle_step_vm(&vm, &sc_nv, &ks_koh_f, &gs_koh_f, NULL, VM38CD_BAT_FIRE, VM38CD_FLEET_KOHAYA, NULL, NULL, d41, sizeof(d41));
+                vm38cd_battle_step_vm(&vm, &sc_nv, &ks_sek_f, &gs_sek_f, NULL, VM38CD_BAT_FIRE, VM38CD_FLEET_SEKIBUNE, NULL, NULL, d41, sizeof(d41));
+                s41_koh_fs = ks_koh_f.last_def_loss;
+                s41_sek_fs = ks_sek_f.last_def_loss;
+
+                /* Tidal cycle test: FLOW_ATT (turn=1) vs FLOW_DEF (turn=4) on identical Sekibune CHARGE */
+                KassenState ks_fl = ks_base, ks_eb = ks_base;
+                KassenGridState gs_fl = gs_base, gs_eb = gs_base;
+                ks_fl.turn = 1;
+                ks_eb.turn = 4;
+                vm38cd_battle_step_vm(&vm, &sc_nv, &ks_fl, &gs_fl, NULL, VM38CD_BAT_CHARGE, VM38CD_FLEET_SEKIBUNE, NULL, NULL, d41, sizeof(d41));
+                vm38cd_battle_step_vm(&vm, &sc_nv, &ks_eb, &gs_eb, NULL, VM38CD_BAT_CHARGE, VM38CD_FLEET_SEKIBUNE, NULL, NULL, d41, sizeof(d41));
+                s41_flow_chg   = ks_fl.last_def_loss;
+                s41_ebb_chg    = ks_eb.last_def_loss;
+                s41_flow_aloss = ks_fl.last_att_loss;
+                s41_ebb_aloss  = ks_eb.last_att_loss;
+
+                /* Tide shift notifications across 0->1 (FLOW) and 3->4 (EBB) */
+                KassenState ks_ts = ks_base;
+                char tmsg[96] = {0};
+                ks_ts.turn = 1;
+                if (vm38cd_handle_tide_shift(&ks_ts, 0, NULL, false, tmsg, sizeof(tmsg))) s41_shifts++;
+                ks_ts.turn = 4;
+                if (vm38cd_handle_tide_shift(&ks_ts, 3, NULL, false, tmsg, sizeof(tmsg))) s41_shifts++;
+
+                vm38cd_draw_battle_modal(&sc_nv, &vm, &ks_fl, &gs_fl, NULL, 0, VM38CD_FLEET_SEKIBUNE);
+                vm38cd_draw_battle_modal(&sc_nv, &vm, &ks_eb, &gs_eb, NULL, 0, VM38CD_FLEET_KOHAYA);
+
+                prev_probe = vm.probe_mode;
+                vm.probe_mode = false;
+                vm.unhandled_count = 0;
+                uint32_t s41_ret = 0u;
+                s41_ret_st = vm38cd_start_resident_entry(&vm, 1, &s41_ret);
+                s41_efc = vm.yielded_at_0efc;
+                s41_unh = vm.unhandled_count;
+                vm38cd_abort_resident(&vm);
+                vm.probe_mode = prev_probe;
+
+                res_fleet_tide_ok = (s41_tri == 3 &&
+                                     s41_sek_chg > s41_ata_chg &&
+                                     s41_koh_fs > s41_sek_fs &&
+                                     s41_flow_chg > s41_ebb_chg &&
+                                     s41_flow_aloss < s41_ebb_aloss &&
+                                     s41_shifts == 2 &&
+                                     s41_ret_st == VM38CD_YIELD && s41_efc && s41_unh == 0);
+            }
+        }
+        printf("[VM38CD-SDL] resident_naval_fleet_tide_mod ok=%d tri=%d/3 flt_chg=%d>%d koh_fs=%d>%d tide_chg=%d>%d tide_aloss=%d<%d shifts=%d ret_st=%s efc=%d unh=%d\n",
+               res_fleet_tide_ok ? 1 : 0, s41_tri, s41_sek_chg, s41_ata_chg,
+               s41_koh_fs, s41_sek_fs, s41_flow_chg, s41_ebb_chg,
+               s41_flow_aloss, s41_ebb_aloss, s41_shifts,
+               vm38cd_status_str(s41_ret_st), s41_efc ? 1 : 0, s41_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
@@ -10468,10 +10722,17 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 } else if (inp.key == YPHZ_KEY_F) {
                     bat_att_form = (bat_att_form + 1) % KASSEN_FORM_COUNT;
                     int df = vm38cd_defender_formation(&vm_ks);
-                    int adv = vm38cd_formation_counter(bat_att_form, df);
-                    snprintf(last_log, sizeof(last_log), "FORMATION: %s vs %s (%s)",
-                             kassen_formation_ascii(bat_att_form), kassen_formation_ascii(df),
-                             (adv > 0) ? "ADV +25%" : ((adv < 0) ? "DIS -16%" : "EVEN"));
+                    if (vm38cd_is_naval_battle_active(&vm_ks, &vm_gs)) {
+                        int fadv = vm38cd_naval_fleet_counter(bat_att_form, df);
+                        snprintf(last_log, sizeof(last_log), "FLEET: %s vs %s (%s)",
+                                 vm38cd_naval_fleet_ascii(bat_att_form), vm38cd_naval_fleet_ascii(df),
+                                 (fadv > 0) ? "ADV +15%" : ((fadv < 0) ? "DIS -12%" : "EVEN"));
+                    } else {
+                        int adv = vm38cd_formation_counter(bat_att_form, df);
+                        snprintf(last_log, sizeof(last_log), "FORMATION: %s vs %s (%s)",
+                                 kassen_formation_ascii(bat_att_form), kassen_formation_ascii(df),
+                                 (adv > 0) ? "ADV +25%" : ((adv < 0) ? "DIS -16%" : "EVEN"));
+                    }
                     need_redraw = true;
                 } else if (inp.key == YPHZ_KEY_ENTER || inp.key == YPHZ_KEY_SPACE) {
                     trigger_bat_cmd = true;
@@ -10718,6 +10979,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 int pre_att_fid = (vm_ks.from_castle >= 0 && vm_ks.from_castle < sc.num_castles) ? sc.castles[vm_ks.from_castle].faction_id : -1;
                 int pre_def_fid = (vm_ks.to_castle >= 0 && vm_ks.to_castle < sc.num_castles) ? sc.castles[vm_ks.to_castle].faction_id : -1;
                 int pre_stage = vm_ks.siege_stage;
+                int pre_turn = vm_ks.turn;
                 if (bat_cmd_sel == 6) {
                     int g = 0;
                     while (!vm_ks.finished && g < 30) {
@@ -10750,6 +11012,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                                                                &res_chronicle, (int)camp.year, (int)camp.month,
                                                                stg_log, sizeof(stg_log));
                     if (stg_log[0] != '\0') snprintf(bdet, sizeof(bdet), "%s", stg_log);
+                }
+                if (!vm_ks.finished && vm38cd_is_naval_battle_active(&vm_ks, &vm_gs) && vm_ks.turn > pre_turn) {
+                    char tide_log[96] = {0};
+                    if (vm38cd_handle_tide_shift(&vm_ks, pre_turn, fmbank_ok ? &fmdrv : NULL, !bgm_muted,
+                                                 tide_log, sizeof(tide_log)) && tide_log[0] != '\0') {
+                        snprintf(bdet, sizeof(bdet), "%s", tide_log);
+                    }
                 }
                 if (!vm_ks.finished) {
                     char bevt_log[96] = {0};
