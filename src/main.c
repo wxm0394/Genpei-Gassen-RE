@@ -4090,6 +4090,126 @@ static int vm38cd_draw_map_routes_and_armies(const uint8_t *map_px, int map_w, i
     return drawn;
 }
 
+/* V41: Mainobj.gp (24x32 4-plane map object sprites) & Mainstl.gp (NPK016 13-block stills)
+ * rendered directly into the resident --vm38cd-sdl 640x400 PC-98 framebuffer. */
+static int vm38cd_blit_mainobj_sprite(const RawSpriteBank *obj_bank, int tile_idx,
+                                      int cx, int cy,
+                                      int min_x, int max_x, int min_y, int max_y) {
+    if (!obj_bank || obj_bank->count <= 0) return 0;
+    int idx = tile_idx % obj_bank->count;
+    if (idx < 0) idx += obj_bank->count;
+    const RawSprite *spr = &obj_bank->tiles[idx];
+    if (!spr->pixels || spr->width == 0 || spr->height == 0) return 0;
+    int x0 = cx - (int)spr->width / 2;
+    int y0 = cy - (int)spr->height / 2;
+    int px_drawn = 0;
+    for (int sy = 0; sy < (int)spr->height; sy++) {
+        int dy = y0 + sy;
+        if (dy < min_y || dy >= max_y) continue;
+        const uint8_t *row = spr->pixels + (size_t)sy * spr->width;
+        for (int sx = 0; sx < (int)spr->width; sx++) {
+            int dx = x0 + sx;
+            if (dx < min_x || dx >= max_x) continue;
+            uint8_t col = row[sx];
+            if (col == 0u) continue; /* PC-98 transparent key */
+            hal_video_draw_pixel(dx, dy, col);
+            px_drawn++;
+        }
+    }
+    return px_drawn;
+}
+
+static int vm38cd_draw_mainobj_map_layer(const RawSpriteBank *obj_bank,
+                                         const Scenario *sc, const Vm38cd *vm,
+                                         int map_h, int scroll_x, int sel_castle,
+                                         const Vm38cdMapMarch *marches, int march_cnt,
+                                         uint32_t march_tick, int *out_pixels) {
+    if (out_pixels) *out_pixels = 0;
+    if (!obj_bank || obj_bank->count <= 0 || !sc || !vm || map_h <= 0) return 0;
+    const int dst_y = 32, view_h = 236, max_x = 432, max_y = dst_y + view_h;
+    int sprites_drawn = 0;
+    int total_px = 0;
+
+    /* Selected castle faction emblem / garrison object sprite from Mainobj.gp */
+    if (sel_castle >= 0 && sel_castle < sc->num_castles) {
+        int sx = sc->castles[sel_castle].map_x - scroll_x;
+        int sy = dst_y + (sc->castles[sel_castle].map_y * view_h) / map_h;
+        uint16_t fac = vm38cd_rd16(vm, VM38CD_CASTLE_SEG,
+                                   (uint16_t)((uint32_t)sel_castle * VM38CD_CASTLE_STRIDE + 0x28u));
+        int tile = (int)(fac % 12u);
+        int px = vm38cd_blit_mainobj_sprite(obj_bank, tile, sx, sy - 6, 2, max_x - 2, dst_y + 2, max_y - 20);
+        if (px > 0) {
+            sprites_drawn++;
+            total_px += px;
+        }
+    }
+
+    /* Active marching armies & naval fleets rendered with Mainobj.gp 24x32 sprites */
+    for (int i = 0; i < march_cnt; i++) {
+        if (marches[i].ttl <= 0) continue;
+        int f = marches[i].from_cid, t = marches[i].to_cid;
+        if (f < 0 || f >= sc->num_castles || t < 0 || t >= sc->num_castles) continue;
+        int mx0 = sc->castles[f].map_x - scroll_x;
+        int my0 = dst_y + (sc->castles[f].map_y * view_h) / map_h;
+        int mx1 = sc->castles[t].map_x - scroll_x;
+        int my1 = dst_y + (sc->castles[t].map_y * view_h) / map_h;
+        int prog = (int)((march_tick + (uint32_t)(i * 11)) % 40u);
+        int tx = mx0 + ((mx1 - mx0) * prog) / 40;
+        int ty = my0 + ((my1 - my0) * prog) / 40;
+        int fac = (marches[i].faction_id >= 0) ? marches[i].faction_id : 0;
+        int tile = marches[i].is_naval ? (36 + (fac % 8)) : (24 + (fac % 12));
+        int px = vm38cd_blit_mainobj_sprite(obj_bank, tile, tx, ty, 2, max_x - 2, dst_y + 2, max_y - 20);
+        if (px > 0) {
+            sprites_drawn++;
+            total_px += px;
+        }
+    }
+
+    if (out_pixels) *out_pixels = total_px;
+    return sprites_drawn;
+}
+
+static bool vm38cd_draw_mainstl_panel(const NpkFile *stl_pack, int faction_id,
+                                      bool wide_banner,
+                                      int dst_x, int dst_y, int dst_w, int dst_h,
+                                      int *out_blk_w, int *out_blk_h, int *out_pixels) {
+    if (out_blk_w) *out_blk_w = 0;
+    if (out_blk_h) *out_blk_h = 0;
+    if (out_pixels) *out_pixels = 0;
+    if (!stl_pack || stl_pack->count <= 0 || dst_w <= 0 || dst_h <= 0) return false;
+    int blk = wide_banner
+                  ? ((stl_pack->count > 12) ? 12 : (stl_pack->count - 1))
+                  : (((faction_id >= 0) ? faction_id : 0) % ((stl_pack->count >= 12) ? 12 : stl_pack->count));
+    ImageDecoded img;
+    memset(&img, 0, sizeof(img));
+    if (!npk_decode(stl_pack, blk, &img) || !img.pixels || img.width <= 0 || img.height <= 0) {
+        free_decoded_image(&img);
+        return false;
+    }
+    int px_drawn = 0;
+    for (int dy = 0; dy < dst_h; dy++) {
+        int py = dst_y + dy;
+        if (py < 0 || py >= PC98_HEIGHT) continue;
+        int sy = (dy * img.height) / dst_h;
+        if (sy >= img.height) sy = img.height - 1;
+        const uint8_t *row = img.pixels + (size_t)sy * (size_t)img.width;
+        for (int dx = 0; dx < dst_w; dx++) {
+            int px = dst_x + dx;
+            if (px < 0 || px >= PC98_WIDTH) continue;
+            int sx = (dx * img.width) / dst_w;
+            if (sx >= img.width) sx = img.width - 1;
+            hal_video_draw_pixel(px, py, row[sx]);
+            px_drawn++;
+        }
+    }
+    hal_video_draw_rect(dst_x - 1, dst_y - 1, dst_w + 2, dst_h + 2, 7u);
+    if (out_blk_w) *out_blk_w = img.width;
+    if (out_blk_h) *out_blk_h = img.height;
+    if (out_pixels) *out_pixels = px_drawn;
+    free_decoded_image(&img);
+    return (px_drawn > 0);
+}
+
 /* Native JIS.FNT + zh_hans_table bilingual text renderer for --vm38cd-sdl */
 static void vm38cd_draw_ui_text(int x, int y, const char *ja_utf8, const char *zh_utf8, uint8_t color_idx) {
     const char *u8 = (encoding_is_zh() && zh_utf8 && zh_utf8[0] != '\0') ? zh_utf8 : ja_utf8;
@@ -7809,16 +7929,20 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     NpkFile evt_pack;
     memset(&evt_pack, 0, sizeof(evt_pack));
     npk_load(&evt_pack, "games/yphz", "Mainevt.gp");
-    NpkFile item_pack, hkumi_pack, hikback_pack;
-    RawSpriteBank hikuchi_bank;
+    NpkFile item_pack, hkumi_pack, hikback_pack, stl_pack;
+    RawSpriteBank hikuchi_bank, obj_bank;
     memset(&item_pack, 0, sizeof(item_pack));
     memset(&hkumi_pack, 0, sizeof(hkumi_pack));
     memset(&hikback_pack, 0, sizeof(hikback_pack));
+    memset(&stl_pack, 0, sizeof(stl_pack));
     memset(&hikuchi_bank, 0, sizeof(hikuchi_bank));
+    memset(&obj_bank, 0, sizeof(obj_bank));
     npk_load(&item_pack, "games/yphz", "Mainitem.gp");
     npk_load(&hkumi_pack, "games/yphz", "Hkumi.gp");
     npk_load(&hikback_pack, "games/yphz", "Hikback.gp");
+    npk_load(&stl_pack, "games/yphz", "Mainstl.gp");
     (void)raw_sprite_load_tile_bank_3plane("games/yphz/Hikuchi.gp", 80, 48, 64, &hikuchi_bank);
+    (void)raw_sprite_load_tile_bank("games/yphz/Mainobj.gp", RAW_SPRITE_UNIT_W, RAW_SPRITE_UNIT_H, 64, &obj_bank);
     ImageDecoded cur_evt_cg;
     memset(&cur_evt_cg, 0, sizeof(cur_evt_cg));
     int cur_evt_cg_blk = -1;
@@ -7856,7 +7980,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
         !vm38cd_map_sndata_file(&vm, "games/yphz/Sndata.gp", 0)) {
         printf("[VM38CD-SDL] FAIL (vm/sndata load)\n");
         vm38cd_destroy(&vm);
-        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack); npk_free(&hkumi_pack); npk_free(&hikback_pack); raw_sprite_free_bank(&hikuchi_bank);
+        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack); npk_free(&hkumi_pack); npk_free(&hikback_pack); npk_free(&stl_pack); raw_sprite_free_bank(&hikuchi_bank); raw_sprite_free_bank(&obj_bank);
     free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
         hal_video_shutdown();
         return;
@@ -10273,12 +10397,63 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                s47_inh_self, s47_raid_g, s47_raid_rel,
                vm38cd_status_str(s47_ret_st), s47_efc ? 1 : 0, s47_unh);
 
+        /* 48. V41 Mainobj.gp (24x32 4-plane map sprites) & Mainstl.gp (NPK016 13-block stills)
+         * decoded and blitted directly into the resident SDL2 PC-98 framebuffer */
+        bool res_obj_stl_ok = false;
+        int s48_obj_tiles = obj_bank.count;
+        int s48_obj_drawn = 0, s48_obj_px = 0;
+        int s48_stl_blks = stl_pack.count;
+        int s48_pil_w = 0, s48_pil_h = 0, s48_pil_px = 0;
+        int s48_ban_w = 0, s48_ban_h = 0, s48_ban_px = 0;
+        Vm38cdStatus s48_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        bool s48_efc = false;
+        int s48_unh = -1;
+        {
+            hal_video_clear(0u);
+            Vm38cdMapMarch m48[2];
+            memset(m48, 0, sizeof(m48));
+            m48[0].from_cid = 0; m48[0].to_cid = (sc.num_castles > 1) ? 1 : 0;
+            m48[0].faction_id = 0; m48[0].troops = 500; m48[0].is_naval = false; m48[0].ttl = 10;
+            m48[1].from_cid = 0; m48[1].to_cid = (sc.num_castles > 2) ? 2 : 0;
+            m48[1].faction_id = 1; m48[1].troops = 600; m48[1].is_naval = true;  m48[1].ttl = 10;
+            int scx48 = sc.castles[0].map_x - 200;
+            if (scx48 < 0) scx48 = 0;
+            if (map_w > PC98_WIDTH && scx48 > map_w - PC98_WIDTH) scx48 = map_w - PC98_WIDTH;
+            s48_obj_drawn = vm38cd_draw_mainobj_map_layer(&obj_bank, &sc, &vm, map_h, scx48, 0,
+                                                          m48, 2, 12u, &s48_obj_px);
+            bool pil_ok = vm38cd_draw_mainstl_panel(&stl_pack, 0, false, 566, 276, 44, 96,
+                                                    &s48_pil_w, &s48_pil_h, &s48_pil_px);
+            bool ban_ok = vm38cd_draw_mainstl_panel(&stl_pack, 0, true, 60, 120, 520, 168,
+                                                    &s48_ban_w, &s48_ban_h, &s48_ban_px);
+
+            bool prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s48_ret = 0u;
+            s48_ret_st = vm38cd_start_resident_entry(&vm, 0, &s48_ret);
+            s48_efc = vm.yielded_at_0efc;
+            s48_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_obj_stl_ok = (s48_obj_tiles == 63 && obj_bank.tile_w == 24 && obj_bank.tile_h == 32 &&
+                              s48_obj_drawn >= 3 && s48_obj_px > 0 &&
+                              s48_stl_blks == 13 && pil_ok && ban_ok &&
+                              s48_pil_w == 64 && s48_pil_h == 152 && s48_pil_px > 0 &&
+                              s48_ban_w == 520 && s48_ban_h == 168 && s48_ban_px > 0 &&
+                              s48_ret_st == VM38CD_YIELD && s48_efc && s48_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_mainobj_mainstl_render ok=%d obj_tiles=%d obj_drawn=%d obj_px=%d stl_blks=%d pillar=%dx%d banner=%dx%d stl_px=%d ret_st=%s efc=%d unh=%d\n",
+               res_obj_stl_ok ? 1 : 0, s48_obj_tiles, s48_obj_drawn, s48_obj_px, s48_stl_blks,
+               s48_pil_w, s48_pil_h, s48_ban_w, s48_ban_h, s48_pil_px + s48_ban_px,
+               vm38cd_status_str(s48_ret_st), s48_efc ? 1 : 0, s48_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok && res_mod07_10_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok && res_mod07_10_ok && res_obj_stl_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
-        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack); npk_free(&hkumi_pack); npk_free(&hikback_pack); raw_sprite_free_bank(&hikuchi_bank);
+        free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack); npk_free(&hkumi_pack); npk_free(&hikback_pack); npk_free(&stl_pack); raw_sprite_free_bank(&hikuchi_bank); raw_sprite_free_bank(&obj_bank);
         free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
         hal_video_shutdown();
         return;
@@ -10338,6 +10513,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     int bat_cmd_sel = 0;
     int bat_att_form = KASSEN_FORM_GYORIN;
     bool officer_modal = false;
+    bool stl_banner_overlay = false;
     int off_sel = 0;
     int off_act_sel = 0;
     bool title_modal = true;
@@ -11590,6 +11766,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             if (map_scroll_x < 0) map_scroll_x = 0;
             if (map_scroll_x > map_w - PC98_WIDTH) map_scroll_x = map_w - PC98_WIDTH;
             need_redraw = true;
+        } else if (map_view && inp.key == YPHZ_KEY_F2) {
+            stl_banner_overlay = !stl_banner_overlay;
+            need_redraw = true;
         }
 
         if (inp.lbutton_pressed) {
@@ -11599,6 +11778,10 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                 if (cmd_sel < 0) cmd_sel = 0;
                 if (cmd_sel > 5) cmd_sel = 5;
                 trigger_castle_cmd = true;
+            } else if (map_view && inp.mouse_x >= 566 && inp.mouse_x < 610 &&
+                       inp.mouse_y >= 276 && inp.mouse_y < 372) {
+                stl_banner_overlay = !stl_banner_overlay;
+                need_redraw = true;
             } else if (map_view && inp.mouse_x >= 438 && inp.mouse_x < 628 &&
                        inp.mouse_y >= 240 && inp.mouse_y < 260) {
                 trigger_camp_step = true;
@@ -11656,6 +11839,9 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                                                         map_marches, map_march_cnt,
                                                         map_march_tick, (cmd_sel == 5),
                                                         NULL, NULL);
+                (void)vm38cd_draw_mainobj_map_layer(&obj_bank, &sc, &vm, map_h, map_scroll_x,
+                                                    sel_castle, map_marches, map_march_cnt,
+                                                    map_march_tick, NULL);
                 vm38cd_draw_castle_cmd_menu(&sc, &vm, sel_castle, cur_tgt, tgt_idx, cur_tgt_cnt, cmd_sel);
             } else {
             /* Left panel: P-Code entry list */
@@ -11700,6 +11886,16 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             hal_video_draw_rect(24, 272, 592, 104, 7u);
             hal_video_draw_rect(26, 274, 588, 100, 3u);
             hal_video_draw_string_8x16(34, 278, last_log, 6u);
+            if (map_view && stl_pack.count > 0) {
+                int stl_fac = (sel_castle >= 0 && sel_castle < sc.num_castles)
+                                  ? sc.castles[sel_castle].faction_id : player_fid;
+                (void)vm38cd_draw_mainstl_panel(&stl_pack, stl_fac, false, 566, 276, 44, 96,
+                                                NULL, NULL, NULL);
+                if (stl_banner_overlay) {
+                    (void)vm38cd_draw_mainstl_panel(&stl_pack, stl_fac, true, 60, 80, 520, 168,
+                                                    NULL, NULL, NULL);
+                }
+            }
 
             if (trigger_quicksave) {
                 uint32_t sh = 0u;
@@ -12066,7 +12262,7 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     vm38cd_abort_resident(&vm);
     vm38cd_destroy(&vm);
     fmdrv_player_shutdown(&fmdrv);
-    free_decoded_image(&cur_end_cg); free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack); npk_free(&hkumi_pack); npk_free(&hikback_pack); raw_sprite_free_bank(&hikuchi_bank);
+    free_decoded_image(&cur_end_cg); free_decoded_image(&cur_evt_cg); npk_free(&evt_pack); npk_free(&item_pack); npk_free(&hkumi_pack); npk_free(&hikback_pack); npk_free(&stl_pack); raw_sprite_free_bank(&hikuchi_bank); raw_sprite_free_bank(&obj_bank);
     free_decoded_image(&cur_portrait); free(kao_data); free(japan_map); free(pld_data); free(jis_data); free(chr_data);
     hal_video_shutdown();
 }

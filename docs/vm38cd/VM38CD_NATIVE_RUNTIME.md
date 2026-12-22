@@ -1013,3 +1013,17 @@ Extracted and aligned 5 exact integer formulas directly from `docs/decompiled/mo
 - **`turn_clan_inherit_diplomacy_2078_1798()` (`fn_2078_1798` @ `0x21F18`, `mod10`)**: Exact clan succession diplomacy row clone (`43B3:19D6` → `43B3:1AAC`) with self-relation forced to `100`.
 - **`turn_army_raid_attrition_2078_656a()` (`fn_2078_656A` @ `0x26CEA`, `mod10`)**: Exact army raid/ambush formula retaining `(rand(16)+70)%` gold/rice, deducting `((100 - morale) >> 1) + 2`% troops and `((100 - morale) >> 2) + 2` morale, adding `rand(8)+3` attacker morale, and subtracting `10` diplomacy (`43B3:1B26`).
 - **Self-Test & Regression**: Added Test #47 (`resident_mod07_10_pcode_formulas`) and Check #272 (`272/272 PASS`), zero warnings (`-Wall -Wextra -O2`).
+
+## 62. V41 `Mainobj.gp` & `Mainstl.gp` Resident SDL2 Graphics Integration
+
+Decoded and wired the final two previously unrendered original graphical asset packs (`games/yphz/Mainobj.gp` and `games/yphz/Mainstl.gp`) directly into the resident `--vm38cd-sdl` 640×400 PC-98 framebuffer (`src/main.c`):
+
+- **`Mainobj.gp` (`24,544` B, 4-plane PC-98 raw sprite bank — 63× `24×32` tiles, referenced by `fn_31CA_5590` @ `0x37230`)**:
+  - Loaded via `raw_sprite_load_tile_bank("games/yphz/Mainobj.gp", RAW_SPRITE_UNIT_W, RAW_SPRITE_UNIT_H, 64, &obj_bank)` in `run_vm38cd_sdl()`.
+  - Implemented `vm38cd_blit_mainobj_sprite()` (PC-98 color-0 transparent key + viewport clipping) and `vm38cd_draw_mainobj_map_layer()` to render faction castle emblem/unit sprites on the selected castle and animated land-army / naval-fleet sprites along active march vectors over `Mainmap.gp`.
+- **`Mainstl.gp` (`60,633` B, NPK016 13-block container — 12× `64×152` clan still pillars + 1× `520×168` wide strategic banner)**:
+  - Loaded via `npk_load(&stl_pack, "games/yphz", "Mainstl.gp")` in `run_vm38cd_sdl()`.
+  - Implemented `vm38cd_draw_mainstl_panel()` to decode and render the active faction's `64×152` still pillar in the bottom-right PC-98 viewport `(566, 276, 44, 96)`, with click-on-pillar or `F2` toggle for block 12's `520×168` wide strategic banner overlay.
+- **Self-Test & Regression**:
+  - Added Test #48 (`resident_mainobj_mainstl_render`) and Check #273 verifying `obj_tiles=63`, `obj_drawn>=3`, `obj_px>0`, `stl_blks=13`, `pillar=64x152`, `banner=520x168`, `stl_px>0`, and clean `0x1E070` resident yield (`ret_st=YIELD efc=1 unh=0`).
+  - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `273/273 PASS` in `tools/run_regression.sh`.

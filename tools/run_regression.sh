@@ -484,6 +484,7 @@ check "VM38CD-SDL Decompiled Fmdrv.com OPL2 Driver (0xF0 Atten, 5-Wave LFO, 0xF7
 check "VM38CD-SDL Decompiled Genpei.com Shell & Grpdrv.exe INT 18h Parity" "\[VM38CD-SDL\] resident_genpei_shell_grpdrv ok=1 paths=3/3 toggle=2 remap=16/16 clip=0,0,639,479 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL Wave 20 All 29 Former th_ui_noop_void HAL Thunks Replaced" "\[VM38CD-SDL\] resident_hal_real_thunks ok=1 sorted=1 scroll=18,6 loads=7/7 ui_ops=[1-9][0-9]* ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL V40 Bit-Exact Main.exe mod07..mod10 AI & Diplomacy/Raid Formulas" "\[VM38CD-SDL\] resident_mod07_10_pcode_formulas ok=1 comp=1 ap=9/6 war_rel=50 inh=100 raid_g=(7[0-9]{2}|8[0-5][0-9]) raid_rel=40 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL V41 Mainobj.gp (63x 24x32) & Mainstl.gp (13-blk) Resident Render" "\[VM38CD-SDL\] resident_mainobj_mainstl_render ok=1 obj_tiles=63 obj_drawn=[3-9][0-9]* obj_px=[1-9][0-9]* stl_blks=13 pillar=64x152 banner=520x168 stl_px=[1-9][0-9]* ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 
