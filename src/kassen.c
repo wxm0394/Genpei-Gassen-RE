@@ -1963,3 +1963,55 @@ int kassen_officer_avg_power_28fd_0326(const ScenarioOfficer *const *officers, i
     if (valid == 0) return 1;
     return (sum / valid) + 1;
 }
+
+// ---------------------------------------------------------------------------
+// V44: Bit-exact Main.exe mod21/mod23/mod24/mod25 P-Code formulas
+// ---------------------------------------------------------------------------
+
+// fn_3B1A_2E56 @ 0x3DFF6 (mod21_seg3B1A.c):
+//   cols = (w + 94) / 32; rows = (h + 78) / 32; return cols * rows.
+int kassen_grid_tiles_3b1a_2e56(int w, int h, int *out_cols, int *out_rows) {
+    if (w < 0) w = 0;
+    if (h < 0) h = 0;
+    int cols = (w + 94) / 32;
+    int rows = (h + 78) / 32;
+    if (out_cols) *out_cols = cols;
+    if (out_rows) *out_rows = rows;
+    return cols * rows;
+}
+
+// fn_43B3_5150 @ 0x48C80 (mod23_seg43B3.c):
+//   if (unit_count <= 1) return 0;
+//   return 3B1A:5C1C(unit_count - 1) + 1 (non-commander slot 1..unit_count-1).
+int kassen_pick_subunit_43b3_5150(int unit_count, uint32_t *rng) {
+    if (unit_count <= 1) return 0;
+    uint32_t r = 0u;
+    if (rng) {
+        *rng = (*rng * 1103515245u + 12345u) & 0x7FFFFFFFu;
+        r = (*rng >> 16);
+    }
+    return (int)(r % (uint32_t)(unit_count - 1)) + 1;
+}
+
+// fn_43B3_4BCC @ 0x486FC (mod24_seg43B3.c):
+//   if (!can_rout || my_units < 3) return false;
+//   return (turn_mult * rand100) >= ((enemy_units * cmd_lead) >> 1).
+bool kassen_battle_rout_check_43b3_4bcc(bool can_rout, int my_units, int enemy_units,
+                                        int cmd_lead, int turn_mult, int rand100) {
+    if (!can_rout || my_units < 3) return false;
+    if (enemy_units < 0) enemy_units = 0;
+    if (cmd_lead < 0) cmd_lead = 0;
+    if (turn_mult < 0) turn_mult = 0;
+    if (rand100 < 0) rand100 = 0;
+    int lhs = turn_mult * rand100;
+    int rhs = (enemy_units * cmd_lead) >> 1;
+    return lhs >= rhs;
+}
+
+// fn_4C33_20DC @ 0x4E40C (mod25_seg4C33.c):
+//   if (phase == 3 && base_level == 0) base_level = 2;
+//   return (base_level >= 2) ? 4 : base_level.
+int kassen_prebattle_allowance_4c33_20dc(int phase, int base_level) {
+    if (phase == 3 && base_level == 0) base_level = 2;
+    return (base_level >= 2) ? 4 : base_level;
+}

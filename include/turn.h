@@ -407,5 +407,11 @@ int  turn_castle_gold_to_rice_31ca_0068(ScenarioCastle *c, int gold_spent);
 int  turn_castle_rice_to_gold_31ca_0046(ScenarioCastle *c, int rice_spent);
 int  turn_castle_dev_gain_31ca_05a8(ScenarioCastle *c, const ScenarioOfficer *o, int gold_spent);
 
+
+// V44: Bit-exact Main.exe mod22/mod26 P-Code formatter & DMA helper
+// (3B1A:6814 / 0x419B4, 544F:0D34 / 0x55224)
+int  turn_fmt_u16_dec_3b1a_6814(uint16_t val, char *out, size_t out_sz);
+int  turn_dma_blocks_544f_0d34(bool active, int byte_len);
+
 #endif // YPHZ_TURN_H
 

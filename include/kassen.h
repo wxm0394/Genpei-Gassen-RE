@@ -414,5 +414,14 @@ int kassen_army_power_28fd_035e(int avg_off_power, int total_troops, int trainin
 int kassen_assault_chance_28fd_0562(int cmd_war, int cmd_charm, bool has_bonus_flag);
 int kassen_officer_avg_power_28fd_0326(const ScenarioOfficer *const *officers, int count);
 
+
+// V44: Bit-exact Main.exe mod21/mod23/mod24/mod25 P-Code battle & layout formulas
+// (3B1A:2E56 / 0x3DFF6, 43B3:5150 / 0x48C80, 43B3:4BCC / 0x486FC, 4C33:20DC / 0x4E40C)
+int  kassen_grid_tiles_3b1a_2e56(int w, int h, int *out_cols, int *out_rows);
+int  kassen_pick_subunit_43b3_5150(int unit_count, uint32_t *rng);
+bool kassen_battle_rout_check_43b3_4bcc(bool can_rout, int my_units, int enemy_units,
+                                        int cmd_lead, int turn_mult, int rand100);
+int  kassen_prebattle_allowance_4c33_20dc(int phase, int base_level);
+
 #endif // YPHZ_KASSEN_H
 

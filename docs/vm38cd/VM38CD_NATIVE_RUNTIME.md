@@ -1056,3 +1056,17 @@ Audited `docs/decompiled/mod16_seg28FD.c` through `mod20_seg31CA.c` and aligned 
 - **Self-Test & Regression**:
   - Added Test #50 (`resident_mod16_20_pcode_formulas`) and Check #275 verifying `quota=8 g2r=300 r2g=150 dev=9 qual=3/3` and clean `0x1E070` resident yield (`ret_st=YIELD efc=1 unh=0`).
   - Verified zero warnings (`-Wall -Wextra -O2`), `sizeof(Scenario) == 71274` unchanged, `games/yphz/` untouched, and `275/275 PASS` in `tools/run_regression.sh`.
+
+## 65. V44 Bit-Exact `Main.exe` `mod21..mod26` Formulas (All 27 Modules `mod00..mod26` Aligned)
+
+Completed the final sweep across `docs/decompiled/mod21_seg3B1A.c` through `mod26_seg544F.c`, aligning six core layout, formatting, battle-control, and DMA formulas bit-exact in `src/kassen.c` and `src/turn.c`:
+
+- **`fn_3B1A_2E56` (`0x3DFF6`, `mod21`) → `kassen_grid_tiles_3b1a_2e56()`**: Tactical 32×32 grid coverage `cols = (w + 94) / 32`, `rows = (h + 78) / 32`, returning `cols * rows`.
+- **`fn_3B1A_6814` (`0x419B4`, `mod22`) → `turn_fmt_u16_dec_3b1a_6814()`**: Unsigned base-10 integer formatter using `/ 10` and `% 10` (`0` emits `"0"`).
+- **`fn_43B3_5150` (`0x48C80`, `mod23`) → `kassen_pick_subunit_43b3_5150()`**: Sub-unit selector `rand(unit_count - 1) + 1` skipping commander slot `0` (returns `0` when `unit_count <= 1`).
+- **`fn_43B3_4BCC` (`0x486FC`, `mod24`) → `kassen_battle_rout_check_43b3_4bcc()`**: Battle rout/retreat check requiring `can_rout && my_units >= 3` and `(turn_mult * rand100) >= ((enemy_units * cmd_lead) >> 1)`.
+- **`fn_4C33_20DC` (`0x4E40C`, `mod25`) → `kassen_prebattle_allowance_4c33_20dc()`**: Pre-battle council allowance upgrading `base_level` `0 → 2` in phase `3`, returning `4` when `base_level >= 2`.
+- **`fn_544F_0D34` (`0x55224`, `mod26`) → `turn_dma_blocks_544f_0d34()`**: Returns `byte_len / 16` when active and `byte_len > 0`, else `0`.
+- **Self-Test & Regression**:
+  - Added Test #51 (`resident_mod21_26_pcode_formulas`) and Check #276 verifying `tiles=42(7x6) fmt=1185 sub=1..5 rout=1 allow=4 dma=16` and clean `0x1E070` resident yield (`ret_st=YIELD efc=1 unh=0`).
+  - With V40 (`mod07..mod10`), V42 (`mod11..mod15`), V43 (`mod16..mod20`), and V44 (`mod21..mod26`) complete alongside earlier V9–V39 ports, **all 27 `Main.exe` P-Code modules (`mod00..mod26`)** now have verified bit-exact native C11 coverage (`276/276 PASS`).

@@ -2734,3 +2734,37 @@ int turn_castle_dev_gain_31ca_05a8(ScenarioCastle *c, const ScenarioOfficer *o, 
     if (c->defense > 1000) c->defense = 1000;
     return gain;
 }
+
+// ---------------------------------------------------------------------------
+// V44: Bit-exact Main.exe mod22/mod26 P-Code formatter & DMA helpers
+// ---------------------------------------------------------------------------
+
+// fn_3B1A_6814 @ 0x419B4 (mod22_seg3B1A.c):
+//   Base-10 unsigned formatter via /10 and %10 loop; zero outputs "0".
+int turn_fmt_u16_dec_3b1a_6814(uint16_t val, char *out, size_t out_sz) {
+    if (!out || out_sz < 2) return 0;
+    if (val == 0u) {
+        out[0] = '0';
+        out[1] = '\0';
+        return 1;
+    }
+    char rev[8];
+    int n = 0;
+    while (val > 0u && n < (int)sizeof(rev)) {
+        rev[n++] = (char)('0' + (val % 10u));
+        val = (uint16_t)(val / 10u);
+    }
+    int len = 0;
+    while (n > 0 && (size_t)(len + 1) < out_sz) {
+        out[len++] = rev[--n];
+    }
+    out[len] = '\0';
+    return len;
+}
+
+// fn_544F_0D34 @ 0x55224 (mod26_seg544F.c):
+//   if (active && byte_len > 0) return byte_len / 16; else return 0.
+int turn_dma_blocks_544f_0d34(bool active, int byte_len) {
+    if (!active || byte_len <= 0) return 0;
+    return byte_len / 16;
+}

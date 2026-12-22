@@ -10556,8 +10556,60 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                res_mod16_20_ok ? 1 : 0, s50_quota, s50_g2r, s50_r2g, s50_dev, s50_qual,
                vm38cd_status_str(s50_ret_st), s50_efc ? 1 : 0, s50_unh);
 
+        /* 51. V44 Bit-exact Main.exe mod21..mod26 P-Code formulas
+         * (3B1A:2E56, 3B1A:6814, 43B3:5150, 43B3:4BCC, 4C33:20DC, 544F:0D34) */
+        bool res_mod21_26_ok = false;
+        int s51_tiles = 0, s51_cols = 0, s51_rows = 0, s51_sub = 0;
+        int s51_rout = 0, s51_allow = 0, s51_dma = 0;
+        char s51_fmt[16] = {0};
+        Vm38cdStatus s51_ret_st = VM38CD_ERR_UNHANDLED_OP;
+        bool s51_efc = false;
+        int s51_unh = -1;
+        {
+            /* mod21 fn_3B1A_2E56: (160+94)/32=7, (128+78)/32=6 -> 42 */
+            s51_tiles = kassen_grid_tiles_3b1a_2e56(160, 128, &s51_cols, &s51_rows);
+            /* mod22 fn_3B1A_6814: 1185 -> "1185", 0 -> "0" */
+            char zbuf[8] = {0};
+            int flen = turn_fmt_u16_dec_3b1a_6814(1185u, s51_fmt, sizeof(s51_fmt));
+            int zlen = turn_fmt_u16_dec_3b1a_6814(0u, zbuf, sizeof(zbuf));
+            bool fmt_ok = (flen == 4 && strcmp(s51_fmt, "1185") == 0 &&
+                           zlen == 1 && strcmp(zbuf, "0") == 0);
+            /* mod23 fn_43B3_5150: unit_count=6 -> slot in 1..5 */
+            uint32_t r51 = 0x11850324u;
+            s51_sub = kassen_pick_subunit_43b3_5150(6, &r51);
+            bool sub_ok = (s51_sub >= 1 && s51_sub <= 5 && kassen_pick_subunit_43b3_5150(1, &r51) == 0);
+            /* mod24 fn_43B3_4BCC: my=4, enemy=3, lead=80 -> rhs=120; 2*60=120->true, 2*59=118->false */
+            bool r_hi = kassen_battle_rout_check_43b3_4bcc(true, 4, 3, 80, 2, 60);
+            bool r_lo = kassen_battle_rout_check_43b3_4bcc(true, 4, 3, 80, 2, 59);
+            s51_rout = (r_hi && !r_lo) ? 1 : 0;
+            /* mod25 fn_4C33_20DC: phase=3, base=0 -> upgraded to 2 -> returns 4 */
+            s51_allow = kassen_prebattle_allowance_4c33_20dc(3, 0);
+            bool allow_ok = (s51_allow == 4 && kassen_prebattle_allowance_4c33_20dc(1, 1) == 1);
+            /* mod26 fn_544F_0D34: active & 256B -> 16 blocks; inactive -> 0 */
+            s51_dma = turn_dma_blocks_544f_0d34(true, 256);
+            bool dma_ok = (s51_dma == 16 && turn_dma_blocks_544f_0d34(false, 256) == 0);
+
+            bool prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s51_ret = 0u;
+            s51_ret_st = vm38cd_start_resident_entry(&vm, 0, &s51_ret);
+            s51_efc = vm.yielded_at_0efc;
+            s51_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_mod21_26_ok = (s51_tiles == 42 && s51_cols == 7 && s51_rows == 6 &&
+                               fmt_ok && sub_ok && s51_rout == 1 && allow_ok && dma_ok &&
+                               s51_ret_st == VM38CD_YIELD && s51_efc && s51_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_mod21_26_pcode_formulas ok=%d tiles=%d(%dx%d) fmt=%s sub=%d rout=%d allow=%d dma=%d ret_st=%s efc=%d unh=%d\n",
+               res_mod21_26_ok ? 1 : 0, s51_tiles, s51_cols, s51_rows, s51_fmt,
+               s51_sub, s51_rout, s51_allow, s51_dma,
+               vm38cd_status_str(s51_ret_st), s51_efc ? 1 : 0, s51_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok && res_mod07_10_ok && res_obj_stl_ok && res_mod11_15_ok && res_mod16_20_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok && res_mod07_10_ok && res_obj_stl_ok && res_mod11_15_ok && res_mod16_20_ok && res_mod21_26_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
