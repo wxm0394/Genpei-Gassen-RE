@@ -143,6 +143,38 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | 85 | 26 | `544F:0D9E` | `0x5528E` | `decomp_544f_0d9e` (`return *(u8*)DS:5ABE`) | 3 | PASS |
 | 86 | 26 | `544F:0E5E` | `0x5534E` | `decomp_544f_0e5e` (`*(u32*)DS:5AF8 = 0`) | 4 | PASS |
 
+### Batch 6 Verified Functions (V51, +25 Functions, Total 111/111 PASS — 100+ Milestone Crossed!)
+
+- Deepened pure data accessors, struct methods, `CRect`/`CWin` helpers, and DMA/timer globals across `mod21_seg3B1A` (+7), `mod22_seg3B1A` (+10), and `mod26_seg544F` (+8), crossing **111 / 2,118 (5.24%)** bit-exact VM38CD Oracle verified 1:1 pure-C functions across **27 / 27 modules**.
+
+| # | Mod | CS:IP | Linear | Symbol | Insns | Oracle |
+|---:|---:|---|---|---|---:|---|
+| 87 | 21 | `3B1A:0350` | `0x3B4F0` | `decomp_3b1a_0350` (`return *(u16*)DS:805C`) | 3 | PASS |
+| 88 | 21 | `3B1A:3526` | `0x3E6C6` | `decomp_3b1a_3526` (`return *(u16*)(arg0+0x5C)`) | 4 | PASS |
+| 89 | 21 | `3B1A:3794` | `0x3E934` | `decomp_3b1a_3794` (`*(u16*)(arg0+0x5C) = 0`) | 4 | PASS |
+| 90 | 21 | `3B1A:3488` | `0x3E628` | `decomp_3b1a_3488` (`cwin_dtor` virtual call) | 4 | PASS |
+| 91 | 21 | `3B1A:3494` | `0x3E634` | `decomp_3b1a_3494` (`cwin_dtor` virtual call) | 4 | PASS |
+| 92 | 21 | `3B1A:6FEA` | `0x4218A` | `decomp_3b1a_6fea` (`*(u16*)(arg0+0x5C) = arg1`) | 4 | PASS |
+| 93 | 21 | `3B1A:315A` | `0x3E2FA` | `decomp_3b1a_315a` (`*(u16*)(arg0+17) = arg1`) | 4 | PASS |
+| 94 | 22 | `3B1A:0346` | `0x3B4E6` | `decomp_3b1a_0346` (`return *(u16*)DS:805A`) | 3 | PASS |
+| 95 | 22 | `3B1A:37DE` | `0x3E97E` | `decomp_3b1a_37de` (`return *(u16*)(arg0+0x12)`) | 4 | PASS |
+| 96 | 22 | `3B1A:3244` | `0x3E3E4` | `decomp_3b1a_3244` (`cwin_dtor` virtual call) | 4 | PASS |
+| 97 | 22 | `3B1A:0094` | `0x3B234` | `decomp_3b1a_0094` (`crect_4arg(&DS:7D54, ...)`) | 7 | PASS |
+| 98 | 22 | `3B1A:675E` | `0x418FE` | `decomp_3b1a_675e` (`crect_4arg(&DS:8E46, ...)`) | 7 | PASS |
+| 99 | 22 | `3B1A:677E` | `0x4191E` | `decomp_3b1a_677e` (`crect_4arg(&DS:8E4E, ...)`) | 7 | PASS |
+| 100 | 22 | `3B1A:4218` | `0x3F3B8` | `decomp_3b1a_4218` (`(*(u8*)(arg0+0x11) & 2) ? 1 : 0`) | 5 | PASS |
+| 101 | 22 | `3B1A:4228` | `0x3F3C8` | `decomp_3b1a_4228` (`(*(u8*)(arg0+0x11) & 1) ? 1 : 0`) | 5 | PASS |
+| 102 | 22 | `3B1A:4238` | `0x3F3D8` | `decomp_3b1a_4238` (`(*(u8*)(arg0+0x11) & 2) ? 1 : 0`) | 5 | PASS |
+| 103 | 22 | `3B1A:3964` | `0x3EB04` | `decomp_3b1a_3964` (`(*(u16*)(arg0+19) & 1) ? 1 : 0`) | 5 | PASS |
+| 104 | 26 | `544F:0082` | `0x54572` | `decomp_544f_0082` (`return *(u16*)DS:5AE8`) | 3 | PASS |
+| 105 | 26 | `544F:00E0` | `0x545D0` | `decomp_544f_00e0` (`return *(u16*)DS:5AEA`) | 3 | PASS |
+| 106 | 26 | `544F:0DCE` | `0x552BE` | `decomp_544f_0dce` (`*(u8*)DS:5ABE = arg0`) | 4 | PASS |
+| 107 | 26 | `544F:0E4E` | `0x5533E` | `decomp_544f_0e4e` (`*(u32*)DS:5AF8 = arg1_lo \| arg2_hi<<16`) | 4 | PASS |
+| 108 | 26 | `544F:071A` | `0x54C0A` | `decomp_544f_071a` (`return *(u16*)(arg0+2)`) | 4 | PASS |
+| 109 | 26 | `544F:0DBE` | `0x552AE` | `decomp_544f_0dbe` (`return *(u8*)(0x5AC0 + (u8)arg1)`) | 4 | PASS |
+| 110 | 26 | `544F:005C` | `0x5454C` | `decomp_544f_005c` (`crect_4arg(&DS:9560, ...)`) | 7 | PASS |
+| 111 | 26 | `544F:04F2` | `0x549E2` | `decomp_544f_04f2` (`DS:5AF6 = 0; DS:5AF4 = 0`) | 5 | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:

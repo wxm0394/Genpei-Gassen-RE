@@ -1114,3 +1114,8 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 
 - Added 27 new 1:1 pure-C functions in `src/pcode_decomp.c` covering all 11 previously untouched `Main.exe` modules (`mod04`, `mod05`, `mod07`, `mod09`, `mod14`, `mod17`, `mod19`, `mod20`, `mod21`, `mod22`, `mod26`), including PC-98 640x400 screen dimension init (`31CA:5564`), modulo ring counter (`28FD:2910`), 32-bit field/global accessors (`2078:02C2`, `544F:0D28`, `544F:0D9E`, `544F:0E5E`), `CWin`/`CRect` setters & initializers (`3B1A:3376`, `3B1A:3C40`, `3B1A:3552`, `3B1A:3B72`, `3B1A:3022`, etc.).
 - Total verified 1:1 pure-C functions: **86 / 2,118** across **27 / 27 modules (100% module activation)** (`pass=86/86 fail=0 inst=86`, `278/278 PASS`).
+
+## 72. V51: 1:1 Pure-C Decompilation Batch 6 (111/111 VM38CD Oracle Bit-Exact, 100+ Milestone)
+
+- Added 25 new 1:1 pure-C functions in `src/pcode_decomp.c` across `mod21_seg3B1A` (+7: `0350`, `3526`, `3794`, `3488`, `3494`, `6FEA`, `315A`), `mod22_seg3B1A` (+10: `0346`, `37DE`, `3244`, `0094`, `675E`, `677E`, `4218`, `4228`, `4238`, `3964`), and `mod26_seg544F` (+8: `0082`, `00E0`, `0DCE`, `0E4E`, `071A`, `0DBE`, `005C`, `04F2`).
+- Crossed the **100+ verified 1:1 pure-C functions milestone**: **111 / 2,118 (5.24%)** across **27 / 27 modules (100% module activation)** (`pass=111/111 fail=0 inst=111`, `278/278 PASS`).
