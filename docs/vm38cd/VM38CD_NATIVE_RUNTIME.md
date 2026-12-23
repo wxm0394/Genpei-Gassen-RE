@@ -1092,3 +1092,9 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Translated and verified Batch 1 (**13/13 functions** across 7 modules: `mod00`, `mod08`, `mod10`, `mod15`, `mod18`, `mod23`, `mod24`) against original `Main.exe` bytecode over identical DGROUP + Sndata + `rng_state` + `event_flags` snapshots (FNV-1a 64-bit state hash + return value equality).
 - Fixed a real 38CD interpreter bug caught by the Oracle in `src/vm38cd.c`: `INC_L` (`0x34..0x3D`) now saves the pre-increment value into `vm->tmp` before incrementing, matching `Main.exe` `INC_L` + `PUSH_TMP` (`out_arr[count++]`) semantics.
 - Added Selftest #53 (`resident_v46_pcode_1to1_oracle`) and Regression Check #278 (`278/278 PASS`).
+
+## 68. V47: 1:1 Pure-C Decompilation Batch 2 (25/25 VM38CD Oracle Bit-Exact)
+
+- Audited `dispatch_call_target()` in `src/vm38cd.c` and added exact `nargs` resolution for `28FD:0326` (`0x292F6`), `28FD:17F0` (`0x2A7C0`), and `28FD:1700` (`0x2A6D0`), unblocking bit-exact execution of `28FD:035E` (`kassen_army_power`) and `28FD:180E` (`turn_clan_quota`).
+- Disassembled original 48-byte 16-bit x86 `43B3:0000` (`0x43B30`) and registered `th_43b3_0000_off_in_clan` in `src/vm38cd_hal.c`.
+- Added 12 new 1:1 pure-C functions in `src/pcode_decomp.c` (`28FD:1700`, `28FD:17F0`, `28FD:035E`, `28FD:180E`, plus 8 `mod24_seg43B3` data-layer functions `43B3:4742`, `4754`, `47B0`, `47BC`, `48AC`, `49CC`, `4D6A`, `5394`), bringing total verified 1:1 pure-C functions to **25 / 2,118** across **11 / 27 modules** (`pass=25/25 fail=0 inst=25`, `278/278 PASS`).

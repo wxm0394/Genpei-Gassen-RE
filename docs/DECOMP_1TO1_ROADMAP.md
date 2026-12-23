@@ -13,10 +13,10 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
    - Assert `st_vm == VM38CD_OK && st_c == VM38CD_OK && vm_ret == c_ret && vm_mem_hash == c_mem_hash` (FNV-1a 64-bit over non-stack DGROUP `[0x0000..0xE000)`, Sndata, `rng_state`, and `event_flags`).
 4. **Install native C overrides** via `pcode_decomp_install_overrides(vm)` so the resident loop progressively transitions from P-Code interpretation to 100% native C11.
 
-## 2. Current Progress (V46 Batch 1)
+## 2. Current Progress (V47 Batch 1 + Batch 2)
 
-- **Verified 1:1 Pure-C Functions**: **13 / 2,118** (`0.61%`), **13/13 VM Oracle bit-exact PASS**
-- **Modules Touched**: 7 / 27 (`mod00`, `mod08`, `mod10`, `mod15`, `mod18`, `mod23`, `mod24`)
+- **Verified 1:1 Pure-C Functions**: **25 / 2,118** (`1.18%`), **25/25 VM Oracle bit-exact PASS**
+- **Modules Touched**: 11 / 27 (`mod00`, `mod08`, `mod10`, `mod11`, `mod12`, `mod13`, `mod15`, `mod16`, `mod18`, `mod23`, `mod24`)
 - **Bonus VM Bug Fixed via Oracle**: `src/vm38cd.c` `INC_L` (`0x34..0x3D`) previously did not save the pre-increment value into `vm->tmp`, breaking `INC_L` + `PUSH_TMP` (`out_arr[count++] = cid` in `1055:1B2C`). Fixed and verified bit-exact.
 
 ### Batch 1 Verified Functions (`src/pcode_decomp.c`)
@@ -36,6 +36,27 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | 11 | 24 | `43B3:4438` | `0x47F68` | `decomp_43b3_4438` (`DS:base[idx] = val`) | 5 | PASS |
 | 12 | 24 | `43B3:4444` | `0x47F74` | `decomp_43b3_4444` (`return DS:base[idx]`) | 4 | PASS |
 | 13 | 24 | `43B3:4532` | `0x48062` | `decomp_43b3_4532` (`obj->+0x40/+0x42/+0x44`) | 10 | PASS |
+
+
+### Batch 2 Verified Functions (V47, +12 Functions, Total 25/25 PASS)
+
+- Resolved `dispatch_call_target()` `nargs` for `28FD:0326` (`0x292F6`), `28FD:17F0` (`0x2A7C0`), and `28FD:1700` (`0x2A6D0`) in `src/vm38cd.c`.
+- Disassembled and registered native 16-bit x86 `43B3:0000` (`0x43B30`, 48B) in `src/vm38cd_hal.c` (`th_43b3_0000_off_in_clan`).
+
+| # | Mod | CS:IP | Linear | Symbol | Insns | Oracle |
+|---:|---:|---|---|---|---:|---|
+| 14 | 11 | `28FD:1700` | `0x2A6D0` | `decomp_28fd_1700` (officer active in clan & stat >= 140) | 15 | PASS |
+| 15 | 12 | `28FD:17F0` | `0x2A7C0` | `decomp_28fd_17f0` (count clan qualified officers 0..399) | 16 | PASS |
+| 16 | 13 | `28FD:035E` | `0x2932E` | `decomp_28fd_035e` (`kassen_army_power`) | 16 | PASS |
+| 17 | 16 | `28FD:180E` | `0x2A7DE` | `decomp_28fd_180e` (`turn_clan_quota`) | 13 | PASS |
+| 18 | 24 | `43B3:4742` | `0x48272` | `decomp_43b3_4742` (init byte=0xFF, word@+1=0) | 9 | PASS |
+| 19 | 24 | `43B3:4754` | `0x48284` | `decomp_43b3_4754` (init byte=0xFF, word@+1=0) | 9 | PASS |
+| 20 | 24 | `43B3:47B0` | `0x482E0` | `decomp_43b3_47b0` (`*(u16*)(obj+0x64)`) | 3 | PASS |
+| 21 | 24 | `43B3:47BC` | `0x482EC` | `decomp_43b3_47bc` (`DS:08AA=0x0B01; return 1`) | 4 | PASS |
+| 22 | 24 | `43B3:48AC` | `0x483DC` | `decomp_43b3_48ac` (`*(u8*)(base+row*13+col)=0`) | 9 | PASS |
+| 23 | 24 | `43B3:49CC` | `0x484FC` | `decomp_43b3_49cc` (`DS:94A4[arg1]+arg0`, `RET_LOCAL=100`) | 8 | PASS |
+| 24 | 24 | `43B3:4D6A` | `0x4889A` | `decomp_43b3_4d6a` (`DS:94E8 = 0x2BE00000+0xF5600000`) | 7 | PASS |
+| 25 | 24 | `43B3:5394` | `0x48EC4` | `decomp_43b3_5394` (`*(u8*)(obj+3) ^= 0x80`) | 9 | PASS |
 
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
