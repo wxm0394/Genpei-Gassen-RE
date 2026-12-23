@@ -1098,3 +1098,8 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Audited `dispatch_call_target()` in `src/vm38cd.c` and added exact `nargs` resolution for `28FD:0326` (`0x292F6`), `28FD:17F0` (`0x2A7C0`), and `28FD:1700` (`0x2A6D0`), unblocking bit-exact execution of `28FD:035E` (`kassen_army_power`) and `28FD:180E` (`turn_clan_quota`).
 - Disassembled original 48-byte 16-bit x86 `43B3:0000` (`0x43B30`) and registered `th_43b3_0000_off_in_clan` in `src/vm38cd_hal.c`.
 - Added 12 new 1:1 pure-C functions in `src/pcode_decomp.c` (`28FD:1700`, `28FD:17F0`, `28FD:035E`, `28FD:180E`, plus 8 `mod24_seg43B3` data-layer functions `43B3:4742`, `4754`, `47B0`, `47BC`, `48AC`, `49CC`, `4D6A`, `5394`), bringing total verified 1:1 pure-C functions to **25 / 2,118** across **11 / 27 modules** (`pass=25/25 fail=0 inst=25`, `278/278 PASS`).
+
+## 69. V48: 1:1 Pure-C Decompilation Batch 3 (43/43 VM38CD Oracle Bit-Exact)
+
+- Added exact 1-arg `nargs` resolution for `mod24` internal `fl=0x0060` calls (`43B3:45BA`, `43B3:46CE`, `43B3:4742`, `43B3:4754`, `43B3:48BE`) in `src/vm38cd.c`.
+- Added 18 new 1:1 pure-C functions in `src/pcode_decomp.c` (`mod24_seg43B3`: `4492`, `4516`, `4524`, `4546`, `4650`, `484C`, `485A`, `45BA`, `46CE`, `45A6`, `46BA`, `4394`, `4726`, `4960`, `4D54`, `5388`, `48BE`, `4940`), lifting `mod24_seg43B3` verified 1:1 coverage from `11/48` (`22.9%`) to **`29/48` (`60.4%`)** and total verified 1:1 pure-C functions to **43 / 2,118** across **11 / 27 modules** (`pass=43/43 fail=0 inst=43`, `278/278 PASS`).

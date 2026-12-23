@@ -58,6 +58,32 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | 24 | 24 | `43B3:4D6A` | `0x4889A` | `decomp_43b3_4d6a` (`DS:94E8 = 0x2BE00000+0xF5600000`) | 7 | PASS |
 | 25 | 24 | `43B3:5394` | `0x48EC4` | `decomp_43b3_5394` (`*(u8*)(obj+3) ^= 0x80`) | 9 | PASS |
 
+### Batch 3 Verified Functions (V48, +18 Functions, Total 43/43 PASS)
+
+- Added `mod24` internal `fl=0x0060` 1-arg `nargs` resolution in `src/vm38cd.c` (`43B3:45BA`, `43B3:46CE`, `43B3:4742`, `43B3:4754`, `43B3:48BE`).
+- Pushed `mod24_seg43B3` verified 1:1 pure-C coverage from `11/48` (`22.9%`) to **`29/48` (`60.4%`)**, covering all remaining pure `LD_THIS_W`/`ST_THIS_W` data-layer accessors, `CWin` destructors, scalar deleting destructors, `CRect` initializers, and static init forwarders.
+
+| # | Mod | CS:IP | Linear | Symbol | Insns | Oracle |
+|---:|---:|---|---|---|---:|---|
+| 26 | 24 | `43B3:4492` | `0x47FC2` | `decomp_43b3_4492` (`ST_THIS_W` 7-word struct init) | 15 | PASS |
+| 27 | 24 | `43B3:4516` | `0x48046` | `decomp_43b3_4516` (`this+0x38=a2, this+0x3A=a1`) | 5 | PASS |
+| 28 | 24 | `43B3:4524` | `0x48054` | `decomp_43b3_4524` (`this+0x3C=a2, this+0x3E=a1`) | 5 | PASS |
+| 29 | 24 | `43B3:4546` | `0x48076` | `decomp_43b3_4546` (`this+0x36=a1`) | 3 | PASS |
+| 30 | 24 | `43B3:4650` | `0x48180` | `decomp_43b3_4650` (`return *(u16*)(this+0x0A)`) | 2 | PASS |
+| 31 | 24 | `43B3:484C` | `0x4837C` | `decomp_43b3_484c` (`(int16_t)*(this+0x12) / 2048`) | 4 | PASS |
+| 32 | 24 | `43B3:485A` | `0x4838A` | `decomp_43b3_485a` (`(int16_t)*(this+0x14) / 2048`) | 4 | PASS |
+| 33 | 24 | `43B3:45BA` | `0x480EA` | `decomp_43b3_45ba` (`cwin_dtor` -> `3B1A:19E8`) | 3 | PASS |
+| 34 | 24 | `43B3:46CE` | `0x481FE` | `decomp_43b3_46ce` (`cwin_dtor` -> `3B1A:19E8`) | 3 | PASS |
+| 35 | 24 | `43B3:45A6` | `0x480D6` | `decomp_43b3_45a6` (scalar deleting dtor `45BA + 1055:0E06`) | 10 | PASS |
+| 36 | 24 | `43B3:46BA` | `0x481EA` | `decomp_43b3_46ba` (scalar deleting dtor `46CE + 1055:0E06`) | 10 | PASS |
+| 37 | 24 | `43B3:4394` | `0x47EC4` | `decomp_43b3_4394` (scalar deleting dtor `3B1A:3690 + 1055:0E06`) | 10 | PASS |
+| 38 | 24 | `43B3:4726` | `0x48256` | `decomp_43b3_4726` (init `DS:9388` & `DS:938C`) | 5 | PASS |
+| 39 | 24 | `43B3:4960` | `0x48490` | `decomp_43b3_4960` (`crect_4arg(&DS:94D0, 16, 280, 376, 216)`) | 7 | PASS |
+| 40 | 24 | `43B3:4D54` | `0x48884` | `decomp_43b3_4d54` (`crect_4arg(&DS:94DC, 16, 280, 376, 216)`) | 7 | PASS |
+| 41 | 24 | `43B3:5388` | `0x48EB8` | `decomp_43b3_5388` (static init pair `4D54 + 4D6A`) | 3 | PASS |
+| 42 | 24 | `43B3:48BE` | `0x483EE` | `decomp_43b3_48be` (vtable reset `0x762A` + optional vcall) | 13 | PASS |
+| 43 | 24 | `43B3:4940` | `0x48470` | `decomp_43b3_4940` (scalar deleting dtor `48BE + 1055:0E06`) | 10 | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:

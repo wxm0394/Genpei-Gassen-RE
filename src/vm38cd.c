@@ -742,6 +742,11 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     else if (nargs == 0 && callee->lin == 0x292F6u && vm->osp >= 1) nargs = 1; /* 28FD:0326 */
     else if (nargs == 0 && callee->lin == 0x2A7C0u && vm->osp >= 1) nargs = 1; /* 28FD:17F0 */
     else if (nargs == 0 && callee->lin == 0x2A6D0u && vm->osp >= 2) nargs = 2; /* 28FD:1700 */
+    else if (nargs == 0 && callee->lin == 0x480EAu && vm->osp >= 1) nargs = 1; /* 43B3:45BA */
+    else if (nargs == 0 && callee->lin == 0x481FEu && vm->osp >= 1) nargs = 1; /* 43B3:46CE */
+    else if (nargs == 0 && callee->lin == 0x48272u && vm->osp >= 1) nargs = 1; /* 43B3:4742 */
+    else if (nargs == 0 && callee->lin == 0x48284u && vm->osp >= 1) nargs = 1; /* 43B3:4754 */
+    else if (nargs == 0 && callee->lin == 0x483EEu && vm->osp >= 1) nargs = 1; /* 43B3:48BE */
     if (nargs > 16) nargs = 16;
     if (nargs > vm->osp) nargs = vm->osp;
 
