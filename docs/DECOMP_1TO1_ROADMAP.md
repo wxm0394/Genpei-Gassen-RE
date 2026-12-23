@@ -299,6 +299,41 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | 199 | 23 | `43B3:46E8` | `0x48218` | `decomp_43b3_46e8` (scalar deleting dtor `28FD:25EA + 1055:0E06`) | 10 | PASS |
 | 200 | 23 | `43B3:46FC` | `0x4822C` | `decomp_43b3_46fc` (scalar deleting dtor `28FD:281E + 1055:0E06`) | 10 | PASS |
 
+### Batch 11 Verified Functions (V56, +27 Functions, Total 227/227 PASS — **10%+ Milestone (10.72%)** & `mod26` 38/75 = 50.7%!)
+
+- Added 3 internal `nargs` entries in `src/vm38cd.c` for `mod26` (`544F:08DC`, `544F:05F2`, `544F:05B2`).
+- Swept **27 functions** in `mod26_seg544F` (`#201..#227`), lifting `mod26_seg544F` from `11/75 (14.7%)` to **`38 / 75 = 50.7%`** (7th module at >= 50% coverage) and crossing the **10% overall milestone**: **`227 / 2,118` (`10.72%`)** across **27 / 27 modules**.
+
+| # | Mod | CS:IP | Linear | Symbol | Insns | Oracle |
+|---:|---:|---|---|---|---:|---|
+| 201 | 26 | `544F:0072` | `0x54562` | `decomp_544f_0072` (empty void `RET`) | 1 | PASS |
+| 202 | 26 | `544F:007A` | `0x5456A` | `decomp_544f_007a` (empty void `RET`) | 1 | PASS |
+| 203 | 26 | `544F:04EA` | `0x549DA` | `decomp_544f_04ea` (empty void `RET`) | 1 | PASS |
+| 204 | 26 | `544F:0E6A` | `0x5535A` | `decomp_544f_0e6a` (empty void `RET`) | 1 | PASS |
+| 205 | 26 | `544F:0E72` | `0x55362` | `decomp_544f_0e72` (empty void `RET`) | 1 | PASS |
+| 206 | 26 | `544F:0EA6` | `0x55396` | `decomp_544f_0ea6` (empty void `RET`) | 1 | PASS |
+| 207 | 26 | `544F:0CFA` | `0x551EA` | `decomp_544f_0cfa` (`return 0`) | 2 | PASS |
+| 208 | 26 | `544F:0D04` | `0x551F4` | `decomp_544f_0d04` (`return 0`) | 2 | PASS |
+| 209 | 26 | `544F:0D6C` | `0x5525C` | `decomp_544f_0d6c` (forwarder -> `544F:00E0`, `*(u16*)DS:5AEA`) | 2 | PASS |
+| 210 | 26 | `544F:0D76` | `0x55266` | `decomp_544f_0d76` (`return 1`) | 2 | PASS |
+| 211 | 26 | `544F:0D80` | `0x55270` | `decomp_544f_0d80` (`return 0`) | 2 | PASS |
+| 212 | 26 | `544F:0D8A` | `0x5527A` | `decomp_544f_0d8a` (`return 1`) | 2 | PASS |
+| 213 | 26 | `544F:0D94` | `0x55284` | `decomp_544f_0d94` (`return 1`) | 2 | PASS |
+| 214 | 26 | `544F:0EAE` | `0x5539E` | `decomp_544f_0eae` (forwarder -> `544F:005C` `crect DS:9560`) | 2 | PASS |
+| 215 | 26 | `544F:08DC` | `0x54DCC` | `decomp_544f_08dc` (`dos_close(*(self+4))` via `1055:095E`) | 7 | PASS |
+| 216 | 26 | `544F:09EE` | `0x54EDE` | `decomp_544f_09ee` (`*(u16*)(self+13) = 0`) | 7 | PASS |
+| 217 | 26 | `544F:0DAA` | `0x5529A` | `decomp_544f_0daa` (`(*(u16*)DS:5ABA) ? *(u8*)DS:5ABC : 0xFF`) | 9 | PASS |
+| 218 | 26 | `544F:0996` | `0x54E86` | `decomp_544f_0996` (`dos_lseek(*(self+4), off32, whence)` via `1055:09C7`) | 11 | PASS |
+| 219 | 26 | `544F:0AEA` | `0x54FDA` | `decomp_544f_0aea` (`if (*(self+13) == 0) 544F:08DC(self)`) | 11 | PASS |
+| 220 | 26 | `544F:0EB8` | `0x553A8` | `decomp_544f_0eb8` (`unsigned min16(arg0, arg1)`) | 12 | PASS |
+| 221 | 26 | `544F:0C46` | `0x55136` | `decomp_544f_0c46` (`invoke DS:5AF8 callback if non-null else 0`) | 13 | PASS |
+| 222 | 26 | `544F:0C2A` | `0x5511A` | `decomp_544f_0c2a` (`close file & free buffer *(self+6)`) | 14 | PASS |
+| 223 | 26 | `544F:0D0E` | `0x551FE` | `decomp_544f_0d0e` (`query timer/status via 31CA:6026 if DS:5AEA != 0`) | 16 | PASS |
+| 224 | 26 | `544F:0B62` | `0x55052` | `decomp_544f_0b62` (`if (*(self+13)) return 544F:05F2(self+6, arg1) else 0`) | 17 | PASS |
+| 225 | 26 | `544F:0B02` | `0x54FF2` | `decomp_544f_0b02` (`if (*(self+13)) { 544F:05B2(self+6); *(self+13)=0; }`) | 19 | PASS |
+| 226 | 26 | `544F:00EA` | `0x545DA` | `decomp_544f_00ea` (`reset DS:5ABA=0, DS:5ABC=0xFF`) | 22 | PASS |
+| 227 | 26 | `544F:0D34` | `0x55224` | `decomp_544f_0d34` (`DMA block count calc -> DS:5AF6`) | 32 | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:

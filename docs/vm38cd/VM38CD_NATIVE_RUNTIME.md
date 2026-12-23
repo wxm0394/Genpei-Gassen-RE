@@ -1145,3 +1145,9 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Added 17 `nargs=1` entries in `src/vm38cd.c` for `mod23` internal `fl=0x0060` destructors and cross-module destructor callees.
 - Added 40 new 1:1 pure-C functions in `src/pcode_decomp.c` (`#161..#200`, plus shared `decomp_scalar_dtor_helper`) sweeping `mod23_seg43B3` battle data accessors, 16/32-bit struct setters, `CRect`/string/free helpers, destructor forwarders, and scalar deleting destructors.
 - `mod23_seg43B3` leaps from `3/70 (4.3%)` to **`43 / 70 (61.4%)`**; total verified 1:1 pure-C functions cross the **200+ milestone**: **`200 / 2,118 (9.44%)`** across **27 / 27 modules** (`pass=200/200 fail=0 inst=200`, `278/278 PASS`).
+
+## 77. V56: 1:1 Pure-C Decompilation Batch 11 (227/227 VM38CD Oracle Bit-Exact, 10%+ Milestone at 10.72%, `mod26` 38/75 = 50.7%)
+
+- Added 3 internal `nargs` entries in `src/vm38cd.c` for `mod26` (`544F:08DC`, `544F:05F2`, `544F:05B2`).
+- Added 27 new 1:1 pure-C functions in `src/pcode_decomp.c` (`#201..#227`) sweeping `mod26_seg544F` system stubs, status getters, DOS file close/lseek wrappers (`544F:08DC`, `0996`, `0AEA`, `0C2A`), stream/callback/timer helpers (`544F:0B02`, `0B62`, `0C46`, `0D0E`, `0DAA`, `0EB8`, `00EA`), and DMA block count calculator (`544F:0D34`).
+- `mod26_seg544F` leaps from `11/75 (14.7%)` to **`38 / 75 (50.7%)`**; total verified 1:1 pure-C functions cross the **10% overall milestone**: **`227 / 2,118 (10.72%)`** across **27 / 27 modules** (`pass=227/227 fail=0 inst=227`, `278/278 PASS`).
