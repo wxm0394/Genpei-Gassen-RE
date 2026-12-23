@@ -175,6 +175,31 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | 110 | 26 | `544F:005C` | `0x5454C` | `decomp_544f_005c` (`crect_4arg(&DS:9560, ...)`) | 7 | PASS |
 | 111 | 26 | `544F:04F2` | `0x549E2` | `decomp_544f_04f2` (`DS:5AF6 = 0; DS:5AF4 = 0`) | 5 | PASS |
 
+### Batch 7 Verified Functions (V52, +16 Functions, Total 127/127 PASS — `mod24_seg43B3` 45/48 = 93.8%, 100% Non-Modal Cleared!)
+
+- Disassembled and implemented 2 native 16-bit x86 helpers in `src/vm38cd_hal.c`: `18A6:2508` (`th_18a6_2508_ctor`, 47B C++ constructor) and `43B3:7286` (`th_43b3_7286_side_troops`, 147B `BattleGrid::total_troops_plus1`).
+- Translated and bit-exact verified **16 more functions** in `mod24_seg43B3` (bringing `mod24_seg43B3` to **45 / 48 = 93.8%** — 100% of all non-modal functions in `mod24`, including the 135-insn Battle AI Command & Rout Selector `43B3:4BCC`, 83-insn Battle Duel/Event Officer Picker `43B3:5172`, and 40-insn Active Battle Officer Picker `43B3:4DD4`; only the 3 interactive modal dialog loops `43B3:4A50`, `43B3:51E6`, `43B3:537A` remain).
+- Total verified 1:1 pure-C functions: **127 / 2,118 (6.00%)** across **27 / 27 modules**.
+
+| # | Mod | CS:IP | Linear | Symbol | Insns | Oracle |
+|---:|---:|---|---|---|---:|---|
+| 112 | 24 | `43B3:44C4` | `0x47FF4` | `decomp_43b3_44c4` (dtor forwarder -> `1055:5B32`) | 3 | PASS |
+| 113 | 24 | `43B3:459A` | `0x480CA` | `decomp_43b3_459a` (dtor forwarder -> `3B1A:3238`) | 3 | PASS |
+| 114 | 24 | `43B3:462A` | `0x4815A` | `decomp_43b3_462a` (dtor forwarder -> `3B1A:31AC`) | 3 | PASS |
+| 115 | 24 | `43B3:46AE` | `0x481DE` | `decomp_43b3_46ae` (dtor forwarder -> `3B1A:3488`) | 3 | PASS |
+| 116 | 24 | `43B3:4954` | `0x48484` | `decomp_43b3_4954` (dtor forwarder -> `3B1A:3488`) | 3 | PASS |
+| 117 | 24 | `43B3:4736` | `0x48266` | `decomp_43b3_4736` (static init `43B3:4710` + `43B3:4726`) | 3 | PASS |
+| 118 | 24 | `43B3:4D48` | `0x48878` | `decomp_43b3_4d48` (static init `43B3:4960` + `43B3:4976`) | 3 | PASS |
+| 119 | 24 | `43B3:43BC` | `0x47EEC` | `decomp_43b3_43bc` (ctor: `3B1A:3458` + vtable `0x6FD6`) | 6 | PASS |
+| 120 | 24 | `43B3:43A8` | `0x47ED8` | `decomp_43b3_43a8` (scalar deleting dtor `18A6:4F5A` + `1055:0E06`) | 10 | PASS |
+| 121 | 24 | `43B3:44B0` | `0x47FE0` | `decomp_43b3_44b0` (scalar deleting dtor `43B3:44C4` + `1055:0E06`) | 10 | PASS |
+| 122 | 24 | `43B3:45C6` | `0x480F6` | `decomp_43b3_45c6` (scalar deleting dtor `2078:4AF4` + `1055:0E06`) | 10 | PASS |
+| 123 | 24 | `43B3:47CA` | `0x482FA` | `decomp_43b3_47ca` (scalar deleting dtor `43B3:459A` + `1055:0E06`) | 10 | PASS |
+| 124 | 24 | `43B3:4636` | `0x48166` | `decomp_43b3_4636` (ctor: `18A6:2508` + vtable `0x73FA` + fields `+6/+8/+10`) | 12 | PASS |
+| 125 | 24 | `43B3:4DD4` | `0x48904` | `decomp_43b3_4dd4` (pick active battle officer passing `43B3:12CA`) | 40 | PASS |
+| 126 | 24 | `43B3:5172` | `0x48CA2` | `decomp_43b3_5172` (pick battle officer for duel/event if outnumbered) | 83 | PASS |
+| 127 | 24 | `43B3:4BCC` | `0x486FC` | `decomp_43b3_4bcc` (battle AI command & rout selector: 0/1/2/3/4) | 135 | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:
