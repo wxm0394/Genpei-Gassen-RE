@@ -251,6 +251,54 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | 159 | 0 | `1055:77A4` | `0x17CF4` | `decomp_1055_77a4` (count `-1`-terminated u16 array up to 256) | 16 | PASS |
 | 160 | 0 | `1055:7786` | `0x17CD6` | `decomp_1055_7786` (fill u16 array with `0xFFFF`) | 15 | PASS |
 
+### Batch 10 Verified Functions (V55, +40 Functions, Total 200/200 PASS — 200+ Milestone & `mod23` 43/70 = 61.4%!)
+
+- Added 17 `nargs=1` entries in `src/vm38cd.c` for `mod23` internal `fl=0x0060` destructors and cross-module destructor callees (`43B3:4388/43CC/456E/458E/47F2/4912/462A/46AE/4954`, `3B1A:3468`, `18A6:5750/6626`, `2078:4D1A/5096/532C`, `28FD:25EA/281E`).
+- Swept **40 functions** in `mod23_seg43B3` (`#161..#200`), lifting `mod23_seg43B3` from `3/70 (4.3%)` to **`43 / 70 = 61.4%`** and crossing the **200+ verified 1:1 pure-C functions milestone**: **`200 / 2,118` (`9.44%`)** across **27 / 27 modules**.
+
+| # | Mod | CS:IP | Linear | Symbol | Insns | Oracle |
+|---:|---:|---|---|---|---:|---|
+| 161 | 23 | `43B3:436A` | `0x47E9A` | `decomp_43b3_436a` (`return *(u8*)(self+0)`) | 3 | PASS |
+| 162 | 23 | `43B3:44E4` | `0x48014` | `decomp_43b3_44e4` (`return *(u16*)(self+0x62)`) | 3 | PASS |
+| 163 | 23 | `43B3:450E` | `0x4803E` | `decomp_43b3_450e` (empty void `RET`) | 1 | PASS |
+| 164 | 23 | `43B3:4552` | `0x48082` | `decomp_43b3_4552` (empty void `RET`) | 1 | PASS |
+| 165 | 23 | `43B3:4666` | `0x48196` | `decomp_43b3_4666` (`return *(u16*)(self+0x5E)`) | 3 | PASS |
+| 166 | 23 | `43B3:4680` | `0x481B0` | `decomp_43b3_4680` (`*(u16*)(self+0x38) = arg1`) | 3 | PASS |
+| 167 | 23 | `43B3:468C` | `0x481BC` | `decomp_43b3_468c` (`*(u16*)(self+0x36) = (arg1!=0)?1:0`) | 6 | PASS |
+| 168 | 23 | `43B3:4766` | `0x48296` | `decomp_43b3_4766` (`self+0x0E/0x10/0x12 = arg3/arg2/arg1`) | 7 | PASS |
+| 169 | 23 | `43B3:4778` | `0x482A8` | `decomp_43b3_4778` (`self+0x14/0x18/0x1C` 3x u32 setter, 7 args) | 7 | PASS |
+| 170 | 23 | `43B3:478C` | `0x482BC` | `decomp_43b3_478c` (`self+0x20/0x22/0x24 = arg3/arg2/arg1`) | 7 | PASS |
+| 171 | 23 | `43B3:479E` | `0x482CE` | `decomp_43b3_479e` (`if *(self+0x60) DS:08AA=0x0B01; return 1`) | 7 | PASS |
+| 172 | 23 | `43B3:47FE` | `0x4832E` | `decomp_43b3_47fe` (`return *(u16*)(self+0x4E)`) | 3 | PASS |
+| 173 | 23 | `43B3:4922` | `0x48452` | `decomp_43b3_4922` (`return 0`) | 2 | PASS |
+| 174 | 23 | `43B3:4976` | `0x484A6` | `decomp_43b3_4976` (`DS:94D8 = 0x2BE00000 + 0xF5600000`) | 7 | PASS |
+| 175 | 23 | `43B3:4710` | `0x48240` | `decomp_43b3_4710` (`crect_4arg(&DS:933A, 16, 280, 376, 216)`) | 7 | PASS |
+| 176 | 23 | `43B3:4672` | `0x481A2` | `decomp_43b3_4672` (`strcpy(self+64, arg1)` via `1055:0EB4`) | 5 | PASS |
+| 177 | 23 | `43B3:46DA` | `0x4820A` | `decomp_43b3_46da` (`strcpy(*(self+0x36), arg1)` via `1055:0EB4`) | 4 | PASS |
+| 178 | 23 | `43B3:4912` | `0x48442` | `decomp_43b3_4912` (`free(*(self+169))` via `1055:0E06`) | 6 | PASS |
+| 179 | 23 | `43B3:48F2` | `0x48422` | `decomp_43b3_48f2` (scalar deleting dtor `43B3:4912 + 1055:0E06`) | 10 | PASS |
+| 180 | 23 | `43B3:4388` | `0x47EB8` | `decomp_43b3_4388` (dtor forwarder -> `3B1A:31AC`) | 3 | PASS |
+| 181 | 23 | `43B3:4374` | `0x47EA4` | `decomp_43b3_4374` (scalar deleting dtor `43B3:4388 + 1055:0E06`) | 10 | PASS |
+| 182 | 23 | `43B3:43CC` | `0x47EFC` | `decomp_43b3_43cc` (dtor forwarder -> `3B1A:3468`) | 3 | PASS |
+| 183 | 23 | `43B3:43D8` | `0x47F08` | `decomp_43b3_43d8` (scalar deleting dtor `43B3:43CC + 1055:0E06`) | 10 | PASS |
+| 184 | 23 | `43B3:456E` | `0x4809E` | `decomp_43b3_456e` (dtor forwarder -> `3B1A:19E8`) | 3 | PASS |
+| 185 | 23 | `43B3:455A` | `0x4808A` | `decomp_43b3_455a` (scalar deleting dtor `43B3:456E + 1055:0E06`) | 10 | PASS |
+| 186 | 23 | `43B3:458E` | `0x480BE` | `decomp_43b3_458e` (dtor forwarder -> `3B1A:3238`) | 3 | PASS |
+| 187 | 23 | `43B3:457A` | `0x480AA` | `decomp_43b3_457a` (scalar deleting dtor `43B3:458E + 1055:0E06`) | 10 | PASS |
+| 188 | 23 | `43B3:47F2` | `0x48322` | `decomp_43b3_47f2` (dtor forwarder -> `3B1A:3238`) | 3 | PASS |
+| 189 | 23 | `43B3:47DE` | `0x4830E` | `decomp_43b3_47de` (scalar deleting dtor `43B3:47F2 + 1055:0E06`) | 10 | PASS |
+| 190 | 23 | `43B3:4906` | `0x48436` | `decomp_43b3_4906` (dtor forwarder -> `3B1A:3488`) | 3 | PASS |
+| 191 | 23 | `43B3:4616` | `0x48146` | `decomp_43b3_4616` (scalar deleting dtor `43B3:462A + 1055:0E06`) | 10 | PASS |
+| 192 | 23 | `43B3:469A` | `0x481CA` | `decomp_43b3_469a` (scalar deleting dtor `43B3:46AE + 1055:0E06`) | 10 | PASS |
+| 193 | 23 | `43B3:492C` | `0x4845C` | `decomp_43b3_492c` (scalar deleting dtor `43B3:4954 + 1055:0E06`) | 10 | PASS |
+| 194 | 23 | `43B3:4450` | `0x47F80` | `decomp_43b3_4450` (scalar deleting dtor `18A6:5750 + 1055:0E06`) | 10 | PASS |
+| 195 | 23 | `43B3:44D0` | `0x48000` | `decomp_43b3_44d0` (scalar deleting dtor `18A6:6626 + 1055:0E06`) | 10 | PASS |
+| 196 | 23 | `43B3:45DA` | `0x4810A` | `decomp_43b3_45da` (scalar deleting dtor `2078:4D1A + 1055:0E06`) | 10 | PASS |
+| 197 | 23 | `43B3:45EE` | `0x4811E` | `decomp_43b3_45ee` (scalar deleting dtor `2078:5096 + 1055:0E06`) | 10 | PASS |
+| 198 | 23 | `43B3:4602` | `0x48132` | `decomp_43b3_4602` (scalar deleting dtor `2078:532C + 1055:0E06`) | 10 | PASS |
+| 199 | 23 | `43B3:46E8` | `0x48218` | `decomp_43b3_46e8` (scalar deleting dtor `28FD:25EA + 1055:0E06`) | 10 | PASS |
+| 200 | 23 | `43B3:46FC` | `0x4822C` | `decomp_43b3_46fc` (scalar deleting dtor `28FD:281E + 1055:0E06`) | 10 | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:

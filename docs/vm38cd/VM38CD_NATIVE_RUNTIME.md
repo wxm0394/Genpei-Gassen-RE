@@ -1139,3 +1139,9 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Widened `PcodeDecompEntry.sample_args[4]` -> `sample_args[8]` in `include/pcode_decomp.h` (internal struct only) to support 5-arg and 7-arg Oracle verification entries.
 - Disassembled and registered 6 native 16-bit x86 helpers in `src/vm38cd_hal.c` (`43B3:3AE8`, `43B3:429A`, `43B3:0EE2`, `3B1A:1822`, `43B3:707A`, `43B3:2ED6`) and added 4 `nargs` entries in `src/vm38cd.c` (`0x17CF4`, `0x17CD6`, `0x16DBA`, `0x3EDE0`).
 - Added 10 new 1:1 pure-C functions in `src/pcode_decomp.c` across `mod25_seg4C33` (+1 -> **22 / 29 = 75.9%**), `mod16_seg28FD` (+3 -> **10 / 20 = 50.0%**), `mod01_seg1055` (+4 -> **9 / 18 = 50.0%**), and `mod00_seg1055` (+2 -> **6 / 197 = 3.0%**), reaching **160 / 2,118 (7.55%)** across **27 / 27 modules** (`pass=160/160 fail=0 inst=160`, `278/278 PASS`).
+
+## 76. V55: 1:1 Pure-C Decompilation Batch 10 (200/200 VM38CD Oracle Bit-Exact, 200+ Milestone, `mod23` 43/70 = 61.4%)
+
+- Added 17 `nargs=1` entries in `src/vm38cd.c` for `mod23` internal `fl=0x0060` destructors and cross-module destructor callees.
+- Added 40 new 1:1 pure-C functions in `src/pcode_decomp.c` (`#161..#200`, plus shared `decomp_scalar_dtor_helper`) sweeping `mod23_seg43B3` battle data accessors, 16/32-bit struct setters, `CRect`/string/free helpers, destructor forwarders, and scalar deleting destructors.
+- `mod23_seg43B3` leaps from `3/70 (4.3%)` to **`43 / 70 (61.4%)`**; total verified 1:1 pure-C functions cross the **200+ milestone**: **`200 / 2,118 (9.44%)`** across **27 / 27 modules** (`pass=200/200 fail=0 inst=200`, `278/278 PASS`).
