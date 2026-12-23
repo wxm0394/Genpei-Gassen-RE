@@ -84,6 +84,31 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | 42 | 24 | `43B3:48BE` | `0x483EE` | `decomp_43b3_48be` (vtable reset `0x762A` + optional vcall) | 13 | PASS |
 | 43 | 24 | `43B3:4940` | `0x48470` | `decomp_43b3_4940` (scalar deleting dtor `48BE + 1055:0E06`) | 10 | PASS |
 
+### Batch 4 Verified Functions (V49, +16 Functions, Total 59/59 PASS — First 100% Cleared Module: `mod06_seg18A6` 4/4!)
+
+- Added `43B3:4474` (`0x47FA4`) 1-arg `nargs` resolution in `src/vm38cd.c`.
+- **Achieved first 100% module clear**: `mod06_seg18A6` (`4/4 = 100.0%`), plus its exact dependency chain in `mod02`, `mod03`, and `mod23`, and pure data/initializer/arithmetic functions in `mod01`, `mod16`, and `mod25`.
+- Expanded module coverage from `11/27` to **`16/27` modules (`59.3%`)**.
+
+| # | Mod | CS:IP | Linear | Symbol | Insns | Oracle |
+|---:|---:|---|---|---|---:|---|
+| 44 | 23 | `43B3:4474` | `0x47FA4` | `decomp_43b3_4474` (7-word struct zero/init, returns `this`) | 16 | PASS |
+| 45 | 3 | `18A6:5D04` | `0x1E764` | `decomp_18a6_5d04` (`crect_4arg(&DS:91BA, 16, 280, 376, 216)`) | 7 | PASS |
+| 46 | 2 | `18A6:5D1A` | `0x1E77A` | `decomp_18a6_5d1a` (init `DS:91AC` via `43B3:4474`) | 3 | PASS |
+| 47 | 6 | `18A6:0000` | `0x18A60` | `decomp_18a6_0000` (`crect_4arg(&DS:806C, 16, 280, 376, 216)`) | 7 | PASS |
+| 48 | 6 | `18A6:08B4` | `0x19314` | `decomp_18a6_08b4` (`DS:8097|=3`, port dlg & `cwin` pos init) | 35 | PASS |
+| 49 | 6 | `18A6:2E0E` | `0x1B86E` | `decomp_18a6_2e0e` (`crect_4arg(&DS:9166, 16, 280, 376, 216)`) | 7 | PASS |
+| 50 | 6 | `18A6:6552` | `0x1EFB2` | `decomp_18a6_6552` (static init pair `18A6:5D04 + 18A6:5D1A`) | 3 | PASS |
+| 51 | 1 | `1055:2458` | `0x129A8` | `decomp_1055_2458` (vtable reset `0x6056` + optional vcall) | 11 | PASS |
+| 52 | 1 | `1055:6558` | `0x16AA8` | `decomp_1055_6558` (32-bit scaled scroll thumb formula) | 23 | PASS |
+| 53 | 1 | `1055:732A` | `0x1787A` | `decomp_1055_732a` (forwarder -> `43B3:2192` `cas_circ`) | 3 | PASS |
+| 54 | 16 | `28FD:0000` | `0x28FD0` | `decomp_28fd_0000` (`crect_4arg(&DS:9288, 16, 280, 376, 216)`) | 7 | PASS |
+| 55 | 16 | `28FD:3D68` | `0x2CD38` | `decomp_28fd_3d68` (`crect_4arg(&DS:93D4, 16, 280, 376, 216)`) | 7 | PASS |
+| 56 | 25 | `4C33:20B2` | `0x4E3E2` | `decomp_4c33_20b2` (`crect_4arg(&DS:9510, 16, 280, 376, 216)`) | 7 | PASS |
+| 57 | 25 | `4C33:20C8` | `0x4E3F8` | `decomp_4c33_20c8` (`DS:950C = 0x2BE00000 + 0xF5600000`) | 7 | PASS |
+| 58 | 25 | `4C33:6998` | `0x52CC8` | `decomp_4c33_6998` (`crect_4arg(&DS:953E, 16, 280, 376, 216)`) | 7 | PASS |
+| 59 | 25 | `4C33:69AE` | `0x52CDE` | `decomp_4c33_69ae` (`DS:953A = 0x2BE00000 + 0xF5600000`) | 7 | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:

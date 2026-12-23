@@ -1103,3 +1103,9 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 
 - Added exact 1-arg `nargs` resolution for `mod24` internal `fl=0x0060` calls (`43B3:45BA`, `43B3:46CE`, `43B3:4742`, `43B3:4754`, `43B3:48BE`) in `src/vm38cd.c`.
 - Added 18 new 1:1 pure-C functions in `src/pcode_decomp.c` (`mod24_seg43B3`: `4492`, `4516`, `4524`, `4546`, `4650`, `484C`, `485A`, `45BA`, `46CE`, `45A6`, `46BA`, `4394`, `4726`, `4960`, `4D54`, `5388`, `48BE`, `4940`), lifting `mod24_seg43B3` verified 1:1 coverage from `11/48` (`22.9%`) to **`29/48` (`60.4%`)** and total verified 1:1 pure-C functions to **43 / 2,118** across **11 / 27 modules** (`pass=43/43 fail=0 inst=43`, `278/278 PASS`).
+
+## 70. V49: 1:1 Pure-C Decompilation Batch 4 (59/59 VM38CD Oracle Bit-Exact, `mod06` 100% Cleared)
+
+- Added `43B3:4474` (`0x47FA4`) 1-arg `nargs` resolution in `src/vm38cd.c`.
+- Added 16 new 1:1 pure-C functions in `src/pcode_decomp.c`, achieving the **first 100% cleared `Main.exe` module** (`mod06_seg18A6`: `18A6:0000`, `18A6:08B4`, `18A6:2E0E`, `18A6:6552` — `4/4 = 100%`), plus its exact dependency chain (`18A6:5D04` in `mod03`, `18A6:5D1A` in `mod02`, `43B3:4474` in `mod23`), and pure data/arithmetic/initializer functions in `mod01` (`1055:2458`, `1055:6558`, `1055:732A`), `mod16` (`28FD:0000`, `28FD:3D68`), and `mod25` (`4C33:20B2`, `4C33:20C8`, `4C33:6998`, `4C33:69AE`).
+- Total verified 1:1 pure-C functions: **59 / 2,118** across **16 / 27 modules** (`pass=59/59 fail=0 inst=59`, `278/278 PASS`).
