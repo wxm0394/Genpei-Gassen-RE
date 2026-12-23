@@ -1085,3 +1085,10 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
   - `kassen_grid_ai_step()` now runs live `kassen_grid_tiles_3b1a_2e56()` (`mod21`), `kassen_prebattle_allowance_4c33_20dc()` (`mod25`), `kassen_pick_subunit_43b3_5150()` (`mod23`), and `ai_unit_ap_2078_4660()` (`mod08`) AP refresh.
 - **Self-Test & Regression**:
   - Added `ai_live_formula_stats()`, `turn_live_formula_stats()`, `kassen_live_formula_stats()`, Test #52 (`resident_v40_44_live_integration`), and Check #277 (`277/277 PASS`).
+
+## 67. V46: 1:1 Pure-C Decompilation Framework & Batch 1 (13/13 VM38CD Oracle Bit-Exact)
+
+- Added `include/pcode_decomp.h`, `src/pcode_decomp.c`, and `docs/DECOMP_1TO1_ROADMAP.md` establishing the 1:1 pure-C decompilation registry (`PCODE_DECOMP_TOTAL_MAIN_FUNCS == 2118`) and automated bit-exact VM38CD differential oracle (`pcode_decomp_verify_oracle()` + `pcode_decomp_install_overrides()`).
+- Translated and verified Batch 1 (**13/13 functions** across 7 modules: `mod00`, `mod08`, `mod10`, `mod15`, `mod18`, `mod23`, `mod24`) against original `Main.exe` bytecode over identical DGROUP + Sndata + `rng_state` + `event_flags` snapshots (FNV-1a 64-bit state hash + return value equality).
+- Fixed a real 38CD interpreter bug caught by the Oracle in `src/vm38cd.c`: `INC_L` (`0x34..0x3D`) now saves the pre-increment value into `vm->tmp` before incrementing, matching `Main.exe` `INC_L` + `PUSH_TMP` (`out_arr[count++]`) semantics.
+- Added Selftest #53 (`resident_v46_pcode_1to1_oracle`) and Regression Check #278 (`278/278 PASS`).

@@ -1350,15 +1350,19 @@ static Vm38cdStatus vm38cd_run_loop(Vm38cd *vm,
                 vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + loc), w1);
             }
         } else if (op == 0x34u) {
-            /* INC_L */
+            /* INC_L (saves pre-increment value into vm->tmp for PUSH_TMP) */
             int loc = ((int)vm->ram[p++] - 256) * 2;
             uint16_t a = (uint16_t)((int)vm->bp + loc);
-            vm38cd_wr16(vm, vm->ss, a, (uint16_t)(vm38cd_rd16(vm, vm->ss, a) + 1u));
+            uint16_t prev = vm38cd_rd16(vm, vm->ss, a);
+            vm->tmp = prev;
+            vm38cd_wr16(vm, vm->ss, a, (uint16_t)(prev + 1u));
         } else if (op >= 0x35u && op <= 0x3Du) {
-            /* INC_L */
+            /* INC_L (saves pre-increment value into vm->tmp for PUSH_TMP) */
             int loc = (int)op * 2 - 0x90;
             uint16_t a = (uint16_t)((int)vm->bp + loc);
-            vm38cd_wr16(vm, vm->ss, a, (uint16_t)(vm38cd_rd16(vm, vm->ss, a) + 1u));
+            uint16_t prev = vm38cd_rd16(vm, vm->ss, a);
+            vm->tmp = prev;
+            vm38cd_wr16(vm, vm->ss, a, (uint16_t)(prev + 1u));
         } else if (op == 0x3Eu) {
             /* LDW_G meta */
             uint8_t idx = vm->ram[p++];

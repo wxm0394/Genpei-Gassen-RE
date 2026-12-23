@@ -26,6 +26,7 @@
 #include "movie.h"
 #include "fmdrv.h"
 #include "vm38cd.h"
+#include "pcode_decomp.h"
 
 static char s_asset_dir[256] = "games/yphz";
 
@@ -10676,8 +10677,44 @@ static void run_vm38cd_sdl(bool selftest_mode) {
                res_live_int_ok ? 1 : 0, s52_dom, s52_cmdq, s52_wardip, s52_cyc, s52_kcmd, s52_gstep,
                vm38cd_status_str(s52_ret_st), s52_efc ? 1 : 0, s52_unh);
 
+        /* Test 53 (V46): 1:1 Pure-C Decompilation Batch 1 — VM38CD Bit-Exact Oracle */
+        bool res_decomp_b1_ok = false;
+        PcodeDecompOracleReport s53_rep;
+        memset(&s53_rep, 0, sizeof(s53_rep));
+        int s53_installed = 0;
+        Vm38cdStatus s53_ret_st = VM38CD_ERR_BAD_IMAGE;
+        bool s53_efc = false;
+        int  s53_unh = 0;
+        {
+            bool oracle_ok = pcode_decomp_verify_oracle(&vm, &s53_rep);
+            s53_installed = pcode_decomp_install_overrides(&vm);
+
+            bool prev_probe = vm.probe_mode;
+            vm.probe_mode = false;
+            vm.unhandled_count = 0;
+            uint32_t s53_ret = 0u;
+            s53_ret_st = vm38cd_start_resident_entry(&vm, 0, &s53_ret);
+            s53_efc = vm.yielded_at_0efc;
+            s53_unh = vm.unhandled_count;
+            vm38cd_abort_resident(&vm);
+            vm.probe_mode = prev_probe;
+
+            res_decomp_b1_ok = (oracle_ok &&
+                                s53_rep.total_registered == 13 &&
+                                s53_rep.oracle_passed == 13 &&
+                                s53_rep.oracle_failed == 0 &&
+                                s53_installed == 13 &&
+                                s53_ret_st == VM38CD_YIELD && s53_efc && s53_unh == 0);
+        }
+        printf("[VM38CD-SDL] resident_v46_pcode_1to1_oracle ok=%d pass=%d/%d fail=%d inst=%d first_fail=%s(vm=%u,c=%u) ret_st=%s efc=%d unh=%d\n",
+               res_decomp_b1_ok ? 1 : 0, s53_rep.oracle_passed, s53_rep.total_registered,
+               s53_rep.oracle_failed, s53_installed,
+               (s53_rep.first_fail_idx >= 0) ? s53_rep.first_fail_name : "none",
+               s53_rep.first_vm_ret, s53_rep.first_c_ret,
+               vm38cd_status_str(s53_ret_st), s53_efc ? 1 : 0, s53_unh);
+
         printf("[VM38CD-SDL-SELFTEST] %s\n",
-               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok && res_mod07_10_ok && res_obj_stl_ok && res_mod11_15_ok && res_mod16_20_ok && res_mod21_26_ok && res_live_int_ok)
+               (ui_ok && inp_ok && pcode_ok && map_ok && cmd_ok && bat_modal_ok && tac_ok && vm_dmg_ok && off_ok && sl_ok && kao_ok && sc_bgm_ok && title_sv_ok && ng_18a6_ok && usave_ok && ai_turn_ok && evt_cg_ok && court_diplo_ok && res_loop_ok && bi_ok && br_ui_ok && sub_chain_ok && mm_handoff_ok && strat_sub_ok && msg_stream_ok && strat_bat_ok && msg_fmt_ok && ai_inv_bat_ok && res_ev_sv_ok && res_crt_off_ok && res_bgm_ok && res_end_ok && res_pcode_chron_ok && res_chron_sync_ok && res_off_tr_ok && res_tr_persist_ok && res_tr_bat_ok && res_duel_ui_ok && res_pow_ok && res_stg_ok && res_march_ok && res_naval_bat_ok && res_fleet_tide_ok && res_hist_naval_ok && res_open_end_ok && res_fmdrv_drv_ok && res_shell_grp_ok && res_hal_thunks_ok && res_mod07_10_ok && res_obj_stl_ok && res_mod11_15_ok && res_mod16_20_ok && res_mod21_26_ok && res_live_int_ok && res_decomp_b1_ok)
                ? "ALL PASS" : "FAIL");
 
         vm38cd_destroy(&vm);
