@@ -1151,3 +1151,8 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Added 3 internal `nargs` entries in `src/vm38cd.c` for `mod26` (`544F:08DC`, `544F:05F2`, `544F:05B2`).
 - Added 27 new 1:1 pure-C functions in `src/pcode_decomp.c` (`#201..#227`) sweeping `mod26_seg544F` system stubs, status getters, DOS file close/lseek wrappers (`544F:08DC`, `0996`, `0AEA`, `0C2A`), stream/callback/timer helpers (`544F:0B02`, `0B62`, `0C46`, `0D0E`, `0DAA`, `0EB8`, `00EA`), and DMA block count calculator (`544F:0D34`).
 - `mod26_seg544F` leaps from `11/75 (14.7%)` to **`38 / 75 (50.7%)`**; total verified 1:1 pure-C functions cross the **10% overall milestone**: **`227 / 2,118 (10.72%)`** across **27 / 27 modules** (`pass=227/227 fail=0 inst=227`, `278/278 PASS`).
+
+## 78. V57: 1:1 Pure-C Decompilation Batch 12 (252/252 VM38CD Oracle Bit-Exact, 250+ Milestone at 11.90%, `mod17..mod20`)
+
+- Added 25 new 1:1 pure-C functions in `src/pcode_decomp.c` (`#228..#252`) sweeping domestic economy, officer attribute/qualification formulas, unit-slot accessors, and `CRect`/dialog initializers across `mod17_seg31CA` (+5 -> **8 / 87 = 9.2%**: `575C`, `2748`, `2758`, `3ACA`, `0068` `turn_castle_gold_to_rice`), `mod18_seg31CA` (+10 -> **11 / 104 = 10.6%**: `0A02`, `0A0C`, `1858`, `1862`, `2728`, `2732`, `2B52`, `19D4`, `19E6`, `219E`), `mod19_seg31CA` (+5 -> **7 / 92 = 7.6%**: `5720`, `5728`, `37E2`, `012E`, `44AC`), and `mod20_seg31CA` (+5 -> **7 / 33 = 21.2%**: `5372`, `031A`, `449A`, `3ADE`, `1062` commander qualification).
+- Crossed the **250+ verified 1:1 pure-C functions milestone**: **`252 / 2,118 (11.90%)`** across **27 / 27 modules** (`pass=252/252 fail=0 inst=252`, `278/278 PASS`).

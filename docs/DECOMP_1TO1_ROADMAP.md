@@ -334,6 +334,38 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | 226 | 26 | `544F:00EA` | `0x545DA` | `decomp_544f_00ea` (`reset DS:5ABA=0, DS:5ABC=0xFF`) | 22 | PASS |
 | 227 | 26 | `544F:0D34` | `0x55224` | `decomp_544f_0d34` (`DMA block count calc -> DS:5AF6`) | 32 | PASS |
 
+### Batch 12 Verified Functions (V57, +25 Functions, Total 252/252 PASS — **250+ Milestone (11.90%)** across `mod17..mod20`!)
+
+- Swept **25 domestic, economy, officer-stat, and `CRect`/dialog-initializer functions** across `mod17_seg31CA` (+5 -> **8 / 87 = 9.2%**), `mod18_seg31CA` (+10 -> **11 / 104 = 10.6%**), `mod19_seg31CA` (+5 -> **7 / 92 = 7.6%**), and `mod20_seg31CA` (+5 -> **7 / 33 = 21.2%**), crossing the **250+ verified 1:1 pure-C functions milestone**: **`252 / 2,118` (`11.90%`)** across **27 / 27 modules**.
+
+| # | Mod | CS:IP | Linear | Symbol | Insns | Oracle |
+|---:|---:|---|---|---|---:|---|
+| 228 | 17 | `31CA:575C` | `0x373FC` | `decomp_31ca_575c` (forwarder -> `31CA:537E` `crect DS:9558`) | 2 | PASS |
+| 229 | 17 | `31CA:2748` | `0x343E8` | `decomp_31ca_2748` (`43B3:0886(oid) + 43B3:0A6C(oid)`) | 6 | PASS |
+| 230 | 17 | `31CA:2758` | `0x343F8` | `decomp_31ca_2758` (`43B3:0886(oid) + 43B3:07D8(oid)`) | 6 | PASS |
+| 231 | 17 | `31CA:3ACA` | `0x3576A` | `decomp_31ca_3aca` (`(43B3:07D8(oid) > 43B3:09D0(oid)) ? 1 : 0`) | 9 | PASS |
+| 232 | 17 | `31CA:0068` | `0x31D08` | `decomp_31ca_0068` (`turn_castle_gold_to_rice`, returns `(amt/10000)+1`) | 13 | PASS |
+| 233 | 18 | `31CA:0A02` | `0x326A2` | `decomp_31ca_0a02` (forwarder -> `31CA:0000` `crect DS:941A`) | 2 | PASS |
+| 234 | 18 | `31CA:0A0C` | `0x326AC` | `decomp_31ca_0a0c` (`crect_4arg(&DS:942C, 16, 280, 376, 216)`) | 7 | PASS |
+| 235 | 18 | `31CA:1858` | `0x334F8` | `decomp_31ca_1858` (forwarder -> `31CA:0A0C`) | 2 | PASS |
+| 236 | 18 | `31CA:1862` | `0x33502` | `decomp_31ca_1862` (`crect_4arg(&DS:943C, 16, 280, 376, 216)`) | 7 | PASS |
+| 237 | 18 | `31CA:2728` | `0x343C8` | `decomp_31ca_2728` (forwarder -> `31CA:1862`) | 2 | PASS |
+| 238 | 18 | `31CA:2732` | `0x343D2` | `decomp_31ca_2732` (`crect_4arg(&DS:944A, 16, 280, 376, 216)`) | 7 | PASS |
+| 239 | 18 | `31CA:2B52` | `0x347F2` | `decomp_31ca_2b52` (forwarder -> `28FD:5D8C(arg0)`) | 3 | PASS |
+| 240 | 18 | `31CA:19D4` | `0x33674` | `decomp_31ca_19d4` (`28FD:6122(arg1, rand(3) + 127)`) | 7 | PASS |
+| 241 | 18 | `31CA:19E6` | `0x33686` | `decomp_31ca_19e6` (`28FD:6122(arg1, rand(3) + 131)`) | 7 | PASS |
+| 242 | 18 | `31CA:219E` | `0x33E3E` | `decomp_31ca_219e` (`28FD:6122(arg0, arg2); 28FD:6122(arg1, arg3)`) | 7 | PASS |
+| 243 | 19 | `31CA:5720` | `0x373C0` | `decomp_31ca_5720` (empty void `RET`) | 1 | PASS |
+| 244 | 19 | `31CA:5728` | `0x373C8` | `decomp_31ca_5728` (empty void `RET`) | 1 | PASS |
+| 245 | 19 | `31CA:37E2` | `0x35482` | `decomp_31ca_37e2` (forwarder -> `31CA:2732`) | 2 | PASS |
+| 246 | 19 | `31CA:012E` | `0x31DCE` | `decomp_31ca_012e` (`43B3:07D8(oid) + 43B3:09D0(oid)`) | 6 | PASS |
+| 247 | 19 | `31CA:44AC` | `0x3614C` | `decomp_31ca_44ac` (`*(u8*)(43B3:707A(DS:9496, arg0) + 0x2F)`) | 5 | PASS |
+| 248 | 20 | `31CA:5372` | `0x37012` | `decomp_31ca_5372` (static init `31CA:43FA` + `31CA:4410`) | 3 | PASS |
+| 249 | 20 | `31CA:031A` | `0x31FBA` | `decomp_31ca_031a` (`43B3:09D0(oid) >> 4`) | 5 | PASS |
+| 250 | 20 | `31CA:449A` | `0x3613A` | `decomp_31ca_449a` (`*(u16*)(*(u16*)(43B3:707A(DS:9496, arg0) + 53) + 0x2C)`) | 7 | PASS |
+| 251 | 20 | `31CA:3ADE` | `0x3577E` | `decomp_31ca_3ade` (`(43B3:07D8(oid) + 43B3:09D0(oid)) >= 140 ? 1 : 0`) | 11 | PASS |
+| 252 | 20 | `31CA:1062` | `0x32D02` | `decomp_31ca_1062` (`(43B3:0886 + 43B3:07D8 + 43B3:0B08) >= 210 ? 1 : 0`) | 14 | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:
