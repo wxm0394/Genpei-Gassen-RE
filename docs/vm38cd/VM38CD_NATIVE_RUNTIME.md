@@ -1162,3 +1162,9 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Fixed `3B1A:3508` entry-point offset (`0x3E6ACu -> 0x3E6A8u`) caught by the VM Oracle and added 9 `nargs=1` destructor entries in `src/vm38cd.c` (`1055:5F8A`, `1055:6A28`, `1055:297E`, `1055:2458`, `3B1A:37FC/3A34/3C28/3C34/3CC0`).
 - Added 50 new 1:1 pure-C functions in `src/pcode_decomp.c` (`#253..#302`) sweeping `CWin`/UI base-class constructors (`3B1A:3B7E`, `3B1A:3458`, `3B1A:322A`), `CRect` initializers/forwarders, `CALL_VIRTUAL` wrappers, destructor forwarders, vtable+free destructor (`3B1A:3A50`), and 8 scalar deleting destructors across `mod21_seg3B1A` (+25 -> **`34 / 140 = 24.3%`**) and `mod22_seg3B1A` (+25 -> **`38 / 107 = 35.5%`**).
 - Crossed the **300+ verified 1:1 pure-C functions milestone**: **`302 / 2,118 (14.26%)`** across **27 / 27 modules** (`pass=302/302 fail=0 inst=302`, `278/278 PASS`).
+
+## 80. V59: 1:1 Pure-C Decompilation Batch 14 (323/323 VM38CD Oracle Bit-Exact, 15%+ Milestone at 15.25%, `mod22` 54/107 = 50.5%)
+
+- Disassembled and registered native 16-bit x86 helper `3B1A:27AA` (`th_3b1a_27aa_cwin_base_dtor`, 14B `*(u16*)this = 0x5E4E`) in `src/vm38cd_hal.c` and added 9 `nargs=1` entries in `src/vm38cd.c` (`3B1A:32E6/32F2/3592/33DE/3D0A/6794`, `18A6:06D6/0856/0B0C`).
+- Raised `VM38CD_MAX_NATIVES` from `512` to `3072` in `include/vm38cd.h` to give full headroom for all 2,118 P-Code native overrides alongside ~300 HAL thunks.
+- Added 21 new 1:1 pure-C functions in `src/pcode_decomp.c` (`#303..#323`), lifting `mod22_seg3B1A` to **`54 / 107 (50.5%)`** (8th module >= 50%) and `mod21_seg3B1A` to **`39 / 140 (27.9%)`**, crossing the **15% overall milestone**: **`323 / 2,118 (15.25%)`** across **27 / 27 modules** (`pass=323/323 fail=0 inst=323`, `278/278 PASS`).

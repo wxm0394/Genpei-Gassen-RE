@@ -817,6 +817,15 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     else if (nargs == 0 && callee->lin == 0x3EDD4u && vm->osp >= 1) nargs = 1; /* 3B1A:3C34 (3C38) */
     else if (nargs == 0 && callee->lin == 0x3EE60u && vm->osp >= 1) nargs = 1; /* 3B1A:3CC0 (3CC4) */
     else if (nargs == 0 && callee->lin == 0x129A8u && vm->osp >= 1) nargs = 1; /* 1055:2458 (245C) */
+    else if (nargs == 0 && callee->lin == 0x3E486u && vm->osp >= 1) nargs = 1; /* 3B1A:32E6 (32EA) */
+    else if (nargs == 0 && callee->lin == 0x3E492u && vm->osp >= 1) nargs = 1; /* 3B1A:32F2 (32F6) */
+    else if (nargs == 0 && callee->lin == 0x3E732u && vm->osp >= 1) nargs = 1; /* 3B1A:3592 (3596) */
+    else if (nargs == 0 && callee->lin == 0x3E57Eu && vm->osp >= 1) nargs = 1; /* 3B1A:33DE (33E2) */
+    else if (nargs == 0 && callee->lin == 0x3EEAAu && vm->osp >= 1) nargs = 1; /* 3B1A:3D0A (3D0E) */
+    else if (nargs == 0 && callee->lin == 0x41934u && vm->osp >= 1) nargs = 1; /* 3B1A:6794 (6798) */
+    else if (nargs == 0 && callee->lin == 0x19136u && vm->osp >= 1) nargs = 1; /* 18A6:06D6 (06DA) */
+    else if (nargs == 0 && callee->lin == 0x192B6u && vm->osp >= 1) nargs = 1; /* 18A6:0856 (085A) */
+    else if (nargs == 0 && callee->lin == 0x1956Cu && vm->osp >= 1) nargs = 1; /* 18A6:0B0C (0B10) */
     if (nargs > 16) nargs = 16;
     if (nargs > vm->osp) nargs = vm->osp;
 

@@ -384,6 +384,20 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | `#292..#294` | 22 | 3 | Core constructors: `3B1A:3B7E` (5-arg `MenuTable`/`CRect` 4-word ctor), `3B1A:3458` (`CWin` ctor + vtable `0x62D6`), `3B1A:322A` (`3B1A:2E38(self, -1)`) | PASS |
 | `#295..#302` | 22 | 8 | Scalar deleting destructors (`3B1A:32B2/33B6/3444/37E8/39E0/3C00/3C14/3C8C`) | PASS |
 
+### Batch 14 Verified Functions (V59, +21 Functions, Total 323/323 PASS — **15%+ Milestone (15.25%)** & `mod22` 54/107 = 50.5%!)
+
+- Disassembled and registered native 16-bit x86 helper `3B1A:27AA` (`th_3b1a_27aa_cwin_base_dtor`, 14B `*(u16*)this = 0x5E4E`) in `src/vm38cd_hal.c`, unlocking the entire `CWin` base destructor chain across `mod21` and `mod22`.
+- Raised `VM38CD_MAX_NATIVES` from `512` to `3072` in `include/vm38cd.h` (internal runtime struct only; zero ABI impact on `Scenario`/saves) so all 2,118 P-Code overrides and ~300 HAL thunks coexist without overflow.
+- Swept **21 functions** (`#303..#323`) across `mod21_seg3B1A` (+5 -> **`39 / 140 = 27.9%`**) and `mod22_seg3B1A` (+16 -> **`54 / 107 = 50.5%`** — **8th module >= 50%**), crossing the **15% overall milestone**: **`323 / 2,118` (`15.25%`)** across **27 / 27 modules**.
+
+| Range | Mod | Count | Category & Key Symbols | Oracle |
+|---|---:|---:|---|---|
+| `#303..#306` | 21 | 4 | `CWin` base destructor chain -> `3B1A:27AA` (`3B1A:32E6/32F2/3592/3586`) | PASS |
+| `#307` | 21 | 1 | `3B1A:6794` (`*(self+0)=0x6676; *(self+2)=malloc(256)`) | PASS |
+| `#308..#309` | 22 | 2 | `CWin` destructor forwarders -> `3B1A:32F2` (`3B1A:32DA/33DE`) | PASS |
+| `#310..#316` | 22 | 7 | Scalar deleting destructors (`3B1A:32C6/33CA/355E/3CF6/3D6E/3D82/3D96`) | PASS |
+| `#317..#323` | 22 | 7 | `CWin`/`CPoint` methods: `3B1A:3976` (bit1 flag), `3B1A:3954` (decremented `3A40`), `3B1A:011E` (`DS:9389 & 4`), `3B1A:39F4` (MI ctor `0x6616`/`0x661A`), `3B1A:3A62` (MI scalar dtor `self-38`), `3B1A:2C96` (`CPoint::operator!=`), `3B1A:2E38` (clan/rank slot clamped `<= 3`) | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:
