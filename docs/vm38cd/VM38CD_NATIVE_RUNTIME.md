@@ -1132,3 +1132,10 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Disassembled and registered native 16-bit x86 helper `3B1A:187E` (`th_3b1a_187e_cwin_b13_bit1`, 20B) in `src/vm38cd_hal.c` and added exact `nargs` entries in `src/vm38cd.c` for `mod01`/`mod16`/`mod25` callees.
 - Added 23 new 1:1 pure-C functions in `src/pcode_decomp.c` across `mod25_seg4C33` (+17 -> **21 / 29 = 72.4%**), `mod16_seg28FD` (+4 -> **7 / 20 = 35.0%**), and `mod01_seg1055` (+2 -> **5 / 18 = 27.8%**).
 - Crossed the **150+ verified 1:1 pure-C functions milestone**: **150 / 2,118 (7.08%)** across **27 / 27 modules** (`pass=150/150 fail=0 inst=150`, `278/278 PASS`).
+
+## 75. V54: 1:1 Pure-C Decompilation Batch 9 (160/160 VM38CD Oracle Bit-Exact, `mod25` 75.9%, `mod16` 50.0%, `mod01` 50.0%)
+
+- Fixed a 38CD interpreter bug in `src/vm38cd.c`: `0x95` (`ADD_L16`) now indexes local frame slots by `* 2` (`vm->bp + (int)v * 2`, matching `0x97 ADD_L`), ensuring 16-bit local-variable addition (`1055:7786`, `1055:686A`) matches original `Main.exe`.
+- Widened `PcodeDecompEntry.sample_args[4]` -> `sample_args[8]` in `include/pcode_decomp.h` (internal struct only) to support 5-arg and 7-arg Oracle verification entries.
+- Disassembled and registered 6 native 16-bit x86 helpers in `src/vm38cd_hal.c` (`43B3:3AE8`, `43B3:429A`, `43B3:0EE2`, `3B1A:1822`, `43B3:707A`, `43B3:2ED6`) and added 4 `nargs` entries in `src/vm38cd.c` (`0x17CF4`, `0x17CD6`, `0x16DBA`, `0x3EDE0`).
+- Added 10 new 1:1 pure-C functions in `src/pcode_decomp.c` across `mod25_seg4C33` (+1 -> **22 / 29 = 75.9%**), `mod16_seg28FD` (+3 -> **10 / 20 = 50.0%**), `mod01_seg1055` (+4 -> **9 / 18 = 50.0%**), and `mod00_seg1055` (+2 -> **6 / 197 = 3.0%**), reaching **160 / 2,118 (7.55%)** across **27 / 27 modules** (`pass=160/160 fail=0 inst=160`, `278/278 PASS`).

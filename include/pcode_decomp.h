@@ -36,7 +36,7 @@ typedef struct {
     Vm38cdRetKind  ret_kind;
     Vm38cdNativeFn fn;
     const char    *name;
-    uint16_t       sample_args[4];
+    uint16_t       sample_args[8];
     uint8_t        sample_nargs;
 } PcodeDecompEntry;
 

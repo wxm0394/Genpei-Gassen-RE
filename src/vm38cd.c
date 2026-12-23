@@ -787,6 +787,10 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     else if (nargs == 0 && callee->lin == 0x2A40Au && vm->osp >= 1) nargs = 1; /* 28FD:143A (143E) */
     else if (nargs == 0 && callee->lin == 0x2A430u && vm->osp >= 1) nargs = 1; /* 28FD:1460 (1464) */
     else if (nargs == 0 && callee->lin == 0x4E528u && vm->osp >= 1) nargs = 1; /* 4C33:21F8 */
+    else if (nargs == 0 && callee->lin == 0x17CF4u && vm->osp >= 1) nargs = 1; /* 1055:77A4 (77A8) */
+    else if (nargs == 0 && callee->lin == 0x17CD6u && vm->osp >= 2) nargs = 2; /* 1055:7786 (778A) */
+    else if (nargs == 0 && callee->lin == 0x16DBAu && vm->osp >= 7) nargs = 7; /* 1055:686A (686E) */
+    else if (nargs == 0 && callee->lin == 0x3EDE0u && vm->osp >= 2) nargs = 2; /* 3B1A:3C40 (3C44) */
     if (nargs > 16) nargs = 16;
     if (nargs > vm->osp) nargs = vm->osp;
 
@@ -1705,7 +1709,7 @@ static Vm38cdStatus vm38cd_run_loop(Vm38cd *vm,
             int16_t v = (int16_t)rd_le16(vm->ram + p);
             p += 2u;
             int8_t d = (int8_t)vm->ram[p++];
-            uint16_t a = (uint16_t)((int)vm->bp + (int)v);
+            uint16_t a = (uint16_t)((int)vm->bp + (int)v * 2);
             vm38cd_wr16(vm, vm->ss, a, (uint16_t)((int)vm38cd_rd16(vm, vm->ss, a) + (int)d));
         } else if (op == 0x96u) {
             /* ADD_I16 */

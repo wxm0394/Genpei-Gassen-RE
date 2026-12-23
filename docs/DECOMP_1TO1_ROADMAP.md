@@ -231,6 +231,26 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | 149 | 25 | `4C33:6B36` | `0x52E66` | `decomp_4c33_6b36` (update officer info panel `+0x44` & redraw) | 35 | PASS |
 | 150 | 25 | `4C33:2220` | `0x4E550` | `decomp_4c33_2220` (battle pre-action window event dispatcher) | 39 | PASS |
 
+### Batch 9 Verified Functions (V54, +10 Functions, Total 160/160 PASS — `mod25` 75.9%, `mod16` 50.0%, `mod01` 50.0%!)
+
+- **Bonus VM Bug Fixed via Oracle**: Fixed `0x95` (`ADD_L16`) in `src/vm38cd.c` to scale local frame offset by `* 2` (`vm->bp + (int)v * 2`, matching `0x97 ADD_L`), ensuring `ADD_L16 [bp+3] += 2` (`1055:7786`) and `ADD_L16 [bp+5] += 18` (`1055:686A`) execute bit-exact.
+- Widened `PcodeDecompEntry.sample_args[4]` -> `sample_args[8]` in `include/pcode_decomp.h` to support 5-arg (`1055:66DE`) and 7-arg (`1055:77C4`) Oracle entries (internal struct only; zero ABI impact on `Scenario`/saves).
+- Disassembled and registered 6 native 16-bit x86 helpers in `src/vm38cd_hal.c`: `43B3:3AE8` (`th_unit_byte_fld` +0x13), `43B3:429A` (`th_43b3_429a_5d31_b0d`), `43B3:0EE2` (`th_43b3_0ee2_off_set_45`), `3B1A:1822` (`th_3b1a_1822_cwin_w0c`), `43B3:707A` (`th_43b3_707a_find_unit_slot`), and `43B3:2ED6` (`th_43b3_2ed6_cas_off_cnt`).
+- Translated and bit-exact verified **10 more functions** across `mod25_seg4C33` (+1 -> **22 / 29 = 75.9%**), `mod16_seg28FD` (+3 -> **10 / 20 = 50.0%**), `mod01_seg1055` (+4 -> **9 / 18 = 50.0%**), and `mod00_seg1055` (+2 -> **6 / 197 = 3.0%**), reaching **160 / 2,118 (7.55%)** across **27 / 27 modules**.
+
+| # | Mod | CS:IP | Linear | Symbol | Insns | Oracle |
+|---:|---:|---|---|---|---:|---|
+| 151 | 25 | `4C33:6A34` | `0x52D64` | `decomp_4c33_6a34` (draw `"%s軍"` + `"残り%dターン"` battle header) | 28 | PASS |
+| 152 | 16 | `28FD:23D2` | `0x2B3A2` | `decomp_28fd_23d2` (randomize `+0x45` stat for officers in clan `0..399`) | 22 | PASS |
+| 153 | 16 | `28FD:4DCA` | `0x2DD9A` | `decomp_28fd_4dca` (battle/duel side setup writing `DS:4F2A..4F34`) | 56 | PASS |
+| 154 | 16 | `28FD:0B44` | `0x29B14` | `decomp_28fd_0b44` (strategic castle-pair target search) | 50 | PASS |
+| 155 | 1 | `1055:665C` | `0x16BAC` | `decomp_1055_665c` (scan & clamp `-1`-terminated u16 array) | 34 | PASS |
+| 156 | 1 | `1055:7A54` | `0x17FA4` | `decomp_1055_7a54` (forwarder -> `43B3:429A`) | 3 | PASS |
+| 157 | 1 | `1055:66DE` | `0x16C2E` | `decomp_1055_66de` (vertical/diagonal 2-byte Kanji string draw, 5 args) | 37 | PASS |
+| 158 | 1 | `1055:77C4` | `0x17D14` | `decomp_1055_77c4` (court-rank select dialog ctor, 7 args) | 27 | PASS |
+| 159 | 0 | `1055:77A4` | `0x17CF4` | `decomp_1055_77a4` (count `-1`-terminated u16 array up to 256) | 16 | PASS |
+| 160 | 0 | `1055:7786` | `0x17CD6` | `decomp_1055_7786` (fill u16 array with `0xFFFF`) | 15 | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:
