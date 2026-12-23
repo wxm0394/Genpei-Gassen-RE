@@ -754,7 +754,7 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     else if (nargs == 0 && callee->lin == 0x3E628u && vm->osp >= 1) nargs = 1; /* 3B1A:3488 */
     else if (nargs == 0 && callee->lin == 0x3E3E4u && vm->osp >= 1) nargs = 1; /* 3B1A:3244 */
     else if (nargs == 0 && callee->lin == 0x3E5F8u && vm->osp >= 1) nargs = 1; /* 3B1A:3458 */
-    else if (nargs == 0 && callee->lin == 0x3E6ACu && vm->osp >= 1) nargs = 1; /* 3B1A:350C */
+    else if (nargs == 0 && callee->lin == 0x3E6A8u && vm->osp >= 1) nargs = 1; /* 3B1A:350C */
     else if (nargs == 0 && callee->lin == 0x1D9BAu && vm->osp >= 1) nargs = 1; /* 18A6:4F5A */
     else if (nargs == 0 && callee->lin == 0x25274u && vm->osp >= 1) nargs = 1; /* 2078:4AF4 */
     else if (nargs == 0 && callee->lin == 0x47FF4u && vm->osp >= 1) nargs = 1; /* 43B3:44C4 */
@@ -808,6 +808,15 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     else if (nargs == 0 && callee->lin == 0x25AACu && vm->osp >= 1) nargs = 1; /* 2078:532C (5330) */
     else if (nargs == 0 && callee->lin == 0x2B5BAu && vm->osp >= 1) nargs = 1; /* 28FD:25EA (25EE) */
     else if (nargs == 0 && callee->lin == 0x2B7EEu && vm->osp >= 1) nargs = 1; /* 28FD:281E (2822) */
+    else if (nargs == 0 && callee->lin == 0x164DAu && vm->osp >= 1) nargs = 1; /* 1055:5F8A (5F8E) */
+    else if (nargs == 0 && callee->lin == 0x16F78u && vm->osp >= 1) nargs = 1; /* 1055:6A28 (6A2C) */
+    else if (nargs == 0 && callee->lin == 0x12ECEu && vm->osp >= 1) nargs = 1; /* 1055:297E (2982) */
+    else if (nargs == 0 && callee->lin == 0x3E99Cu && vm->osp >= 1) nargs = 1; /* 3B1A:37FC (3800) */
+    else if (nargs == 0 && callee->lin == 0x3EBD4u && vm->osp >= 1) nargs = 1; /* 3B1A:3A34 (3A38) */
+    else if (nargs == 0 && callee->lin == 0x3EDC8u && vm->osp >= 1) nargs = 1; /* 3B1A:3C28 (3C2C) */
+    else if (nargs == 0 && callee->lin == 0x3EDD4u && vm->osp >= 1) nargs = 1; /* 3B1A:3C34 (3C38) */
+    else if (nargs == 0 && callee->lin == 0x3EE60u && vm->osp >= 1) nargs = 1; /* 3B1A:3CC0 (3CC4) */
+    else if (nargs == 0 && callee->lin == 0x129A8u && vm->osp >= 1) nargs = 1; /* 1055:2458 (245C) */
     if (nargs > 16) nargs = 16;
     if (nargs > vm->osp) nargs = vm->osp;
 

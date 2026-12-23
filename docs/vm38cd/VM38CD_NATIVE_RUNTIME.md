@@ -1156,3 +1156,9 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 
 - Added 25 new 1:1 pure-C functions in `src/pcode_decomp.c` (`#228..#252`) sweeping domestic economy, officer attribute/qualification formulas, unit-slot accessors, and `CRect`/dialog initializers across `mod17_seg31CA` (+5 -> **8 / 87 = 9.2%**: `575C`, `2748`, `2758`, `3ACA`, `0068` `turn_castle_gold_to_rice`), `mod18_seg31CA` (+10 -> **11 / 104 = 10.6%**: `0A02`, `0A0C`, `1858`, `1862`, `2728`, `2732`, `2B52`, `19D4`, `19E6`, `219E`), `mod19_seg31CA` (+5 -> **7 / 92 = 7.6%**: `5720`, `5728`, `37E2`, `012E`, `44AC`), and `mod20_seg31CA` (+5 -> **7 / 33 = 21.2%**: `5372`, `031A`, `449A`, `3ADE`, `1062` commander qualification).
 - Crossed the **250+ verified 1:1 pure-C functions milestone**: **`252 / 2,118 (11.90%)`** across **27 / 27 modules** (`pass=252/252 fail=0 inst=252`, `278/278 PASS`).
+
+## 79. V58: 1:1 Pure-C Decompilation Batch 13 (302/302 VM38CD Oracle Bit-Exact, 300+ Milestone at 14.26%, `mod21` & `mod22`)
+
+- Fixed `3B1A:3508` entry-point offset (`0x3E6ACu -> 0x3E6A8u`) caught by the VM Oracle and added 9 `nargs=1` destructor entries in `src/vm38cd.c` (`1055:5F8A`, `1055:6A28`, `1055:297E`, `1055:2458`, `3B1A:37FC/3A34/3C28/3C34/3CC0`).
+- Added 50 new 1:1 pure-C functions in `src/pcode_decomp.c` (`#253..#302`) sweeping `CWin`/UI base-class constructors (`3B1A:3B7E`, `3B1A:3458`, `3B1A:322A`), `CRect` initializers/forwarders, `CALL_VIRTUAL` wrappers, destructor forwarders, vtable+free destructor (`3B1A:3A50`), and 8 scalar deleting destructors across `mod21_seg3B1A` (+25 -> **`34 / 140 = 24.3%`**) and `mod22_seg3B1A` (+25 -> **`38 / 107 = 35.5%`**).
+- Crossed the **300+ verified 1:1 pure-C functions milestone**: **`302 / 2,118 (14.26%)`** across **27 / 27 modules** (`pass=302/302 fail=0 inst=302`, `278/278 PASS`).

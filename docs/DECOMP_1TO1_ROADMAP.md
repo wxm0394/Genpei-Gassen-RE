@@ -366,6 +366,24 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | 251 | 20 | `31CA:3ADE` | `0x3577E` | `decomp_31ca_3ade` (`(43B3:07D8(oid) + 43B3:09D0(oid)) >= 140 ? 1 : 0`) | 11 | PASS |
 | 252 | 20 | `31CA:1062` | `0x32D02` | `decomp_31ca_1062` (`(43B3:0886 + 43B3:07D8 + 43B3:0B08) >= 210 ? 1 : 0`) | 14 | PASS |
 
+### Batch 13 Verified Functions (V58, +50 Functions, Total 302/302 PASS — **300+ Milestone (14.26%)** across `mod21_seg3B1A` & `mod22_seg3B1A`!)
+
+- Fixed `3B1A:3508` (`0x3E6A8`, previously mis-offset as `0x3E6AC`) and added 9 `nargs=1` destructor entries in `src/vm38cd.c` (`1055:5F8A`, `1055:6A28`, `1055:297E`, `1055:2458`, `3B1A:37FC/3A34/3C28/3C34/3CC0`).
+- Swept **50 `CWin` / UI base-class functions** (`#253..#302`) across `mod21_seg3B1A` (+25 -> **`34 / 140 = 24.3%`**) and `mod22_seg3B1A` (+25 -> **`38 / 107 = 35.5%`**), crossing the **300+ verified 1:1 pure-C functions milestone**: **`302 / 2,118` (`14.26%`)** across **27 / 27 modules**.
+
+| Range | Mod | Count | Category & Key Symbols | Oracle |
+|---|---:|---:|---|---|
+| `#253..#259` | 21 | 7 | Empty void `RET` stubs (`3B1A:035A/3276/351E/3988/3B94/3B9C/3BA4`) | PASS |
+| `#260..#263` | 21 | 4 | `CWin` `CALL_VIRTUAL` wrappers (`3B1A:327E/3530/3382/33EA`) | PASS |
+| `#264` | 21 | 1 | Constant `return 0` (`3B1A:3990`) | PASS |
+| `#265..#268` | 21 | 4 | `CRect` initializers & forwarders (`3B1A:2DD0/3018` `DS:7D78`, `3B1A:3DE6/41D6` `DS:809A`) | PASS |
+| `#269..#276` | 21 | 8 | `CWin` destructor forwarders -> `1055:5F8A` / `1055:6A28` (`3B1A:3A28/3A34/3C28/3C34/3CB4/3CC0/3D4A/3D56`) | PASS |
+| `#277` | 21 | 1 | `CWin` destructor vtable `0x6676` + `free(*(self+2))` (`3B1A:3A50`) | PASS |
+| `#278..#280` | 22 | 3 | `CRect` forwarders (`3B1A:04AE/6774/6F36`) | PASS |
+| `#281..#291` | 22 | 11 | `CWin` destructor forwarders (`3B1A:31AC/3238/3468/37D2/37FC/3BE8/3BF4/3C74/3C80/3D0A/3D16`) | PASS |
+| `#292..#294` | 22 | 3 | Core constructors: `3B1A:3B7E` (5-arg `MenuTable`/`CRect` 4-word ctor), `3B1A:3458` (`CWin` ctor + vtable `0x62D6`), `3B1A:322A` (`3B1A:2E38(self, -1)`) | PASS |
+| `#295..#302` | 22 | 8 | Scalar deleting destructors (`3B1A:32B2/33B6/3444/37E8/39E0/3C00/3C14/3C8C`) | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:
