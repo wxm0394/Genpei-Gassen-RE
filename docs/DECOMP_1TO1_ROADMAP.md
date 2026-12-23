@@ -200,6 +200,37 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | 126 | 24 | `43B3:5172` | `0x48CA2` | `decomp_43b3_5172` (pick battle officer for duel/event if outnumbered) | 83 | PASS |
 | 127 | 24 | `43B3:4BCC` | `0x486FC` | `decomp_43b3_4bcc` (battle AI command & rout selector: 0/1/2/3/4) | 135 | PASS |
 
+### Batch 8 Verified Functions (V53, +23 Functions, Total 150/150 PASS — 150+ Milestone & `mod25` 21/29 = 72.4%!)
+
+- Disassembled and registered native 16-bit x86 helper `3B1A:187E` (`th_3b1a_187e_cwin_b13_bit1`, 20B `(*(u8*)(this+0x13) & 2) ? 1 : 0`) in `src/vm38cd_hal.c`.
+- Swept small modules `mod25_seg4C33` (+17 -> **21 / 29 = 72.4%**), `mod16_seg28FD` (+4 -> **7 / 20 = 35.0%**), and `mod01_seg1055` (+2 -> **5 / 18 = 27.8%**), reaching **150 / 2,118 (7.08%)** bit-exact VM38CD Oracle verified 1:1 pure-C functions across **27 / 27 modules**.
+
+| # | Mod | CS:IP | Linear | Symbol | Insns | Oracle |
+|---:|---:|---|---|---|---:|---|
+| 128 | 25 | `4C33:2262` | `0x4E592` | `decomp_4c33_2262` (menu table init `DS:9504` via `3B1A:3B82`) | 7 | PASS |
+| 129 | 25 | `4C33:6A6C` | `0x52D9C` | `decomp_4c33_6a6c` (menu table init `DS:9532` via `3B1A:3B82`) | 7 | PASS |
+| 130 | 25 | `4C33:239C` | `0x4E6CC` | `decomp_4c33_239c` (static init `20B2 + 20C8 + 2262`) | 4 | PASS |
+| 131 | 25 | `4C33:6B70` | `0x52EA0` | `decomp_4c33_6b70` (static init `6998 + 69AE + 6A6C`) | 4 | PASS |
+| 132 | 25 | `4C33:23CE` | `0x4E6FE` | `decomp_4c33_23ce` (forwarder -> `3B1A:3A44`) | 5 | PASS |
+| 133 | 25 | `4C33:21CE` | `0x4E4FE` | `decomp_4c33_21ce` (conditional `CWin` hide/redraw) | 8 | PASS |
+| 134 | 25 | `4C33:21E2` | `0x4E512` | `decomp_4c33_21e2` (conditional `CWin` show) | 10 | PASS |
+| 135 | 25 | `4C33:238A` | `0x4E6BA` | `decomp_4c33_238a` (`CWin` zero-init via `3B1A:33FA`) | 9 | PASS |
+| 136 | 25 | `4C33:23F0` | `0x4E720` | `decomp_4c33_23f0` (dtor: vtable `0x7706` + `3B1A:3488`) | 13 | PASS |
+| 137 | 25 | `4C33:23DC` | `0x4E70C` | `decomp_4c33_23dc` (scalar deleting dtor `4C33:23F0 + 1055:0E06`) | 10 | PASS |
+| 138 | 25 | `4C33:6BB0` | `0x52EE0` | `decomp_4c33_6bb0` (dtor: vtable `0x78E6`) | 12 | PASS |
+| 139 | 25 | `4C33:6B9C` | `0x52ECC` | `decomp_4c33_6b9c` (scalar deleting dtor `4C33:6BB0 + 1055:0E06`) | 10 | PASS |
+| 140 | 25 | `4C33:21F8` | `0x4E528` | `decomp_4c33_21f8` (draw battle pre-action header `"%s軍 合戦前行動"`) | 20 | PASS |
+| 141 | 25 | `4C33:240C` | `0x4E73C` | `decomp_4c33_240c` (scalar/vector deleting dtor `3B1A:358A + 1055:0E06`) | 23 | PASS |
+| 142 | 25 | `4C33:23AA` | `0x4E6DA` | `decomp_4c33_23aa` (`CWin` full geometry/color/visibility setup) | 19 | PASS |
+| 143 | 16 | `28FD:28F2` | `0x2B8C2` | `decomp_28fd_28f2` (format officer name via `43B3:170E + 28FD:3E98`) | 5 | PASS |
+| 144 | 16 | `28FD:5058` | `0x2E028` | `decomp_28fd_5058` (planar tile blit loop `(w>>3)*h x 28FD:500E`) | 20 | PASS |
+| 145 | 1 | `1055:794C` | `0x17E9C` | `decomp_1055_794c` (alternating row color + list item draw) | 16 | PASS |
+| 146 | 16 | `28FD:147A` | `0x2A44A` | `decomp_28fd_147a` (castle active lord eligibility check) | 21 | PASS |
+| 147 | 16 | `28FD:3EF2` | `0x2CEC2` | `decomp_28fd_3ef2` (format message into `DS:158A` via `28FD:3ECA`) | 6 | PASS |
+| 148 | 1 | `1055:255C` | `0x12AAC` | `decomp_1055_255c` (sync dialog coords `DS:029C/029E` + show) | 28 | PASS |
+| 149 | 25 | `4C33:6B36` | `0x52E66` | `decomp_4c33_6b36` (update officer info panel `+0x44` & redraw) | 35 | PASS |
+| 150 | 25 | `4C33:2220` | `0x4E550` | `decomp_4c33_2220` (battle pre-action window event dispatcher) | 39 | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:

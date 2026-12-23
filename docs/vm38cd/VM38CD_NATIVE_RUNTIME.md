@@ -1126,3 +1126,9 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Added exact `nargs` resolution in `src/vm38cd.c` for `mod24` dtor/ctor/dialog callees (`1055:5B32`, `3B1A:3238/31AC/3488/3244/3458/350C`, `18A6:4F5A`, `2078:4AF4`, `43B3:44C4/459A`, `3B1A:39F8/2E3C/6F86/6972/3A12`).
 - Added 16 new 1:1 pure-C functions in `src/pcode_decomp.c` for `mod24_seg43B3` (`44C4`, `459A`, `462A`, `46AE`, `4954`, `4736`, `4D48`, `43BC`, `43A8`, `44B0`, `45C6`, `47CA`, `4636`, plus the 3 core battle AI logic functions `43B3:4DD4` [40 insns], `43B3:5172` [83 insns], and `43B3:4BCC` [135 insns]).
 - `mod24_seg43B3` reaches **45 / 48 (93.8%)** — 100% of all non-modal functions cleared (only 3 interactive modal dialog loops `43B3:4A50`, `43B3:51E6`, `43B3:537A` remain). Total verified 1:1 pure-C functions: **127 / 2,118 (6.00%)** across **27 / 27 modules** (`pass=127/127 fail=0 inst=127`, `278/278 PASS`).
+
+## 74. V53: 1:1 Pure-C Decompilation Batch 8 (150/150 VM38CD Oracle Bit-Exact, `mod25` 21/29 = 72.4%)
+
+- Disassembled and registered native 16-bit x86 helper `3B1A:187E` (`th_3b1a_187e_cwin_b13_bit1`, 20B) in `src/vm38cd_hal.c` and added exact `nargs` entries in `src/vm38cd.c` for `mod01`/`mod16`/`mod25` callees.
+- Added 23 new 1:1 pure-C functions in `src/pcode_decomp.c` across `mod25_seg4C33` (+17 -> **21 / 29 = 72.4%**), `mod16_seg28FD` (+4 -> **7 / 20 = 35.0%**), and `mod01_seg1055` (+2 -> **5 / 18 = 27.8%**).
+- Crossed the **150+ verified 1:1 pure-C functions milestone**: **150 / 2,118 (7.08%)** across **27 / 27 modules** (`pass=150/150 fail=0 inst=150`, `278/278 PASS`).

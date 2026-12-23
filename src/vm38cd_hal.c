@@ -3436,6 +3436,15 @@ static Vm38cdStatus th_43b3_7286_side_troops(Vm38cd *vm, const uint16_t *a, uint
     return VM38CD_OK;
 }
 
+/* V53: 3B1A:187E (0x3CA1E, 20B 16-bit x86) — CWin flag check (*(u8*)(this+0x13) & 2) ? 1 : 0 */
+static Vm38cdStatus th_3b1a_187e_cwin_b13_bit1(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t self = (n > 0) ? a[0] : 0u;
+    uint8_t b = vm38cd_rd8(vm, vm->ds, (uint16_t)(self + 0x13u));
+    if (r) *r = (b & 2u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
 void vm38cd_register_data_thunks(Vm38cd *vm) {
     if (!vm) return;
     vm38cd_register_default_natives(vm);
@@ -3648,6 +3657,7 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x43B3u, 0x0000u, th_43b3_0000_off_in_clan,      2, VM38CD_RET_W16,  "off_in_clan",   NULL);
     vm38cd_register_native(vm, 0x18A6u, 0x2508u, th_18a6_2508_ctor,             1, VM38CD_RET_W16,  "ctor_18a6_2508", NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x7286u, th_43b3_7286_side_troops,      2, VM38CD_RET_W16,  "side_troops_p1", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x187Eu, th_3b1a_187e_cwin_b13_bit1,    1, VM38CD_RET_W16,  "cwin_b13_bit1",  NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x0FB2u, th_43b3_0fb2_off_set_flg43_b0, 1, VM38CD_RET_VOID, "off_set_f43b0", NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x1022u, th_43b3_1022_off_clr_flg43_hi, 1, VM38CD_RET_VOID, "off_clr_f43hi", NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x1CA2u, th_43b3_1ca2_clan_flg12_b0,     1, VM38CD_RET_W16,  "clan_f12_b0",   NULL);
