@@ -1109,3 +1109,8 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Added `43B3:4474` (`0x47FA4`) 1-arg `nargs` resolution in `src/vm38cd.c`.
 - Added 16 new 1:1 pure-C functions in `src/pcode_decomp.c`, achieving the **first 100% cleared `Main.exe` module** (`mod06_seg18A6`: `18A6:0000`, `18A6:08B4`, `18A6:2E0E`, `18A6:6552` — `4/4 = 100%`), plus its exact dependency chain (`18A6:5D04` in `mod03`, `18A6:5D1A` in `mod02`, `43B3:4474` in `mod23`), and pure data/arithmetic/initializer functions in `mod01` (`1055:2458`, `1055:6558`, `1055:732A`), `mod16` (`28FD:0000`, `28FD:3D68`), and `mod25` (`4C33:20B2`, `4C33:20C8`, `4C33:6998`, `4C33:69AE`).
 - Total verified 1:1 pure-C functions: **59 / 2,118** across **16 / 27 modules** (`pass=59/59 fail=0 inst=59`, `278/278 PASS`).
+
+## 71. V50: 1:1 Pure-C Decompilation Batch 5 (86/86 VM38CD Oracle Bit-Exact, 27/27 Modules 100% Activated)
+
+- Added 27 new 1:1 pure-C functions in `src/pcode_decomp.c` covering all 11 previously untouched `Main.exe` modules (`mod04`, `mod05`, `mod07`, `mod09`, `mod14`, `mod17`, `mod19`, `mod20`, `mod21`, `mod22`, `mod26`), including PC-98 640x400 screen dimension init (`31CA:5564`), modulo ring counter (`28FD:2910`), 32-bit field/global accessors (`2078:02C2`, `544F:0D28`, `544F:0D9E`, `544F:0E5E`), `CWin`/`CRect` setters & initializers (`3B1A:3376`, `3B1A:3C40`, `3B1A:3552`, `3B1A:3B72`, `3B1A:3022`, etc.).
+- Total verified 1:1 pure-C functions: **86 / 2,118** across **27 / 27 modules (100% module activation)** (`pass=86/86 fail=0 inst=86`, `278/278 PASS`).

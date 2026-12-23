@@ -109,6 +109,40 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | 58 | 25 | `4C33:6998` | `0x52CC8` | `decomp_4c33_6998` (`crect_4arg(&DS:953E, 16, 280, 376, 216)`) | 7 | PASS |
 | 59 | 25 | `4C33:69AE` | `0x52CDE` | `decomp_4c33_69ae` (`DS:953A = 0x2BE00000 + 0xF5600000`) | 7 | PASS |
 
+### Batch 5 Verified Functions (V50, +27 Functions, Total 86/86 PASS — 27/27 Modules 100% Activated!)
+
+- Activated all 11 remaining untouched modules (`mod04`, `mod05`, `mod07`, `mod09`, `mod14`, `mod17`, `mod19`, `mod20`, `mod21`, `mod22`, `mod26`), reaching **27 / 27 (100%) `Main.exe` module coverage** with `mod06_seg18A6` at `4/4 (100%)` and `mod24_seg43B3` at `29/48 (60.4%)`.
+
+| # | Mod | CS:IP | Linear | Symbol | Insns | Oracle |
+|---:|---:|---|---|---|---:|---|
+| 60 | 4 | `18A6:002E` | `0x18A8E` | `decomp_18a6_002e` (identity return `arg0`) | 2 | PASS |
+| 61 | 4 | `18A6:335E` | `0x1BDBE` | `decomp_18a6_335e` (forwarder -> `18A6:2E0E`) | 2 | PASS |
+| 62 | 5 | `18A6:0016` | `0x18A76` | `decomp_18a6_0016` (`return 0`) | 2 | PASS |
+| 63 | 5 | `18A6:03A6` | `0x18E06` | `decomp_18a6_03a6` (`return 0`) | 2 | PASS |
+| 64 | 7 | `2078:1E18` | `0x22598` | `decomp_2078_1e18` (`crect_4arg(&DS:91FA, 16, 280, 376, 216)`) | 7 | PASS |
+| 65 | 7 | `2078:54F0` | `0x25C70` | `decomp_2078_54f0` (`crect_4arg(&DS:9238, 16, 280, 376, 216)`) | 7 | PASS |
+| 66 | 7 | `2078:5E9C` | `0x2661C` | `decomp_2078_5e9c` (`crect_4arg(&DS:924E, 16, 280, 376, 216)`) | 7 | PASS |
+| 67 | 9 | `2078:02C2` | `0x20A42` | `decomp_2078_02c2` (`*(u32*)(arg0+0x44) = arg1_lo \| arg2_hi<<16`) | 4 | PASS |
+| 68 | 9 | `2078:58B2` | `0x26032` | `decomp_2078_58b2` (forwarder -> `2078:54F0`) | 2 | PASS |
+| 69 | 14 | `28FD:2910` | `0x2B8E0` | `decomp_28fd_2910` (ring counter `DS:49E4 = (DS:49E4+1) % arg0`) | 7 | PASS |
+| 70 | 14 | `28FD:4FF4` | `0x2DFC4` | `decomp_28fd_4ff4` (`crect_4arg(&DS:93EC, 16, 280, 376, 216)`) | 7 | PASS |
+| 71 | 14 | `28FD:59B8` | `0x2E988` | `decomp_28fd_59b8` (forwarder -> `28FD:4FF4`) | 2 | PASS |
+| 72 | 19 | `31CA:37EC` | `0x3548C` | `decomp_31ca_37ec` (`crect_4arg(&DS:9454, 16, 280, 376, 216)`) | 7 | PASS |
+| 73 | 19 | `31CA:537E` | `0x3701E` | `decomp_31ca_537e` (`crect_4arg(&DS:9558, 16, 280, 376, 216)`) | 7 | PASS |
+| 74 | 17 | `31CA:5564` | `0x37204` | `decomp_31ca_5564` (`DS:8788=640, DS:878A=400` PC-98 screen dims) | 5 | PASS |
+| 75 | 17 | `31CA:43FA` | `0x3609A` | `decomp_31ca_43fa` (`crect_4arg(&DS:94A8, 16, 280, 376, 216)`) | 7 | PASS |
+| 76 | 17 | `31CA:43F0` | `0x36090` | `decomp_31ca_43f0` (forwarder -> `31CA:37EC`) | 2 | PASS |
+| 77 | 20 | `31CA:0000` | `0x31CA0` | `decomp_31ca_0000` (`crect_4arg(&DS:941A, 16, 280, 376, 216)`) | 7 | PASS |
+| 78 | 20 | `31CA:4410` | `0x360B0` | `decomp_31ca_4410` (`DS:94CA = 0x2BE00000 + 0xF5600000`) | 7 | PASS |
+| 79 | 21 | `3B1A:3376` | `0x3E516` | `decomp_3b1a_3376` (`*(u16*)(this+0x12) = arg1`) | 3 | PASS |
+| 80 | 21 | `3B1A:3C40` | `0x3EDE0` | `decomp_3b1a_3c40` (`*(u16*)(arg0+0x5C) = arg1`) | 4 | PASS |
+| 81 | 22 | `3B1A:3552` | `0x3E6F2` | `decomp_3b1a_3552` (`return arg0 + 20`) | 3 | PASS |
+| 82 | 22 | `3B1A:3B72` | `0x3ED12` | `decomp_3b1a_3b72` (`return *(u16*)(arg0+17)`) | 4 | PASS |
+| 83 | 22 | `3B1A:3022` | `0x3E1C2` | `decomp_3b1a_3022` (`DS:80BA=arg2, DS:80BC=arg1`) | 5 | PASS |
+| 84 | 26 | `544F:0D28` | `0x55218` | `decomp_544f_0d28` (`return *(u16*)DS:5AEC`) | 3 | PASS |
+| 85 | 26 | `544F:0D9E` | `0x5528E` | `decomp_544f_0d9e` (`return *(u8*)DS:5ABE`) | 3 | PASS |
+| 86 | 26 | `544F:0E5E` | `0x5534E` | `decomp_544f_0e5e` (`*(u32*)DS:5AF8 = 0`) | 4 | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:
