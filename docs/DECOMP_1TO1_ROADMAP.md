@@ -460,6 +460,17 @@ Deep-swept **35** additional zero-missing-HAL battle & court logic functions (`#
 | `#457..#460` | 14 | +4 | `20/80 (25.0%)` | `28FD:4126` (active clan unit sweep), `28FD:2C24` (castle lord chain check), `28FD:33DE` (random array shuffle), `28FD:2EB4` (lead >= 70 officer search) | PASS |
 | `#461..#471` | 15 | +11 | `29/84 (34.5%)` | `28FD:3962` (encoded msg word), `28FD:2E96/32B8/3232` (battle/clan guards & formatted msg), `28FD:77C2` (castle banner), `28FD:3A5A` (BGM setup), `28FD:01A4` (clear battle table), `28FD:116A` (free clan slot), `28FD:5B9C` (UI widget attach), `28FD:029C` (10-round duel loop), `28FD:2B0C` (low-elegance officer check) | PASS |
 
+### Batch 19 (V64) — `mod12..mod15` Battle & Court Sweep (`+38` -> `509 / 2,118 = 24.03%`, **500+ Milestone!**)
+
+Harvested **38** ultra-clean battle, court diplomacy, and CWin UI functions (`#472..#509`) across `mod12..mod15`, plus 2 native unit-resource HALs in `src/vm38cd_hal.c` (`43B3:3722` `unit_set_gold`, `43B3:37BC` `unit_set_food`) and 1 unconditional `nargs` rule in `src/vm38cd.c` (`0x3E358u` `3B1A:31B8`), crossing the **500+ verified 1:1 pure-C functions milestone** (**`509 / 2,118 = 24.03%`** across all 27/27 modules, `pass=509/509 fail=0 inst=509`, `278/278 PASS`) and lifting every module in `mod11..mod15` to **`>= 33.8%`**:
+
+| Range | Mod | Added | New Total | Summary | Oracle |
+|---|---:|---:|---:|---|---|
+| `#472..#483` | 12 | +12 | `30/69 (43.5%)` | `28FD:5E02` (CWin ctor), `28FD:3300/2D6C/328E/3208` (battle/clan msg guards), `28FD:0B28` (adjacent castle match), `28FD:0274` (70–90% troop attrition), `28FD:4F2A` (battle result banner/BGM), `28FD:4E22` (90% gold/rice loot), `28FD:5B6C` (UI widget attach), `28FD:1D88` (SE 18/19 + msg), `28FD:03F0` (AI court/diplomacy action #1) | PASS |
+| `#484..#494` | 13 | +11 | `35/84 (41.7%)` | `28FD:31F4` (random msg 1161+rand(6)), `28FD:4AF6` (post-battle cleanup), `28FD:17D4` (400-officer clear), `28FD:2D4E/2E5A` (rank guards), `28FD:487A` (officer msg 579/589), `28FD:0D16` (action dispatch), `28FD:00D0` (active officer count), `28FD:59D8` (CWin ctor), `28FD:0B02` (adjacent castle filter), `28FD:045E` (AI court/diplomacy action #3) | PASS |
+| `#495..#501` | 14 | +7 | `27/80 (33.8%)` | `28FD:2924/2D3A` (random msgs 1125/1144), `28FD:4E78` (battle banner msg 555), `28FD:32D6/325C` (clan/stat msg guards), `28FD:0EFA` (active officer scan), `28FD:31C2` (>=5 allied clans check) | PASS |
+| `#502..#509` | 15 | +8 | `37/84 (44.0%)` | `28FD:010A` (muldiv+pct formula), `28FD:1AA4` (combat modifier), `28FD:418E` (400-officer tag clear), `28FD:4E54` (post-battle officer status roll), `28FD:137C` (loyalty threshold check), `28FD:1400` (defection event msg 1051), `28FD:0428/052C` (AI court/diplomacy actions #2 & #4) | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:
