@@ -3809,6 +3809,217 @@ static Vm38cdStatus decomp_3b1a_2e38(Vm38cd *vm, const uint16_t *args, uint8_t n
     return VM38CD_OK;
 }
 
+
+/* ==========================================================================
+ * Batch 15 (V60): mod07..mod10 (Strategy AI/Diplomacy) & mod11..mod15 (Battle/Court)
+ * (+58 functions -> 381 / 2118 = 17.99%)
+ * ========================================================================== */
+
+static Vm38cdStatus decomp_crect_4arg_helper(Vm38cd *vm, uint16_t ds_off,
+                                             uint32_t *out_ret) {
+    uint16_t cargs[5] = { ds_off, 16u, 280u, 376u, 216u };
+    uint32_t r = 0u;
+    Vm38cdStatus st = vm38cd_call_native(vm, 0x3B1Au, 0x001Au, cargs, 5u, &r);
+    if (out_ret) *out_ret = 0u;
+    return st;
+}
+
+static Vm38cdStatus decomp_void_fwd_helper(Vm38cd *vm, uint32_t target_lin,
+                                           uint32_t *out_ret) {
+    uint32_t r = 0u;
+    Vm38cdStatus st = vm38cd_call(vm, target_lin, NULL, 0u, &r);
+    if (out_ret) *out_ret = 0u;
+    return st;
+}
+
+/* 324..328) mod07_seg2078 (+5 -> 9/96) */
+static Vm38cdStatus decomp_2078_1e0e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x221BEu, out_ret); }
+static Vm38cdStatus decomp_2078_54e6(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x24EB0u, out_ret); }
+static Vm38cdStatus decomp_2078_5e92(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x2603Cu, out_ret); }
+static Vm38cdStatus decomp_2078_7408(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x27538u, out_ret); }
+static Vm38cdStatus decomp_2078_7412(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x927Eu, out_ret); }
+
+/* 329..332) mod08_seg2078 (+4 -> 6/71) */
+static Vm38cdStatus decomp_2078_154c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x20780u, out_ret); }
+static Vm38cdStatus decomp_2078_1556(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x91E4u, out_ret); }
+static Vm38cdStatus decomp_2078_43e4(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x9224u, out_ret); }
+/* 332) 2078:5ADA (0x2625A, Mod 8, 7 insns) — 18A6:1C62(43B3:3572(arg0)) == 0 ? 1 : 0 */
+static Vm38cdStatus decomp_2078_5ada(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t mid = call_w16_1(vm, 0x43B3u, 0x3572u, a0);
+    uint16_t v   = call_w16_1(vm, 0x18A6u, 0x1C62u, mid);
+    if (out_ret) *out_ret = (v == 0u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 333..340) mod09_seg2078 (+8 -> 10/96) */
+static Vm38cdStatus decomp_2078_63ec(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x2661Cu, out_ret); }
+static Vm38cdStatus decomp_2078_6dae(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x274A2u, out_ret); }
+static Vm38cdStatus decomp_2078_7882(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x27B92u, out_ret); }
+static Vm38cdStatus decomp_2078_1a3e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x91EEu, out_ret); }
+static Vm38cdStatus decomp_2078_58bc(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x9244u, out_ret); }
+static Vm38cdStatus decomp_2078_63f6(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x925Au, out_ret); }
+static Vm38cdStatus decomp_2078_6d22(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x926Au, out_ret); }
+static Vm38cdStatus decomp_2078_6db8(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x9274u, out_ret); }
+
+/* 341..349) mod10_seg2078 (+9 -> 10/79) */
+static Vm38cdStatus decomp_2078_0000(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x91D6u, out_ret); }
+static Vm38cdStatus decomp_2078_4730(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x922Cu, out_ret); }
+static Vm38cdStatus decomp_2078_6b90(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x9262u, out_ret); }
+static Vm38cdStatus decomp_2078_1a34(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x21CD6u, out_ret); }
+static Vm38cdStatus decomp_2078_1f3c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x22598u, out_ret); }
+static Vm38cdStatus decomp_2078_4726(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x24B64u, out_ret); }
+static Vm38cdStatus decomp_2078_6b86(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x26B76u, out_ret); }
+static Vm38cdStatus decomp_2078_6d18(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x27310u, out_ret); }
+/* 349) 2078:01A0 (0x20920, Mod 10, 7 insns) — if (*(u16*)arg1 == 4) 2078:00F6(arg0) */
+static Vm38cdStatus decomp_2078_01a0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    if (vm38cd_rd16(vm, vm->ds, a1) == 4u) {
+        uint32_t r = 0u;
+        Vm38cdStatus st = vm38cd_call(vm, 0x20876u, &a0, 1u, &r);
+        if (st != VM38CD_OK) return st;
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 350..359) mod11_seg28FD (+10 -> 11/75) */
+static Vm38cdStatus decomp_28fd_0e50(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x28FD0u, out_ret); }
+static Vm38cdStatus decomp_28fd_362c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x2B564u, out_ret); }
+static Vm38cdStatus decomp_28fd_3d5e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x2C8D8u, out_ret); }
+static Vm38cdStatus decomp_28fd_4272(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x2CF02u, out_ret); }
+static Vm38cdStatus decomp_28fd_60a0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x2E992u, out_ret); }
+/* 355) 28FD:3D52 (0x2CD22, Mod 11, 3 insns) — DS:4EBE = 0 */
+static Vm38cdStatus decomp_28fd_3d52(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)args; (void)nargs; (void)ud;
+    vm38cd_wr16(vm, vm->ds, 0x4EBEu, 0u);
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+static Vm38cdStatus decomp_28fd_3636(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x92C0u, out_ret); }
+static Vm38cdStatus decomp_28fd_427c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x93E4u, out_ret); }
+static Vm38cdStatus decomp_28fd_60aa(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x9400u, out_ret); }
+/* 359) 28FD:16F0 (0x2A6C0, Mod 11, 7 insns) — 18A6:275A(arg0) == arg1 ? 1 : 0 */
+static Vm38cdStatus decomp_28fd_16f0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t v  = call_w16_1(vm, 0x18A6u, 0x275Au, a0);
+    if (out_ret) *out_ret = (v == a1) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 360..364) mod12_seg28FD (+5 -> 6/69) */
+/* 360) 28FD:3624 (0x2C5F4, Mod 12, 1 insn) — empty void RET */
+static Vm38cdStatus decomp_28fd_3624(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+/* 361) 28FD:3ABC (0x2CA8C, Mod 12, 2 insns) — return 0 */
+static Vm38cdStatus decomp_28fd_3abc(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+/* 362) 28FD:39AA (0x2C97A, Mod 12, 5 insns) — DS:4EC0 -= arg0 */
+static Vm38cdStatus decomp_28fd_39aa(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t cur = vm38cd_rd16(vm, vm->ds, 0x4EC0u);
+    vm38cd_wr16(vm, vm->ds, 0x4EC0u, (uint16_t)(cur - a0));
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+static Vm38cdStatus decomp_28fd_7608(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x9410u, out_ret); }
+/* 364) 28FD:3936 (0x2C906, Mod 12, 9 insns) — pop from DS:4DBC[--DS:4EBC] or 0 */
+static Vm38cdStatus decomp_28fd_3936(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)args; (void)nargs; (void)ud;
+    uint16_t cnt = vm38cd_rd16(vm, vm->ds, 0x4EBCu);
+    uint16_t rv = 0u;
+    if (cnt != 0u) {
+        cnt = (uint16_t)(cnt - 1u);
+        vm38cd_wr16(vm, vm->ds, 0x4EBCu, cnt);
+        rv = vm38cd_rd16(vm, vm->ds, (uint16_t)(0x4DBCu + cnt * 2u));
+    }
+    if (out_ret) *out_ret = rv;
+    return VM38CD_OK;
+}
+
+/* 365..371) mod13_seg28FD (+7 -> 8/84) */
+static Vm38cdStatus decomp_28fd_3f28(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x2CD38u, out_ret); }
+static Vm38cdStatus decomp_28fd_7892(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x305D8u, out_ret); }
+/* 367) 28FD:1CFA (0x2ACCA, Mod 13, 7 insns) — MenuTable init 3B1A:3B7E(&DS:92A6, &DS:4850, &DS:4874, 21, &DS:0A66) */
+static Vm38cdStatus decomp_28fd_1cfa(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)args; (void)nargs; (void)ud;
+    uint16_t cargs[5] = { 0x92A6u, 0x4850u, 0x4874u, 21u, 0x0A66u };
+    uint32_t r = 0u;
+    Vm38cdStatus st = vm38cd_call(vm, 0x3ED1Eu, cargs, 5u, &r);
+    if (out_ret) *out_ret = 0u;
+    return st;
+}
+static Vm38cdStatus decomp_28fd_2594(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x92B2u, out_ret); }
+static Vm38cdStatus decomp_28fd_3908(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x93CAu, out_ret); }
+static Vm38cdStatus decomp_28fd_3f32(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x93DCu, out_ret); }
+/* 371) 28FD:1846 (0x2A816, Mod 13, 8 insns) — (int16_t)1055:775C(arg0) <= (int16_t)arg1 ? 1 : 0 */
+static Vm38cdStatus decomp_28fd_1846(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st = vm38cd_call(vm, 0x17CACu, &a0, 1u, &r);
+    if (st != VM38CD_OK) return st;
+    if (out_ret) *out_ret = ((int16_t)(r & 0xFFFFu) <= (int16_t)a1) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 372..374) mod14_seg28FD (+3 -> 6/80) */
+/* 372) 28FD:2588 (0x2B558, Mod 14, 3 insns) — static init 28FD:1698 + 28FD:1CFA */
+static Vm38cdStatus decomp_28fd_2588(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)args; (void)nargs; (void)ud;
+    uint32_t r = 0u;
+    Vm38cdStatus st = vm38cd_call(vm, 0x2A668u, NULL, 0u, &r);
+    if (st != VM38CD_OK) return st;
+    st = vm38cd_call(vm, 0x2ACCAu, NULL, 0u, &r);
+    if (out_ret) *out_ret = 0u;
+    return st;
+}
+static Vm38cdStatus decomp_28fd_59c2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x93F6u, out_ret); }
+/* 374) 28FD:3978 (0x2C948, Mod 14, 11 insns) — stream byte push *(u16*)DS:4EC2++ = (u8)arg0, ++DS:4EC6, >=254 -> DS:4EF0=1 */
+static Vm38cdStatus decomp_28fd_3978(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t ptr = vm38cd_rd16(vm, vm->ds, 0x4EC2u);
+    vm38cd_wr16(vm, vm->ds, 0x4EC2u, (uint16_t)(ptr + 1u));
+    vm38cd_wr8(vm, vm->ds, ptr, (uint8_t)(a0 & 0xFFu));
+    uint16_t cnt = (uint16_t)(vm38cd_rd16(vm, vm->ds, 0x4EC6u) + 1u);
+    vm38cd_wr16(vm, vm->ds, 0x4EC6u, cnt);
+    if ((int16_t)cnt >= 254) {
+        vm38cd_wr16(vm, vm->ds, 0x4EF0u, 1u);
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 375..381) mod15_seg28FD (+7 -> 8/84) */
+static Vm38cdStatus decomp_28fd_168e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x29E2Au, out_ret); }
+static Vm38cdStatus decomp_28fd_364c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x2C606u, out_ret); }
+static Vm38cdStatus decomp_28fd_4fea(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x2D24Cu, out_ret); }
+static Vm38cdStatus decomp_28fd_60c0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x2F07Au, out_ret); }
+/* 379) 28FD:2902 (0x2B8D2, Mod 15, 4 insns) — DS:49E4 = rand(6) via 3B1A:5C1C(6) */
+static Vm38cdStatus decomp_28fd_2902(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)args; (void)nargs; (void)ud;
+    uint16_t v = call_w16_1(vm, 0x3B1Au, 0x5C1Cu, 6u);
+    vm38cd_wr16(vm, vm->ds, 0x49E4u, v);
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+static Vm38cdStatus decomp_28fd_0e5a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x9292u, out_ret); }
+static Vm38cdStatus decomp_28fd_1698(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x929Au, out_ret); }
+
 static const PcodeDecompEntry s_decomp_entries[] = {
     { 0x1055u, 0x1B2Cu, 0x1207Cu,  0u, 2u, VM38CD_RET_W16,  decomp_1055_1b2c, "decomp_1055_1b2c", { 0u, 0xC000u, 0u, 0u }, 2u },
     { 0x1055u, 0x24A0u, 0x129F0u,  0u, 1u, VM38CD_RET_W16,  decomp_1055_24a0, "decomp_1055_24a0", { 0u, 0u, 0u, 0u },      1u },
@@ -4141,6 +4352,65 @@ static const PcodeDecompEntry s_decomp_entries[] = {
     { 0x3B1Au, 0x3A62u, 0x3EC02u, 22u, 2u, VM38CD_RET_W16,  decomp_3b1a_3a62, "decomp_3b1a_3a62", { 0xC040u, 0u, 0u, 0u }, 2u },
     { 0x3B1Au, 0x2C96u, 0x3DE36u, 22u, 4u, VM38CD_RET_W16,  decomp_3b1a_2c96, "decomp_3b1a_2c96", { 10u, 20u, 10u, 25u }, 4u },
     { 0x3B1Au, 0x2E38u, 0x3DFD8u, 22u, 2u, VM38CD_RET_VOID, decomp_3b1a_2e38, "decomp_3b1a_2e38", { 0xC000u, 0u, 0u, 0u }, 2u },
+    /* Batch 15 (V60): mod07..mod15 (+58 -> 381) */
+    { 0x2078u, 0x1E0Eu, 0x2258Eu,  7u, 0u, VM38CD_RET_VOID, decomp_2078_1e0e, "decomp_2078_1e0e", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x54E6u, 0x25C66u,  7u, 0u, VM38CD_RET_VOID, decomp_2078_54e6, "decomp_2078_54e6", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x5E92u, 0x26612u,  7u, 0u, VM38CD_RET_VOID, decomp_2078_5e92, "decomp_2078_5e92", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x7408u, 0x27B88u,  7u, 0u, VM38CD_RET_VOID, decomp_2078_7408, "decomp_2078_7408", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x7412u, 0x27B92u,  7u, 0u, VM38CD_RET_VOID, decomp_2078_7412, "decomp_2078_7412", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x154Cu, 0x21CCCu,  8u, 0u, VM38CD_RET_VOID, decomp_2078_154c, "decomp_2078_154c", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x1556u, 0x21CD6u,  8u, 0u, VM38CD_RET_VOID, decomp_2078_1556, "decomp_2078_1556", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x43E4u, 0x24B64u,  8u, 0u, VM38CD_RET_VOID, decomp_2078_43e4, "decomp_2078_43e4", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x5ADAu, 0x2625Au,  8u, 1u, VM38CD_RET_W16,  decomp_2078_5ada, "decomp_2078_5ada", { 0u, 0u, 0u, 0u }, 1u },
+    { 0x2078u, 0x63ECu, 0x26B6Cu,  9u, 0u, VM38CD_RET_VOID, decomp_2078_63ec, "decomp_2078_63ec", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x6DAEu, 0x2752Eu,  9u, 0u, VM38CD_RET_VOID, decomp_2078_6dae, "decomp_2078_6dae", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x7882u, 0x28002u,  9u, 0u, VM38CD_RET_VOID, decomp_2078_7882, "decomp_2078_7882", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x1A3Eu, 0x221BEu,  9u, 0u, VM38CD_RET_VOID, decomp_2078_1a3e, "decomp_2078_1a3e", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x58BCu, 0x2603Cu,  9u, 0u, VM38CD_RET_VOID, decomp_2078_58bc, "decomp_2078_58bc", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x63F6u, 0x26B76u,  9u, 0u, VM38CD_RET_VOID, decomp_2078_63f6, "decomp_2078_63f6", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x6D22u, 0x274A2u,  9u, 0u, VM38CD_RET_VOID, decomp_2078_6d22, "decomp_2078_6d22", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x6DB8u, 0x27538u,  9u, 0u, VM38CD_RET_VOID, decomp_2078_6db8, "decomp_2078_6db8", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x0000u, 0x20780u, 10u, 0u, VM38CD_RET_VOID, decomp_2078_0000, "decomp_2078_0000", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x4730u, 0x24EB0u, 10u, 0u, VM38CD_RET_VOID, decomp_2078_4730, "decomp_2078_4730", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x6B90u, 0x27310u, 10u, 0u, VM38CD_RET_VOID, decomp_2078_6b90, "decomp_2078_6b90", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x1A34u, 0x221B4u, 10u, 0u, VM38CD_RET_VOID, decomp_2078_1a34, "decomp_2078_1a34", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x1F3Cu, 0x226BCu, 10u, 0u, VM38CD_RET_VOID, decomp_2078_1f3c, "decomp_2078_1f3c", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x4726u, 0x24EA6u, 10u, 0u, VM38CD_RET_VOID, decomp_2078_4726, "decomp_2078_4726", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x6B86u, 0x27306u, 10u, 0u, VM38CD_RET_VOID, decomp_2078_6b86, "decomp_2078_6b86", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x6D18u, 0x27498u, 10u, 0u, VM38CD_RET_VOID, decomp_2078_6d18, "decomp_2078_6d18", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x2078u, 0x01A0u, 0x20920u, 10u, 2u, VM38CD_RET_VOID, decomp_2078_01a0, "decomp_2078_01a0", { 0u, 0xC160u, 0u, 0u }, 2u },
+    { 0x28FDu, 0x0E50u, 0x29E20u, 11u, 0u, VM38CD_RET_VOID, decomp_28fd_0e50, "decomp_28fd_0e50", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x362Cu, 0x2C5FCu, 11u, 0u, VM38CD_RET_VOID, decomp_28fd_362c, "decomp_28fd_362c", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x3D5Eu, 0x2CD2Eu, 11u, 0u, VM38CD_RET_VOID, decomp_28fd_3d5e, "decomp_28fd_3d5e", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x4272u, 0x2D242u, 11u, 0u, VM38CD_RET_VOID, decomp_28fd_4272, "decomp_28fd_4272", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x60A0u, 0x2F070u, 11u, 0u, VM38CD_RET_VOID, decomp_28fd_60a0, "decomp_28fd_60a0", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x3D52u, 0x2CD22u, 11u, 0u, VM38CD_RET_VOID, decomp_28fd_3d52, "decomp_28fd_3d52", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x3636u, 0x2C606u, 11u, 0u, VM38CD_RET_VOID, decomp_28fd_3636, "decomp_28fd_3636", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x427Cu, 0x2D24Cu, 11u, 0u, VM38CD_RET_VOID, decomp_28fd_427c, "decomp_28fd_427c", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x60AAu, 0x2F07Au, 11u, 0u, VM38CD_RET_VOID, decomp_28fd_60aa, "decomp_28fd_60aa", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x16F0u, 0x2A6C0u, 11u, 2u, VM38CD_RET_W16,  decomp_28fd_16f0, "decomp_28fd_16f0", { 0u, 0u, 0u, 0u }, 2u },
+    { 0x28FDu, 0x3624u, 0x2C5F4u, 12u, 0u, VM38CD_RET_VOID, decomp_28fd_3624, "decomp_28fd_3624", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x3ABCu, 0x2CA8Cu, 12u, 0u, VM38CD_RET_W16,  decomp_28fd_3abc, "decomp_28fd_3abc", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x39AAu, 0x2C97Au, 12u, 1u, VM38CD_RET_VOID, decomp_28fd_39aa, "decomp_28fd_39aa", { 5u, 0u, 0u, 0u }, 1u },
+    { 0x28FDu, 0x7608u, 0x305D8u, 12u, 0u, VM38CD_RET_VOID, decomp_28fd_7608, "decomp_28fd_7608", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x3936u, 0x2C906u, 12u, 0u, VM38CD_RET_W16,  decomp_28fd_3936, "decomp_28fd_3936", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x3F28u, 0x2CEF8u, 13u, 0u, VM38CD_RET_VOID, decomp_28fd_3f28, "decomp_28fd_3f28", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x7892u, 0x30862u, 13u, 0u, VM38CD_RET_VOID, decomp_28fd_7892, "decomp_28fd_7892", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x1CFAu, 0x2ACCAu, 13u, 0u, VM38CD_RET_VOID, decomp_28fd_1cfa, "decomp_28fd_1cfa", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x2594u, 0x2B564u, 13u, 0u, VM38CD_RET_VOID, decomp_28fd_2594, "decomp_28fd_2594", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x3908u, 0x2C8D8u, 13u, 0u, VM38CD_RET_VOID, decomp_28fd_3908, "decomp_28fd_3908", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x3F32u, 0x2CF02u, 13u, 0u, VM38CD_RET_VOID, decomp_28fd_3f32, "decomp_28fd_3f32", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x1846u, 0x2A816u, 13u, 2u, VM38CD_RET_W16,  decomp_28fd_1846, "decomp_28fd_1846", { 0u, 100u, 0u, 0u }, 2u },
+    { 0x28FDu, 0x2588u, 0x2B558u, 14u, 0u, VM38CD_RET_VOID, decomp_28fd_2588, "decomp_28fd_2588", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x59C2u, 0x2E992u, 14u, 0u, VM38CD_RET_VOID, decomp_28fd_59c2, "decomp_28fd_59c2", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x3978u, 0x2C948u, 14u, 1u, VM38CD_RET_VOID, decomp_28fd_3978, "decomp_28fd_3978", { 0x41u, 0u, 0u, 0u }, 1u },
+    { 0x28FDu, 0x168Eu, 0x2A65Eu, 15u, 0u, VM38CD_RET_VOID, decomp_28fd_168e, "decomp_28fd_168e", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x364Cu, 0x2C61Cu, 15u, 0u, VM38CD_RET_VOID, decomp_28fd_364c, "decomp_28fd_364c", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x4FEAu, 0x2DFBAu, 15u, 0u, VM38CD_RET_VOID, decomp_28fd_4fea, "decomp_28fd_4fea", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x60C0u, 0x2F090u, 15u, 0u, VM38CD_RET_VOID, decomp_28fd_60c0, "decomp_28fd_60c0", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x2902u, 0x2B8D2u, 15u, 0u, VM38CD_RET_VOID, decomp_28fd_2902, "decomp_28fd_2902", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x0E5Au, 0x29E2Au, 15u, 0u, VM38CD_RET_VOID, decomp_28fd_0e5a, "decomp_28fd_0e5a", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x28FDu, 0x1698u, 0x2A668u, 15u, 0u, VM38CD_RET_VOID, decomp_28fd_1698, "decomp_28fd_1698", { 0u, 0u, 0u, 0u }, 0u },
 };
 
 int pcode_decomp_count(void) {

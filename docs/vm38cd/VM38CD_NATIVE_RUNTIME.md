@@ -1168,3 +1168,8 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Disassembled and registered native 16-bit x86 helper `3B1A:27AA` (`th_3b1a_27aa_cwin_base_dtor`, 14B `*(u16*)this = 0x5E4E`) in `src/vm38cd_hal.c` and added 9 `nargs=1` entries in `src/vm38cd.c` (`3B1A:32E6/32F2/3592/33DE/3D0A/6794`, `18A6:06D6/0856/0B0C`).
 - Raised `VM38CD_MAX_NATIVES` from `512` to `3072` in `include/vm38cd.h` to give full headroom for all 2,118 P-Code native overrides alongside ~300 HAL thunks.
 - Added 21 new 1:1 pure-C functions in `src/pcode_decomp.c` (`#303..#323`), lifting `mod22_seg3B1A` to **`54 / 107 (50.5%)`** (8th module >= 50%) and `mod21_seg3B1A` to **`39 / 140 (27.9%)`**, crossing the **15% overall milestone**: **`323 / 2,118 (15.25%)`** across **27 / 27 modules** (`pass=323/323 fail=0 inst=323`, `278/278 PASS`).
+
+## 81. V60: 1:1 Pure-C Decompilation Batch 15 (381/381 VM38CD Oracle Bit-Exact, 350+ Milestone at 17.99%, `mod07..mod15` +58)
+
+- Added 58 new 1:1 pure-C functions in `src/pcode_decomp.c` (`#324..#381`) sweeping strategy AI/diplomacy (`mod07..mod10`, +26) and battle/court (`mod11..mod15`, +32): `CRect` initializers and static-init forwarders, officer/clan predicate checks (`2078:5ADA`, `28FD:16F0`, `28FD:1846`), `MenuTable` initializer (`28FD:1CFA`), battle/court stream buffer & stack primitives (`28FD:3D52`, `28FD:39AA`, `28FD:3936`, `28FD:3978`), event dispatch (`2078:01A0`), and RNG helper (`28FD:2902`).
+- Crossed the **350+ verified 1:1 pure-C functions milestone**: **`381 / 2,118 (17.99%)`** across **27 / 27 modules** (`pass=381/381 fail=0 inst=381`, `278/278 PASS`).

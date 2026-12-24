@@ -398,6 +398,32 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | `#310..#316` | 22 | 7 | Scalar deleting destructors (`3B1A:32C6/33CA/355E/3CF6/3D6E/3D82/3D96`) | PASS |
 | `#317..#323` | 22 | 7 | `CWin`/`CPoint` methods: `3B1A:3976` (bit1 flag), `3B1A:3954` (decremented `3A40`), `3B1A:011E` (`DS:9389 & 4`), `3B1A:39F4` (MI ctor `0x6616`/`0x661A`), `3B1A:3A62` (MI scalar dtor `self-38`), `3B1A:2C96` (`CPoint::operator!=`), `3B1A:2E38` (clan/rank slot clamped `<= 3`) | PASS |
 
+### Batch 15 Verified Functions (V60, +58 Functions, Total 381/381 PASS — **350+ Milestone (17.99%)**, `mod07..mod15` Full Sweep!)
+
+- Added reusable `decomp_crect_4arg_helper()` and `decomp_void_fwd_helper()` in `src/pcode_decomp.c` and swept **58 functions** (`#324..#381`) across all 9 strategy/diplomacy/battle/court modules (`mod07..mod15`):
+  - `mod07_seg2078`: +5 -> **`9 / 96` (`9.4%`)**
+  - `mod08_seg2078`: +4 -> **`6 / 71` (`8.5%`)**
+  - `mod09_seg2078`: +8 -> **`10 / 96` (`10.4%`)**
+  - `mod10_seg2078`: +9 -> **`10 / 79` (`12.7%`)**
+  - `mod11_seg28FD`: +10 -> **`11 / 75` (`14.7%`)**
+  - `mod12_seg28FD`: +5 -> **`6 / 69` (`8.7%`)**
+  - `mod13_seg28FD`: +7 -> **`8 / 84` (`9.5%`)**
+  - `mod14_seg28FD`: +3 -> **`6 / 80` (`7.5%`)**
+  - `mod15_seg28FD`: +7 -> **`8 / 84` (`9.5%`)**
+- Crossed the **350+ verified 1:1 pure-C functions milestone**: **`381 / 2,118` (`17.99%`)** across **27 / 27 modules**.
+
+| Range | Mod | Count | Category & Key Symbols | Oracle |
+|---|---:|---:|---|---|
+| `#324..#328` | 07 | 5 | `CRect` forwarders (`2078:1E0E/54E6/5E92/7408`) & `2078:7412` (`crect DS:927E`) | PASS |
+| `#329..#332` | 08 | 4 | `2078:154C` fwd, `2078:1556/43E4` (`crect`), `2078:5ADA` (`18A6:1C62(43B3:3572(arg0)) == 0`) | PASS |
+| `#333..#340` | 09 | 8 | `CRect` forwarders (`2078:63EC/6DAE/7882`) & 5 `crect` inits (`2078:1A3E/58BC/63F6/6D22/6DB8`) | PASS |
+| `#341..#349` | 10 | 9 | 3 `crect` inits (`2078:0000/4730/6B90`), 5 forwarders (`2078:1A34/1F3C/4726/6B86/6D18`), `2078:01A0` (`*(u16*)arg1==4` dispatch) | PASS |
+| `#350..#359` | 11 | 10 | 5 forwarders (`28FD:0E50/362C/3D5E/4272/60A0`), `28FD:3D52` (`DS:4EBE=0`), 3 `crect` (`28FD:3636/427C/60AA`), `28FD:16F0` (`18A6:275A(a0)==a1`) | PASS |
+| `#360..#364` | 12 | 5 | `28FD:3624` (void `RET`), `28FD:3ABC` (`return 0`), `28FD:39AA` (`DS:4EC0 -= arg0`), `28FD:7608` (`crect`), `28FD:3936` (`DS:4DBC[--DS:4EBC]` stack pop) | PASS |
+| `#365..#371` | 13 | 7 | 2 forwarders (`28FD:3F28/7892`), `28FD:1CFA` (`MenuTable` init via `3B1A:3B7E`), 3 `crect` (`28FD:2594/3908/3F32`), `28FD:1846` (`(int16_t)1055:775C(a0) <= (int16_t)a1`) | PASS |
+| `#372..#374` | 14 | 3 | `28FD:2588` (static init `1698`+`1CFA`), `28FD:59C2` (`crect`), `28FD:3978` (stream byte push `DS:4EC2++`, `++DS:4EC6 >= 254 -> DS:4EF0=1`) | PASS |
+| `#375..#381` | 15 | 7 | 4 forwarders (`28FD:168E/364C/4FEA/60C0`), `28FD:2902` (`DS:49E4 = rand(6)` via `3B1A:5C1C`), 2 `crect` (`28FD:0E5A/1698`) | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:
