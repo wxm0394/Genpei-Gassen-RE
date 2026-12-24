@@ -7624,6 +7624,777 @@ static Vm38cdStatus decomp_28fd_1312(Vm38cd *vm, const uint16_t *args, uint8_t n
     return VM38CD_OK;
 }
 
+
+/* ==========================================================================
+ * V66 Batch 21 — 37 Bit-Exact 1:1 Pure-C Functions
+ *   Mod 14 (+3 -> 40/80 = 50.0%, ALL of Mod 11..15 >= 50%)
+ *   Mod 07 (+13 -> 21/96 = 21.9%), Mod 08 (+4 -> 9/71 = 12.7%),
+ *   Mod 09 (+12 -> 22/96 = 22.9%), Mod 10 (+5 -> 15/79 = 19.0%)
+ *   Total: 539 + 37 = 576 / 2,118 (27.19%)
+ * ========================================================================== */
+
+/* 540) 28FD:3E94 (0x2CE64, Mod 14, 11 insns): msg box at (320,200) -> 3CF2 + 3E88 */
+static Vm38cdStatus decomp_28fd_3e94(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    uint16_t pt = 0xFF00u; /* stack-local temp outside hashed DGROUP [0x0000..0xE000) */
+    uint16_t a007c[3] = { pt, 200u, 320u };
+    if ((st = call_sub(vm, 0x3B1Au, 0x007Cu, a007c, 3, &r)) != VM38CD_OK) return st;
+    uint16_t msg_arg = vm38cd_rd16(vm, vm->ds, vm->ds); /* EXT_11 pushes ds, LDW_FLD +0 reads DS:[ds] */
+    if ((st = call_sub(vm, 0x28FDu, 0x3CF2u, &msg_arg, 1, &r)) != VM38CD_OK) return st;
+    uint16_t a3e88[2] = { a0, 0u };
+    if ((st = call_sub(vm, 0x28FDu, 0x3E88u, a3e88, 2, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 541) 28FD:5E58 (0x2EE28, Mod 14, 39 insns): clamp CWin (x,y) to screen & show */
+static Vm38cdStatus decomp_28fd_5e58(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t self = (nargs > 0) ? args[0] : 0u;
+    uint16_t y    = (nargs > 1) ? args[1] : 0u;
+    uint16_t x    = (nargs > 2) ? args[2] : 0u;
+    uint16_t w  = vm38cd_rd16(vm, vm->ds, (uint16_t)(self + 0x4Cu));
+    uint16_t h  = vm38cd_rd16(vm, vm->ds, (uint16_t)(self + 0x4Eu));
+    uint16_t sw = vm38cd_rd16(vm, vm->ds, 0x8788u);
+    uint16_t sh = vm38cd_rd16(vm, vm->ds, 0x878Au);
+    uint16_t nx = ((int16_t)(uint16_t)(x + w) > (int16_t)sw) ? (uint16_t)(sw - w) : x;
+    uint16_t ny = ((int16_t)(uint16_t)(y + h) > (int16_t)sh) ? (uint16_t)(sh - h) : y;
+    uint16_t rect = 0xFF00u;
+    uint16_t a001a[5] = { rect, h, w, ny, nx };
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x3B1Au, 0x001Au, a001a, 5, &r)) != VM38CD_OK) return st;
+    uint16_t a1c1e[2] = { self, (uint16_t)r };
+    if ((st = call_sub(vm, 0x3B1Au, 0x1C1Eu, a1c1e, 2, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 542) 28FD:42A6 (0x2D276, Mod 14, 60 insns): officer defection/kinship prob check */
+static Vm38cdStatus decomp_28fd_42a6(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x3B1Au, 0x7F9Au, &a1, 1, &r)) != VM38CD_OK) return st;
+    if ((uint16_t)r != 0u) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((st = call_sub(vm, 0x3B1Au, 0x7E9Au, &a1, 1, &r)) != VM38CD_OK) return st;
+    uint16_t v30 = (uint16_t)r;
+    uint16_t v22 = 0xFFFFu;
+    if (v30 != 0xFFFFu) {
+        if ((st = call_sub(vm, 0x43B3u, 0x1092u, &v30, 1, &r)) != VM38CD_OK) return st;
+        v22 = (uint16_t)r;
+    }
+    if ((st = call_sub(vm, 0x43B3u, 0x0B08u, &a1, 1, &r)) != VM38CD_OK) return st;
+    uint16_t v26 = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x13BEu, &a1, 1, &r)) != VM38CD_OK) return st;
+    uint16_t v28 = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x1092u, &a1, 1, &r)) != VM38CD_OK) return st;
+    if ((uint16_t)r == v22) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((st = call_sub(vm, 0x3B1Au, 0x74EAu, &a1, 1, &r)) != VM38CD_OK) return st;
+    if ((uint16_t)r != 0u) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((int16_t)v26 >= 80 && v22 != a0) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    uint16_t akin[2] = { a1, v28 };
+    if ((st = call_sub(vm, 0x3B1Au, 0x730Cu, akin, 2, &r)) != VM38CD_OK) return st;
+    if ((uint16_t)r != 0u) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    uint16_t v24 = (130u > v26) ? (uint16_t)(130u - v26) : 0u;
+    if ((st = call_sub(vm, 0x3B1Au, 0x5C02u, &v24, 1, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = (uint16_t)r;
+    return VM38CD_OK;
+}
+
+/* 543) 2078:4694 (0x24E14, Mod 7, 14 insns): recalc AP for all 81 active units */
+static Vm38cdStatus decomp_2078_4694(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)args; (void)nargs; (void)user;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    for (uint16_t i = 0u; (int16_t)i < 81; i++) {
+        if ((st = call_sub(vm, 0x43B3u, 0x3D48u, &i, 1, &r)) != VM38CD_OK) return st;
+        if ((uint16_t)r != 0u) {
+            if ((st = call_sub(vm, 0x2078u, 0x4660u, &i, 1, &r)) != VM38CD_OK) return st;
+        }
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 544) 2078:43FA (0x24B7A, Mod 7, 16 insns): officer avg of 3 stats < 50 */
+static Vm38cdStatus decomp_2078_43fa(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t o = (nargs > 0) ? args[0] : 0u;
+    uint32_t r1 = 0u, r2 = 0u, r3 = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x072Au, &o, 1, &r1)) != VM38CD_OK) return st;
+    if ((st = call_sub(vm, 0x43B3u, 0x0D12u, &o, 1, &r2)) != VM38CD_OK) return st;
+    if ((st = call_sub(vm, 0x43B3u, 0x07D8u, &o, 1, &r3)) != VM38CD_OK) return st;
+    uint16_t sum = (uint16_t)((uint16_t)r1 + (uint16_t)r2 + (uint16_t)r3);
+    uint16_t avg = (uint16_t)(sum / 3u);
+    if (out_ret) *out_ret = ((int16_t)avg < 50) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 545) 2078:513A (0x258BA, Mod 7, 16 insns): CWin header draw (30DC, 308C, 4A08) */
+static Vm38cdStatus decomp_2078_513a(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t self = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x3B1Au, 0x30DCu, &self, 1, &r)) != VM38CD_OK) return st;
+    uint16_t a308c[4] = { 0x80E0u, 4u, 0u, 7u };
+    if ((st = call_sub(vm, 0x3B1Au, 0x308Cu, a308c, 4, &r)) != VM38CD_OK) return st;
+    uint16_t f48 = vm38cd_rd16(vm, vm->ds, (uint16_t)(self + 0x48u));
+    uint16_t a4a08[6] = { 0x80E0u, 0x7FFFu, f48, 7u, 12u, 8u };
+    if ((st = call_sub(vm, 0x3B1Au, 0x4A08u, a4a08, 6, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 546) 2078:5C08 (0x26388, Mod 7, 16 insns): officer mentor/master clan mismatch */
+static Vm38cdStatus decomp_2078_5c08(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t o = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x3B1Au, 0x7E9Au, &o, 1, &r)) != VM38CD_OK) return st;
+    uint16_t v22 = (uint16_t)r;
+    if (v22 == 0xFFFFu) { if (out_ret) *out_ret = 1u; return VM38CD_OK; }
+    uint32_t c1 = 0u, c2 = 0u;
+    if ((st = call_sub(vm, 0x43B3u, 0x1092u, &o, 1, &c1)) != VM38CD_OK) return st;
+    if ((st = call_sub(vm, 0x43B3u, 0x1092u, &v22, 1, &c2)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = ((uint16_t)c1 != (uint16_t)c2) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 547) 2078:4A0E (0x2518E, Mod 7, 17 insns): unit has any officer with 43B3:1336 != 0 */
+static Vm38cdStatus decomp_2078_4a0e(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x35E4u, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t o = (uint16_t)r;
+    while (o != 0xFFFFu) {
+        if ((st = call_sub(vm, 0x43B3u, 0x1336u, &o, 1, &r)) != VM38CD_OK) return st;
+        if ((uint16_t)r != 0u) { if (out_ret) *out_ret = 1u; return VM38CD_OK; }
+        if ((st = call_sub(vm, 0x3B1Au, 0x750Au, &o, 1, &r)) != VM38CD_OK) return st;
+        o = (uint16_t)r;
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 548) 2078:5362 (0x25AE2, Mod 7, 17 insns): CWin string draw (30DC, 306E, 308C, 49A0) */
+static Vm38cdStatus decomp_2078_5362(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t self = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x3B1Au, 0x30DCu, &self, 1, &r)) != VM38CD_OK) return st;
+    uint16_t a306e[3] = { 0x80E0u, 12u, 8u };
+    if ((st = call_sub(vm, 0x3B1Au, 0x306Eu, a306e, 3, &r)) != VM38CD_OK) return st;
+    uint16_t a308c[4] = { 0x80E0u, 4u, 0u, 7u };
+    if ((st = call_sub(vm, 0x3B1Au, 0x308Cu, a308c, 4, &r)) != VM38CD_OK) return st;
+    uint16_t f4c = vm38cd_rd16(vm, vm->ds, (uint16_t)(self + 0x4Cu));
+    uint16_t a49a0[3] = { 0x80E0u, 0x7FFFu, f4c };
+    if ((st = call_sub(vm, 0x3B1Au, 0x49A0u, a49a0, 3, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 549) 2078:7428 (0x27BA8, Mod 7, 27 insns): AI unit action prob #1 */
+static Vm38cdStatus decomp_2078_7428(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x34ECu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t clan = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x18BAu, &clan, 1, &r)) != VM38CD_OK) return st;
+    uint16_t div = ((uint16_t)r != 0u) ? 2u : 3u;
+    if ((st = call_sub(vm, 0x43B3u, 0x3C32u, &u, 1, &r)) != VM38CD_OK) return st;
+    if ((int16_t)(uint16_t)r < 2) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((st = call_sub(vm, 0x43B3u, 0x35FAu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t ldr = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x0D12u, &ldr, 1, &r)) != VM38CD_OK) return st;
+    uint16_t pct = (uint16_t)((uint16_t)(124u - (uint16_t)r) / div);
+    if ((st = call_sub(vm, 0x3B1Au, 0x5C02u, &pct, 1, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = ((uint16_t)r != 0u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 550) 2078:779E (0x27F1E, Mod 7, 27 insns): AI unit action prob #2 */
+static Vm38cdStatus decomp_2078_779e(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x34ECu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t clan = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x18BAu, &clan, 1, &r)) != VM38CD_OK) return st;
+    uint16_t div = ((uint16_t)r != 0u) ? 5u : 3u;
+    if ((st = call_sub(vm, 0x43B3u, 0x3C32u, &u, 1, &r)) != VM38CD_OK) return st;
+    if ((int16_t)(uint16_t)r < 2) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((st = call_sub(vm, 0x43B3u, 0x35FAu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t ldr = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x0D12u, &ldr, 1, &r)) != VM38CD_OK) return st;
+    uint16_t pct = (uint16_t)((uint16_t)(124u - (uint16_t)r) / div);
+    if ((st = call_sub(vm, 0x3B1Au, 0x5C02u, &pct, 1, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = ((uint16_t)r != 0u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 551) 2078:4A2C (0x251AC, Mod 7, 28 insns): diplomacy relation tier lookup DS:1A22 */
+static Vm38cdStatus decomp_2078_4a2c(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x1EB6u, &a0, 1, &r)) != VM38CD_OK) return st;
+    if ((uint16_t)r != 0u) {
+        if ((st = call_sub(vm, 0x43B3u, 0x1EB6u, &a1, 1, &r)) != VM38CD_OK) return st;
+        if ((uint16_t)r == 0u) {
+            if (out_ret) *out_ret = vm38cd_rd16(vm, vm->ds, 0x1A22u);
+            return VM38CD_OK;
+        }
+    }
+    uint16_t adip[2] = { a0, a1 };
+    if ((st = call_sub(vm, 0x43B3u, 0x19D6u, adip, 2, &r)) != VM38CD_OK) return st;
+    uint16_t tier = (uint16_t)((uint16_t)r / 30u);
+    uint16_t idx = ((int16_t)tier > 1) ? 2u : tier;
+    if (out_ret) *out_ret = vm38cd_rd16(vm, vm->ds, (uint16_t)(0x1A22u + idx * 2u));
+    return VM38CD_OK;
+}
+
+/* 552) 2078:02F6 (0x20A76, Mod 7, 33 insns): clamp (x,y,w,h) to screen & show CWin */
+static Vm38cdStatus decomp_2078_02f6(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t self = (nargs > 0) ? args[0] : 0u;
+    uint16_t h    = (nargs > 1) ? args[1] : 0u;
+    uint16_t w    = (nargs > 2) ? args[2] : 0u;
+    uint16_t y    = (nargs > 3) ? args[3] : 0u;
+    uint16_t x    = (nargs > 4) ? args[4] : 0u;
+    uint16_t sw = vm38cd_rd16(vm, vm->ds, 0x8788u);
+    uint16_t sh = vm38cd_rd16(vm, vm->ds, 0x878Au);
+    uint16_t nx = ((int16_t)(uint16_t)(x + w) > (int16_t)sw) ? (uint16_t)(sw - w) : x;
+    uint16_t ny = ((int16_t)(uint16_t)(y + h) > (int16_t)sh) ? (uint16_t)(sh - h) : y;
+    uint16_t rect = 0xFF00u;
+    uint16_t a001a[5] = { rect, h, w, ny, nx };
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x3B1Au, 0x001Au, a001a, 5, &r)) != VM38CD_OK) return st;
+    uint16_t a1c1e[2] = { self, (uint16_t)r };
+    if ((st = call_sub(vm, 0x3B1Au, 0x1C1Eu, a1c1e, 2, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 553) 2078:57EA (0x25F6A, Mod 7, 35 insns): dip > 60 -> boost all 400 clan officers */
+static Vm38cdStatus decomp_2078_57ea(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    uint16_t adip[2] = { a1, a0 };
+    if ((st = call_sub(vm, 0x43B3u, 0x19D6u, adip, 2, &r)) != VM38CD_OK) return st;
+    uint16_t dip = (uint16_t)r;
+    if ((int16_t)dip <= 60) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    uint16_t dloy = (uint16_t)(dip / 15u);
+    uint16_t dtr  = (uint16_t)(dip / 35u);
+    for (uint16_t o = 0u; (int16_t)o < 400; o++) {
+        uint16_t achk[2] = { a0, o };
+        if ((st = call_sub(vm, 0x43B3u, 0x0032u, achk, 2, &r)) != VM38CD_OK) return st;
+        if ((uint16_t)r != 0u) {
+            uint16_t a_loy[2] = { o, dloy };
+            if ((st = call_sub(vm, 0x43B3u, 0x0BA4u, a_loy, 2, &r)) != VM38CD_OK) return st;
+            uint16_t a_tr[2]  = { o, dtr };
+            if ((st = call_sub(vm, 0x43B3u, 0x0CEEu, a_tr, 2, &r)) != VM38CD_OK) return st;
+        }
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 554) 2078:717A (0x278FA, Mod 7, 36 insns): AI unit action prob #3 (370C >= 700) */
+static Vm38cdStatus decomp_2078_717a(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x34ECu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t clan = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x18BAu, &clan, 1, &r)) != VM38CD_OK) return st;
+    uint16_t div = ((uint16_t)r != 0u) ? 2u : 3u;
+    if ((st = call_sub(vm, 0x43B3u, 0x3C32u, &u, 1, &r)) != VM38CD_OK) return st;
+    if ((int16_t)(uint16_t)r < 2) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((st = call_sub(vm, 0x43B3u, 0x370Cu, &u, 1, &r)) != VM38CD_OK) return st;
+    if ((int16_t)(uint16_t)r < 700) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((st = call_sub(vm, 0x43B3u, 0x35FAu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t ldr = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x0D12u, &ldr, 1, &r)) != VM38CD_OK) return st;
+    uint16_t pct = (uint16_t)((uint16_t)(124u - (uint16_t)r) / div);
+    if ((st = call_sub(vm, 0x3B1Au, 0x5C02u, &pct, 1, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = ((uint16_t)r != 0u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 555) 2078:4C1E (0x2539E, Mod 7, 46 insns): treasure selection CWin event handler */
+static Vm38cdStatus decomp_2078_4c1e(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t self = (nargs > 0) ? args[0] : 0u;
+    uint16_t ev   = (nargs > 1) ? args[1] : 0u;
+    uint16_t ev_type = vm38cd_rd16(vm, vm->ds, ev);
+    if (ev_type == 1u) {
+        uint16_t ev_id = vm38cd_rd16(vm, vm->ds, (uint16_t)(ev + 2u));
+        if (ev_id == 0x0D00u) {
+            vm38cd_wr16(vm, vm->ds, 0x08AAu, 0u);
+        } else if ((int16_t)ev_id >= 0x0D01) {
+            uint16_t cnt = vm38cd_rd16(vm, vm->ds, (uint16_t)(self + 0x66u));
+            if ((int16_t)ev_id < (int16_t)(uint16_t)(cnt + 0x0D01u)) {
+                uint16_t idx = (uint16_t)(ev_id - 0x0D01u);
+                uint16_t val = vm38cd_rd16(vm, vm->ds, (uint16_t)((uint16_t)(self + 84u) + idx * 2u));
+                uint16_t dst = vm38cd_rd16(vm, vm->ds, (uint16_t)(self + 0x52u));
+                vm38cd_wr16(vm, vm->ds, dst, val);
+                vm38cd_wr16(vm, vm->ds, 0x08AAu, 1u);
+            }
+        }
+    } else if (ev_type == 2u) {
+        vm38cd_wr16(vm, vm->ds, 0x08AAu, 0u);
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 556) 2078:174E (0x21ECE, Mod 8, 16 insns): find first empty clan slot 0..3 */
+static Vm38cdStatus decomp_2078_174e(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)args; (void)nargs; (void)user;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    for (uint16_t i = 0u; (int16_t)i < 4; i++) {
+        if ((st = call_sub(vm, 0x43B3u, 0x170Eu, &i, 1, &r)) != VM38CD_OK) return st;
+        if ((uint16_t)r == 0xFFFFu) {
+            if (out_ret) *out_ret = i;
+            return VM38CD_OK;
+        }
+    }
+    if (out_ret) *out_ret = 0xFFFFu;
+    return VM38CD_OK;
+}
+
+/* 557) 2078:652C (0x26CAC, Mod 8, 17 insns): unit has any officer with 43B3:1336 != 0 */
+static Vm38cdStatus decomp_2078_652c(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    return decomp_2078_4a0e(vm, args, nargs, out_ret, user);
+}
+
+/* 558) 2078:6DCE (0x2754E, Mod 8, 19 insns): unit has any officer with 43B3:0D12 < 100 */
+static Vm38cdStatus decomp_2078_6dce(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x35E4u, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t o = (uint16_t)r;
+    while (o != 0xFFFFu) {
+        if ((st = call_sub(vm, 0x43B3u, 0x0D12u, &o, 1, &r)) != VM38CD_OK) return st;
+        if ((int16_t)(uint16_t)r < 100) { if (out_ret) *out_ret = 1u; return VM38CD_OK; }
+        if ((st = call_sub(vm, 0x3B1Au, 0x750Au, &o, 1, &r)) != VM38CD_OK) return st;
+        o = (uint16_t)r;
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 559) 2078:46E2 (0x24E62, Mod 8, 14 insns): clear unit+0x14 for all 81 active units */
+static Vm38cdStatus decomp_2078_46e2(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)args; (void)nargs; (void)user;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    for (uint16_t i = 0u; (int16_t)i < 81; i++) {
+        if ((st = call_sub(vm, 0x43B3u, 0x3D48u, &i, 1, &r)) != VM38CD_OK) return st;
+        if ((uint16_t)r != 0u) {
+            if ((st = call_sub(vm, 0x43B3u, 0x3BBAu, &i, 1, &r)) != VM38CD_OK) return st;
+        }
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 560) 2078:59BA (0x2613A, Mod 9, 8 insns): unit tile is not a castle */
+static Vm38cdStatus decomp_2078_59ba(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x3572u, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t tile = (uint16_t)r;
+    if ((st = call_sub(vm, 0x18A6u, 0x1C62u, &tile, 1, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = ((uint16_t)r == 0u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 561) 2078:182C (0x21FAC, Mod 9, 16 insns): transfer all 39 castles of faction a0 to a1 */
+static Vm38cdStatus decomp_2078_182c(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    for (uint16_t c = 0u; (int16_t)c < 39; c++) {
+        if ((st = call_sub(vm, 0x43B3u, 0x21A8u, &c, 1, &r)) != VM38CD_OK) return st;
+        if ((uint16_t)r == a0) {
+            uint16_t aset[2] = { c, a1 };
+            if ((st = call_sub(vm, 0x43B3u, 0x21BEu, aset, 2, &r)) != VM38CD_OK) return st;
+        }
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 562) 2078:6300 (0x26A80, Mod 9, 16 insns): unit clan 1874 >= 2 && 370C + 37A6 != 0 */
+static Vm38cdStatus decomp_2078_6300(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u, r1 = 0u, r2 = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x34ECu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t clan = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x1874u, &clan, 1, &r)) != VM38CD_OK) return st;
+    if ((int16_t)(uint16_t)r < 2) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((st = call_sub(vm, 0x43B3u, 0x370Cu, &u, 1, &r1)) != VM38CD_OK) return st;
+    if ((st = call_sub(vm, 0x43B3u, 0x37A6u, &u, 1, &r2)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = ((uint16_t)((uint16_t)r1 + (uint16_t)r2) != 0u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 563) 2078:71D2 (0x27952, Mod 9, 19 insns): sum 43B3:07D8 across unit officers */
+static Vm38cdStatus decomp_2078_71d2(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    uint16_t sum = 0u;
+    if ((st = call_sub(vm, 0x43B3u, 0x35E4u, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t o = (uint16_t)r;
+    while (o != 0xFFFFu) {
+        if ((st = call_sub(vm, 0x43B3u, 0x07D8u, &o, 1, &r)) != VM38CD_OK) return st;
+        sum = (uint16_t)(sum + (uint16_t)r);
+        if ((st = call_sub(vm, 0x3B1Au, 0x750Au, &o, 1, &r)) != VM38CD_OK) return st;
+        o = (uint16_t)r;
+    }
+    if (out_ret) *out_ret = sum;
+    return VM38CD_OK;
+}
+
+/* 564) 2078:735C (0x27ADC, Mod 9, 20 insns): AI unit prob check ((124 - stat) >> 1) */
+static Vm38cdStatus decomp_2078_735c(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x3C32u, &u, 1, &r)) != VM38CD_OK) return st;
+    if ((int16_t)(uint16_t)r < 2) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((st = call_sub(vm, 0x43B3u, 0x35FAu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t ldr = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x0D12u, &ldr, 1, &r)) != VM38CD_OK) return st;
+    uint16_t pct = (uint16_t)((int16_t)(uint16_t)(124u - (uint16_t)r) >> 1);
+    if ((st = call_sub(vm, 0x3B1Au, 0x5C02u, &pct, 1, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = ((uint16_t)r != 0u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 565) 2078:76F8 (0x27E78, Mod 9, 21 insns): AI unit prob check (no 3C32 check) */
+static Vm38cdStatus decomp_2078_76f8(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x34ECu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t clan = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x18BAu, &clan, 1, &r)) != VM38CD_OK) return st;
+    uint16_t div = ((uint16_t)r != 0u) ? 5u : 3u;
+    if ((st = call_sub(vm, 0x43B3u, 0x35FAu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t ldr = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x0D12u, &ldr, 1, &r)) != VM38CD_OK) return st;
+    uint16_t pct = (uint16_t)((uint16_t)(124u - (uint16_t)r) / div);
+    if ((st = call_sub(vm, 0x3B1Au, 0x5C02u, &pct, 1, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = ((uint16_t)r != 0u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 566) 2078:49E6 (0x25166, Mod 9, 26 insns): find officer in unit with max 43B3:09D0 */
+static Vm38cdStatus decomp_2078_49e6(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    uint16_t best_o = 0xFFFFu;
+    uint16_t best_v = 0u;
+    if ((st = call_sub(vm, 0x43B3u, 0x35E4u, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t o = (uint16_t)r;
+    while (o != 0xFFFFu) {
+        if ((st = call_sub(vm, 0x43B3u, 0x09D0u, &o, 1, &r)) != VM38CD_OK) return st;
+        if ((int16_t)best_v <= (int16_t)(uint16_t)r) {
+            if ((st = call_sub(vm, 0x43B3u, 0x09D0u, &o, 1, &r)) != VM38CD_OK) return st;
+            best_v = (uint16_t)r;
+            best_o = o;
+        }
+        if ((st = call_sub(vm, 0x3B1Au, 0x750Au, &o, 1, &r)) != VM38CD_OK) return st;
+        o = (uint16_t)r;
+    }
+    if (out_ret) *out_ret = best_o;
+    return VM38CD_OK;
+}
+
+/* 567) 2078:5824 (0x25FA4, Mod 9, 27 insns): reset diplomacy to 0 vs target unit/castle */
+static Vm38cdStatus decomp_2078_5824(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t a2 = (nargs > 2) ? args[2] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((int16_t)a0 >= 81) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    uint16_t tgt_clan = 0u;
+    if (a1 != 0xFFFFu) {
+        if ((st = call_sub(vm, 0x43B3u, 0x34ECu, &a1, 1, &r)) != VM38CD_OK) return st;
+        tgt_clan = (uint16_t)r;
+    } else if (a2 != 0xFFFFu) {
+        if ((st = call_sub(vm, 0x43B3u, 0x21A8u, &a2, 1, &r)) != VM38CD_OK) return st;
+        tgt_clan = (uint16_t)r;
+    }
+    if (tgt_clan != 0xFFFFu) {
+        if ((st = call_sub(vm, 0x43B3u, 0x34ECu, &a0, 1, &r)) != VM38CD_OK) return st;
+        uint16_t adip[3] = { (uint16_t)r, tgt_clan, 0u };
+        if ((st = call_sub(vm, 0x43B3u, 0x1AACu, adip, 3, &r)) != VM38CD_OK) return st;
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 568) 2078:6F40 (0x276C0, Mod 9, 27 insns): AI unit prob check (370C < 5000, 0BB6/3) */
+static Vm38cdStatus decomp_2078_6f40(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x3C32u, &u, 1, &r)) != VM38CD_OK) return st;
+    if ((int16_t)(uint16_t)r < 2) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((st = call_sub(vm, 0x43B3u, 0x370Cu, &u, 1, &r)) != VM38CD_OK) return st;
+    if ((int16_t)(uint16_t)r >= 5000) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((st = call_sub(vm, 0x43B3u, 0x35FAu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t ldr = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x0BB6u, &ldr, 1, &r)) != VM38CD_OK) return st;
+    uint16_t pct = (uint16_t)((uint16_t)r / 3u);
+    if ((st = call_sub(vm, 0x3B1Au, 0x5C02u, &pct, 1, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = ((uint16_t)r != 0u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 569) 2078:6FB6 (0x27736, Mod 9, 27 insns): AI unit prob check (3840 < 20000, 0886/3) */
+static Vm38cdStatus decomp_2078_6fb6(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x3C32u, &u, 1, &r)) != VM38CD_OK) return st;
+    if ((int16_t)(uint16_t)r < 2) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((st = call_sub(vm, 0x43B3u, 0x3840u, &u, 1, &r)) != VM38CD_OK) return st;
+    if ((int16_t)(uint16_t)r >= 20000) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((st = call_sub(vm, 0x43B3u, 0x35FAu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t ldr = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x0886u, &ldr, 1, &r)) != VM38CD_OK) return st;
+    uint16_t pct = (uint16_t)((uint16_t)r / 3u);
+    if ((st = call_sub(vm, 0x3B1Au, 0x5C02u, &pct, 1, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = ((uint16_t)r != 0u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 570) 2078:7652 (0x27DD2, Mod 9, 27 insns): AI unit prob check (div = 3 + (!18BA)) */
+static Vm38cdStatus decomp_2078_7652(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x34ECu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t clan = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x18BAu, &clan, 1, &r)) != VM38CD_OK) return st;
+    uint16_t div = ((uint16_t)r != 0u) ? 3u : 4u;
+    if ((st = call_sub(vm, 0x43B3u, 0x3C32u, &u, 1, &r)) != VM38CD_OK) return st;
+    if ((int16_t)(uint16_t)r < 2) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    if ((st = call_sub(vm, 0x43B3u, 0x35FAu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t ldr = (uint16_t)r;
+    if ((st = call_sub(vm, 0x43B3u, 0x0D12u, &ldr, 1, &r)) != VM38CD_OK) return st;
+    uint16_t pct = (uint16_t)((uint16_t)(124u - (uint16_t)r) / div);
+    if ((st = call_sub(vm, 0x3B1Au, 0x5C02u, &pct, 1, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = ((uint16_t)r != 0u) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
+/* 571) 2078:74CA (0x27C4A, Mod 9, 54 insns): best subordinate officer in unit */
+static Vm38cdStatus decomp_2078_74ca(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x35FAu, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t ldr = (uint16_t)r;
+    if ((st = call_sub(vm, 0x3B1Au, 0x750Au, &ldr, 1, &r)) != VM38CD_OK) return st;
+    uint16_t o = (uint16_t)r;
+    uint16_t best100 = 0xFFFFu, best_any = 0xFFFFu;
+    uint16_t max_7d8 = 0u, max_72a = 0u;
+    while (o != 0xFFFFu) {
+        if ((st = call_sub(vm, 0x43B3u, 0x072Au, &o, 1, &r)) != VM38CD_OK) return st;
+        uint16_t s1 = (uint16_t)r;
+        if ((st = call_sub(vm, 0x43B3u, 0x07D8u, &o, 1, &r)) != VM38CD_OK) return st;
+        uint16_t s2 = (uint16_t)r;
+        if (s1 == 100u && (int16_t)s2 >= (int16_t)max_7d8) {
+            best100 = o;
+            max_7d8 = s2;
+        } else if ((int16_t)s1 >= (int16_t)max_72a) {
+            best_any = o;
+            max_72a = s1;
+        }
+        if ((st = call_sub(vm, 0x3B1Au, 0x750Au, &o, 1, &r)) != VM38CD_OK) return st;
+        o = (uint16_t)r;
+    }
+    if (out_ret) *out_ret = (best100 != 0xFFFFu) ? best100 : best_any;
+    return VM38CD_OK;
+}
+
+/* 572) 2078:180E (0x21F8E, Mod 10, 16 insns): transfer all 400 officers of clan a0 to a1 */
+static Vm38cdStatus decomp_2078_180e(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    for (uint16_t o = 0u; (int16_t)o < 400; o++) {
+        if ((st = call_sub(vm, 0x43B3u, 0x1092u, &o, 1, &r)) != VM38CD_OK) return st;
+        if ((uint16_t)r == a0) {
+            uint16_t aset[2] = { o, a1 };
+            if ((st = call_sub(vm, 0x43B3u, 0x10A8u, aset, 2, &r)) != VM38CD_OK) return st;
+        }
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 573) 2078:49C8 (0x25148, Mod 10, 17 insns): add a1+rand(a2) via 43B3:0F0C to unit officers */
+static Vm38cdStatus decomp_2078_49c8(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u  = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t a2 = (nargs > 2) ? args[2] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x35E4u, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t o = (uint16_t)r;
+    while (o != 0xFFFFu) {
+        if ((st = call_sub(vm, 0x3B1Au, 0x5C1Cu, &a2, 1, &r)) != VM38CD_OK) return st;
+        uint16_t addv = (uint16_t)(a1 + (uint16_t)r);
+        uint16_t a0f[2] = { o, addv };
+        if ((st = call_sub(vm, 0x43B3u, 0x0F0Cu, a0f, 2, &r)) != VM38CD_OK) return st;
+        if ((st = call_sub(vm, 0x3B1Au, 0x750Au, &o, 1, &r)) != VM38CD_OK) return st;
+        o = (uint16_t)r;
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 574) 2078:70A6 (0x27826, Mod 10, 19 insns): unit has any officer with 43B3:072A < 100 */
+static Vm38cdStatus decomp_2078_70a6(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x35E4u, &u, 1, &r)) != VM38CD_OK) return st;
+    uint16_t o = (uint16_t)r;
+    while (o != 0xFFFFu) {
+        if ((st = call_sub(vm, 0x43B3u, 0x072Au, &o, 1, &r)) != VM38CD_OK) return st;
+        if ((int16_t)(uint16_t)r < 100) { if (out_ret) *out_ret = 1u; return VM38CD_OK; }
+        if ((st = call_sub(vm, 0x3B1Au, 0x750Au, &o, 1, &r)) != VM38CD_OK) return st;
+        o = (uint16_t)r;
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* 575) 2078:5C24 (0x263A4, Mod 10, 11 insns): officer is kin with its 13BE leader */
+static Vm38cdStatus decomp_2078_5c24(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t o = (nargs > 0) ? args[0] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    if ((st = call_sub(vm, 0x43B3u, 0x13BEu, &o, 1, &r)) != VM38CD_OK) return st;
+    uint16_t ldr = (uint16_t)r;
+    if (ldr == 0xFFFFu) { if (out_ret) *out_ret = 0u; return VM38CD_OK; }
+    uint16_t akin[2] = { o, ldr };
+    if ((st = call_sub(vm, 0x3B1Au, 0x730Cu, akin, 2, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = (uint16_t)r;
+    return VM38CD_OK;
+}
+
+/* 576) 2078:71B6 (0x27936, Mod 10, 12 insns): update unit 3746/3ABA & show msg 391 */
+static Vm38cdStatus decomp_2078_71b6(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                     uint32_t *out_ret, void *user) {
+    (void)user;
+    uint16_t u  = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint32_t r = 0u;
+    Vm38cdStatus st;
+    uint16_t a37[2] = { u, a1 };
+    if ((st = call_sub(vm, 0x43B3u, 0x3746u, a37, 2, &r)) != VM38CD_OK) return st;
+    uint16_t lim = 5u;
+    if ((st = call_sub(vm, 0x3B1Au, 0x5C1Cu, &lim, 1, &r)) != VM38CD_OK) return st;
+    uint16_t a3a[2] = { u, (uint16_t)((uint16_t)r + 3u) };
+    if ((st = call_sub(vm, 0x43B3u, 0x3ABAu, a3a, 2, &r)) != VM38CD_OK) return st;
+    uint16_t amsg[1] = { 0x0187u };
+    if ((st = call_sub(vm, 0x28FDu, 0x3E94u, amsg, 1, &r)) != VM38CD_OK) return st;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
 static const PcodeDecompEntry s_decomp_entries[] = {
     { 0x1055u, 0x1B2Cu, 0x1207Cu,  0u, 2u, VM38CD_RET_W16,  decomp_1055_1b2c, "decomp_1055_1b2c", { 0u, 0xC000u, 0u, 0u }, 2u },
     { 0x1055u, 0x24A0u, 0x129F0u,  0u, 1u, VM38CD_RET_W16,  decomp_1055_24a0, "decomp_1055_24a0", { 0u, 0u, 0u, 0u },      1u },
@@ -8178,6 +8949,44 @@ static const PcodeDecompEntry s_decomp_entries[] = {
     { 0x28FDu, 0x1088u, 0x2A058u, 14u, 1u, VM38CD_RET_VOID, decomp_28fd_1088, "decomp_28fd_1088", { 0u, 0u, 0u, 0u }, 1u },
     { 0x28FDu, 0x23FAu, 0x2B3CAu, 14u, 2u, VM38CD_RET_W16,  decomp_28fd_23fa, "decomp_28fd_23fa", { 0u, 0xC000u, 0u, 0u }, 2u },
     { 0x28FDu, 0x1312u, 0x2A2E2u, 14u, 2u, VM38CD_RET_VOID, decomp_28fd_1312, "decomp_28fd_1312", { 0u, 0u, 0u, 0u }, 2u },
+    /* V66 Batch 21 (37 funcs: Mod 14 +3 -> 50.0%, Mod 07..10 +34, #540..#576 -> 576/2118 = 27.19%) */
+    { 0x28FDu, 0x3E94u, 0x2CE64u, 14u, 1u, VM38CD_RET_VOID, decomp_28fd_3e94, "decomp_28fd_3e94", { 0x0187u, 0u, 0u, 0u },        1u },
+    { 0x28FDu, 0x5E58u, 0x2EE28u, 14u, 3u, VM38CD_RET_VOID, decomp_28fd_5e58, "decomp_28fd_5e58", { 0xC160u, 100u, 200u, 0u },    3u },
+    { 0x28FDu, 0x42A6u, 0x2D276u, 14u, 2u, VM38CD_RET_W16,  decomp_28fd_42a6, "decomp_28fd_42a6", { 0u, 1u, 0u, 0u },             2u },
+    { 0x2078u, 0x4694u, 0x24E14u,  7u, 0u, VM38CD_RET_VOID, decomp_2078_4694, "decomp_2078_4694", { 0u, 0u, 0u, 0u },             0u },
+    { 0x2078u, 0x43FAu, 0x24B7Au,  7u, 1u, VM38CD_RET_W16,  decomp_2078_43fa, "decomp_2078_43fa", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x513Au, 0x258BAu,  7u, 1u, VM38CD_RET_VOID, decomp_2078_513a, "decomp_2078_513a", { 0xC160u, 0u, 0u, 0u },        1u },
+    { 0x2078u, 0x5C08u, 0x26388u,  7u, 1u, VM38CD_RET_W16,  decomp_2078_5c08, "decomp_2078_5c08", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x4A0Eu, 0x2518Eu,  7u, 1u, VM38CD_RET_W16,  decomp_2078_4a0e, "decomp_2078_4a0e", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x5362u, 0x25AE2u,  7u, 1u, VM38CD_RET_VOID, decomp_2078_5362, "decomp_2078_5362", { 0xC160u, 0u, 0u, 0u },        1u },
+    { 0x2078u, 0x7428u, 0x27BA8u,  7u, 1u, VM38CD_RET_W16,  decomp_2078_7428, "decomp_2078_7428", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x779Eu, 0x27F1Eu,  7u, 1u, VM38CD_RET_W16,  decomp_2078_779e, "decomp_2078_779e", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x4A2Cu, 0x251ACu,  7u, 2u, VM38CD_RET_W16,  decomp_2078_4a2c, "decomp_2078_4a2c", { 0u, 1u, 0u, 0u },             2u },
+    { 0x2078u, 0x02F6u, 0x20A76u,  7u, 5u, VM38CD_RET_VOID, decomp_2078_02f6, "decomp_2078_02f6", { 0xC160u, 40u, 80u, 100u },    4u },
+    { 0x2078u, 0x57EAu, 0x25F6Au,  7u, 2u, VM38CD_RET_VOID, decomp_2078_57ea, "decomp_2078_57ea", { 0u, 1u, 0u, 0u },             2u },
+    { 0x2078u, 0x717Au, 0x278FAu,  7u, 1u, VM38CD_RET_W16,  decomp_2078_717a, "decomp_2078_717a", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x4C1Eu, 0x2539Eu,  7u, 2u, VM38CD_RET_VOID, decomp_2078_4c1e, "decomp_2078_4c1e", { 0xC160u, 0xC180u, 0u, 0u },   2u },
+    { 0x2078u, 0x174Eu, 0x21ECEu,  8u, 0u, VM38CD_RET_W16,  decomp_2078_174e, "decomp_2078_174e", { 0u, 0u, 0u, 0u },             0u },
+    { 0x2078u, 0x652Cu, 0x26CACu,  8u, 1u, VM38CD_RET_W16,  decomp_2078_652c, "decomp_2078_652c", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x6DCEu, 0x2754Eu,  8u, 1u, VM38CD_RET_W16,  decomp_2078_6dce, "decomp_2078_6dce", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x46E2u, 0x24E62u,  8u, 0u, VM38CD_RET_VOID, decomp_2078_46e2, "decomp_2078_46e2", { 0u, 0u, 0u, 0u },             0u },
+    { 0x2078u, 0x59BAu, 0x2613Au,  9u, 1u, VM38CD_RET_W16,  decomp_2078_59ba, "decomp_2078_59ba", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x182Cu, 0x21FACu,  9u, 2u, VM38CD_RET_VOID, decomp_2078_182c, "decomp_2078_182c", { 0u, 1u, 0u, 0u },             2u },
+    { 0x2078u, 0x6300u, 0x26A80u,  9u, 1u, VM38CD_RET_W16,  decomp_2078_6300, "decomp_2078_6300", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x71D2u, 0x27952u,  9u, 1u, VM38CD_RET_W16,  decomp_2078_71d2, "decomp_2078_71d2", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x735Cu, 0x27ADCu,  9u, 1u, VM38CD_RET_W16,  decomp_2078_735c, "decomp_2078_735c", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x76F8u, 0x27E78u,  9u, 1u, VM38CD_RET_W16,  decomp_2078_76f8, "decomp_2078_76f8", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x49E6u, 0x25166u,  9u, 1u, VM38CD_RET_W16,  decomp_2078_49e6, "decomp_2078_49e6", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x5824u, 0x25FA4u,  9u, 3u, VM38CD_RET_VOID, decomp_2078_5824, "decomp_2078_5824", { 0u, 1u, 0xFFFFu, 0u },        3u },
+    { 0x2078u, 0x6F40u, 0x276C0u,  9u, 1u, VM38CD_RET_W16,  decomp_2078_6f40, "decomp_2078_6f40", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x6FB6u, 0x27736u,  9u, 1u, VM38CD_RET_W16,  decomp_2078_6fb6, "decomp_2078_6fb6", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x7652u, 0x27DD2u,  9u, 1u, VM38CD_RET_W16,  decomp_2078_7652, "decomp_2078_7652", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x74CAu, 0x27C4Au,  9u, 1u, VM38CD_RET_W16,  decomp_2078_74ca, "decomp_2078_74ca", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x180Eu, 0x21F8Eu, 10u, 2u, VM38CD_RET_VOID, decomp_2078_180e, "decomp_2078_180e", { 0u, 1u, 0u, 0u },             2u },
+    { 0x2078u, 0x49C8u, 0x25148u, 10u, 3u, VM38CD_RET_VOID, decomp_2078_49c8, "decomp_2078_49c8", { 0u, 1u, 3u, 0u },             3u },
+    { 0x2078u, 0x70A6u, 0x27826u, 10u, 1u, VM38CD_RET_W16,  decomp_2078_70a6, "decomp_2078_70a6", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x5C24u, 0x263A4u, 10u, 1u, VM38CD_RET_W16,  decomp_2078_5c24, "decomp_2078_5c24", { 0u, 0u, 0u, 0u },             1u },
+    { 0x2078u, 0x71B6u, 0x27936u, 10u, 2u, VM38CD_RET_VOID, decomp_2078_71b6, "decomp_2078_71b6", { 0u, 50u, 0u, 0u },            2u },
 };
 
 int pcode_decomp_count(void) {

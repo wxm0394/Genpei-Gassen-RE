@@ -492,3 +492,10 @@ Harvested **38** ultra-clean battle, court diplomacy, and CWin UI functions (`#4
 - **Native HALs Added (`src/vm38cd_hal.c`, +12)**: `43B3:35B8` (`unit_set_dest`), `43B3:3588` (`unit_set_tile`), `43B3:10A8` (`off_set_clan`), `3B1A:7EB0` (`off_set_w25`), `43B3:0E02` (`off_set_b44`), `43B3:0BA4` (`off_add_loy`), `43B3:0B3E` (`off_loy_mode`), `43B3:1300` (`off_lead_chk`), `43B3:1AAC` (`clan_set_dip`), `43B3:21BE` (`cas_set_fac`), `43B3:1DEA` (`clan_off_cnt`), `3B1A:7D7E` (`off_move_cas`).
 - **VM `nargs` Rules Added (`src/vm38cd.c`, +17)**: `0x2A816u` (`28FD:1846`), `0x25148u` (`2078:49C8`), `0x2CA4Cu` (`28FD:3A7C`), `0x2C8EEu` (`28FD:391E`), `0x2C9B0u` (`28FD:39E0`), `0x3E5B4u` (`3B1A:3414`), `0x2A67Eu` (`28FD:16AE`), `0x2AA88u` (`28FD:1AB8`), `0x29D04u` (`28FD:0D34`), `0x29D3Cu` (`28FD:0D6C`), `0x29908u` (`28FD:0938`), `0x29784u` (`28FD:07B4`), `0x29CE6u` (`28FD:0D16`), `0x29620u` (`28FD:0650`), `0x299F4u` (`28FD:0A24`), `0x29B5Eu` (`28FD:0B8E`), `0x29BF2u` (`28FD:0C22`).
 - **Cumulative Total**: **`539 / 2,118` (`25.45%`)** across **27 / 27 modules**, **12 modules >= 50%** (`mod24`, `mod06`, `mod25`, `mod23`, `mod13`, `mod15`, `mod11`, `mod12`, `mod26`, `mod22`, `mod01`, `mod16`), `pass=539/539 fail=0 inst=539`, `278/278 PASS`.
+
+### Batch 21 Verified Functions (`src/pcode_decomp.c`, V66 — **`mod11..mod15` ALL >= 50% & 13 Modules >= 50%**)
+
+- **Added**: **+37** bit-exact 1:1 pure-C functions (`#540..#576`) across `mod14` (+3 -> `40/80 = 50.0%`, completing >= 50% across all of `mod11..mod15`), `mod07` (+13 -> `21/96 = 21.9%`), `mod08` (+4 -> `9/71 = 12.7%`), `mod09` (+12 -> `22/96 = 22.9%`), and `mod10` (+5 -> `15/79 = 19.0%`).
+- **Native HALs Added (`src/vm38cd_hal.c`, +3)**: `3B1A:72C6` (`off_parent_ch`), `3B1A:730C` (`off_is_kin`), `43B3:3BBA` (`unit_clr_14`).
+- **VM `nargs` Rules Added (`src/vm38cd.c`, +1)**: `0x24DE0u` (`2078:4660`).
+- **Cumulative Total**: **`576 / 2,118` (`27.19%`)** across **27 / 27 modules**, **13 modules >= 50%** (`mod24`, `mod06`, `mod25`, `mod23`, `mod15`, `mod13`, `mod11`, `mod12`, `mod26`, `mod22`, `mod01`, `mod14`, `mod16`), `pass=576/576 fail=0 inst=576`, `278/278 PASS`.
