@@ -499,3 +499,10 @@ Harvested **38** ultra-clean battle, court diplomacy, and CWin UI functions (`#4
 - **Native HALs Added (`src/vm38cd_hal.c`, +3)**: `3B1A:72C6` (`off_parent_ch`), `3B1A:730C` (`off_is_kin`), `43B3:3BBA` (`unit_clr_14`).
 - **VM `nargs` Rules Added (`src/vm38cd.c`, +1)**: `0x24DE0u` (`2078:4660`).
 - **Cumulative Total**: **`576 / 2,118` (`27.19%`)** across **27 / 27 modules**, **13 modules >= 50%** (`mod24`, `mod06`, `mod25`, `mod23`, `mod15`, `mod13`, `mod11`, `mod12`, `mod26`, `mod22`, `mod01`, `mod14`, `mod16`), `pass=576/576 fail=0 inst=576`, `278/278 PASS`.
+
+### Batch 22 Verified Functions (`src/pcode_decomp.c`, V67 — **30%+ Milestone: 638 / 2,118 = 30.12%**)
+
+- **Added**: **+62** bit-exact 1:1 pure-C functions (`#577..#638`) across `mod07` (+13 -> `34/96 = 35.4%`), `mod08` (+17 -> `26/71 = 36.6%`), `mod09` (+13 -> `35/96 = 36.5%`), and `mod10` (+19 -> `34/79 = 43.0%`).
+- **Native HALs Added (`src/vm38cd_hal.c`, +6)**: `3B1A:5A0E` (`mul_div_u16`), `3B1A:5A38` (`mul_div_100`), `43B3:18D2` (`clan_is_ctrl2`), `43B3:17F0` (`clan_w0_text`), `43B3:078A` (`off_set_42`), `43B3:1BA6` (`clan_set_0e`).
+- **VM `nargs` Rules Added (`src/vm38cd.c`, +11)**: `0x29244u` (`28FD:0274`), `0x24FC4u` (`2078:4844`), `0x24FE2u` (`2078:4862`), `0x2ED3Au` (`28FD:5D6A`), `0x2ED4Au` (`28FD:5D7A`), `0x26E84u` (`2078:6704`), `0x26F7Cu` (`2078:67FC`), `0x24F8Eu` (`2078:480E`), `0x24FF2u` (`2078:4872`), `0x2E800u` (`28FD:5830`), `0x21ACEu` (`2078:134E`).
+- **Cumulative Total**: **`638 / 2,118` (`30.12%`)** across **27 / 27 modules**, **13 modules >= 50%** (`mod24`, `mod06`, `mod25`, `mod23`, `mod15`, `mod13`, `mod11`, `mod12`, `mod26`, `mod22`, `mod01`, `mod14`, `mod16`), `pass=638/638 fail=0 inst=638`, `278/278 PASS`.

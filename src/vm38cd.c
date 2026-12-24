@@ -816,6 +816,17 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     else if (nargs == 0 && callee->lin == 0x2A816u && vm->osp >= 2) nargs = 2; /* 28FD:1846 (184A) */
     else if (nargs == 0 && callee->lin == 0x25148u && vm->osp >= 3) nargs = 3; /* 2078:49C8 (49CC) */
     else if (nargs == 0 && callee->lin == 0x24DE0u && vm->osp >= 1) nargs = 1; /* 2078:4660 (4664) */
+    else if (nargs == 0 && callee->lin == 0x29244u && vm->osp >= 1) nargs = 1; /* 28FD:0274 (0278) */
+    else if (nargs == 0 && callee->lin == 0x24FC4u && vm->osp >= 1) nargs = 1; /* 2078:4844 (4848) */
+    else if (nargs == 0 && callee->lin == 0x24FE2u && vm->osp >= 1) nargs = 1; /* 2078:4862 (4866) */
+    else if (nargs == 0 && callee->lin == 0x2ED3Au && vm->osp >= 1) nargs = 1; /* 28FD:5D6A (5D6E) */
+    else if (nargs == 0 && callee->lin == 0x2ED4Au && vm->osp >= 1) nargs = 1; /* 28FD:5D7A (5D7E) */
+    else if (nargs == 0 && callee->lin == 0x26E84u && vm->osp >= 2) nargs = 2; /* 2078:6704 (6708) */
+    else if (nargs == 0 && callee->lin == 0x26F7Cu && vm->osp >= 2) nargs = 2; /* 2078:67FC (6800) */
+    else if (nargs == 0 && callee->lin == 0x24F8Eu && vm->osp >= 2) nargs = 2; /* 2078:480E (4812) */
+    else if (nargs == 0 && callee->lin == 0x24FF2u && vm->osp >= 3) nargs = 3; /* 2078:4872 (4876) */
+    else if (nargs == 0 && callee->lin == 0x2E800u && vm->osp >= 1) nargs = 1; /* 28FD:5830 (5834) */
+    else if (nargs == 0 && callee->lin == 0x21ACEu && vm->osp >= 5) nargs = 5; /* 2078:134E (1352) */
     else if (nargs == 0 && callee->lin == 0x2CA4Cu && vm->osp >= 1) nargs = 1; /* 28FD:3A7C (3A80) */
     else if (nargs == 0 && callee->lin == 0x2C8EEu && vm->osp >= 1) nargs = 1; /* 28FD:391E (3922) */
     else if (nargs == 0 && callee->lin == 0x2C9B0u && vm->osp >= 1) nargs = 1; /* 28FD:39E0 (39E4) */
