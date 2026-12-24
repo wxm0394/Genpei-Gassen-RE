@@ -424,6 +424,18 @@ Every function in `Main.exe` (`27` 38CD P-Code modules, `2,118` functions, `61,2
 | `#372..#374` | 14 | 3 | `28FD:2588` (static init `1698`+`1CFA`), `28FD:59C2` (`crect`), `28FD:3978` (stream byte push `DS:4EC2++`, `++DS:4EC6 >= 254 -> DS:4EF0=1`) | PASS |
 | `#375..#381` | 15 | 7 | 4 forwarders (`28FD:168E/364C/4FEA/60C0`), `28FD:2902` (`DS:49E4 = rand(6)` via `3B1A:5C1C`), 2 `crect` (`28FD:0E5A/1698`) | PASS |
 
+### Batch 16 Verified Functions (V61: **402 / 2,118 = 18.98%**, 400+ Milestone, +8 Native x86 HALs + `mod11..mod15` +21)
+
+Disassembled and registered 8 native 16-bit x86 helpers in `src/vm38cd_hal.c` (`43B3:1222` `off_unlink_itm`, `43B3:11C4` `off_append_itm`, `18A6:27B2` `court_clr_slt`, `43B3:0304` `off_clr_court`, `43B3:3278` `army_unit_cnt`, `43B3:33CA` `unit_unlink`, `43B3:34CE` `unit_reset`, `43B3:0032` `off_clan_act`) and added 4 unconditional `nargs` entries in `src/vm38cd.c` (`28FD:3996`, `28FD:3978`, `28FD:16F0`, `28FD:6006`), unlocking **21** additional battle & court logic functions (`#382..#402`) across `mod11..mod15`, crossing the **400+ verified 1:1 pure-C functions milestone** (**402 / 2,118 = 18.98%** across all 27/27 modules, `pass=402/402 fail=0 inst=402`, `278/278 PASS`):
+
+| Range | Mod | Added | Summary | Oracle |
+|---|---:|---:|---|---|
+| `#382..#387` | 11 | 6 | `28FD:202A` (treasury unlink+append transfer), `28FD:00EE` (battle unit unlink+reset), `28FD:39CA/5A00/761E/762E` (`mod11` -> `17/75 = 22.7%`) | PASS |
+| `#388..#392` | 12 | 5 | `28FD:1A7E`, `28FD:1F1A`, `28FD:39B8` (`3B1A:591A` itoa + stream push), `28FD:6006` (`18A6:6B52` P-Code dispatch), `28FD:7690` (`mod12` -> `11/69 = 15.9%`) | PASS |
+| `#393..#395` | 13 | 3 | `28FD:01CC`, `28FD:391E`, `28FD:3996` (NUL-terminated string stream push via `28FD:3978`; `mod13` -> `11/84 = 13.1%`) | PASS |
+| `#396..#399` | 14 | 4 | `28FD:16AE` (court slot clear+assign), `28FD:43BC`, `28FD:1196`, `28FD:1FDA` (active clan officer scan via `43B3:0032`; `mod14` -> `10/80 = 12.5%`) | PASS |
+| `#400..#402` | 15 | 3 | `28FD:1828` (count court slots matching clan), `28FD:2B84`, `28FD:7646` (`mod15` -> `11/84 = 13.1%`) | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:

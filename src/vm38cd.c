@@ -733,8 +733,10 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54AE2u && vm->osp >= 1) nargs = 1;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2CC48u && vm->osp >= 1) nargs = 1;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x1E9FAu && vm->osp >= 3) nargs = 3;
-    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2C966u && vm->osp >= 1) nargs = 1;
-    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2C948u && vm->osp >= 1) nargs = 1;
+    else if (nargs == 0 && callee->lin == 0x2C966u && vm->osp >= 1) nargs = 1; /* 28FD:3996 */
+    else if (nargs == 0 && callee->lin == 0x2C948u && vm->osp >= 1) nargs = 1; /* 28FD:3978 */
+    else if (nargs == 0 && callee->lin == 0x2A6C0u && vm->osp >= 2) nargs = 2; /* 28FD:16F0 */
+    else if (nargs == 0 && callee->lin == 0x2EFD6u && vm->osp >= 2) nargs = 2; /* 28FD:6006 */
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2C988u && vm->osp >= 2) nargs = 2;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2CCC2u && vm->osp >= 1) nargs = 1;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x2CE64u && vm->osp >= 1) nargs = 1;
