@@ -448,6 +448,18 @@ Deep-swept **34** additional non-modal battle & court logic functions (`#403..#4
 | `#423..#427, #434` | 14 | +6 | `16/80 (20.0%)` | `28FD:4BEA`, `28FD:77E4` (`1055:7282` mode dispatch), `28FD:531A`, `28FD:5EDA` (indexed callback loop), `28FD:2F32` (hostile neighbor castle search), `28FD:5D4C` | PASS |
 | `#428..#432, #435..#436` | 15 | +7 | `18/84 (21.4%)` | `28FD:5600/560E`, `28FD:161A/1588` (AI/player clan fall), `28FD:5478` (cross-side HUD), `28FD:5F3E` (`3B1A:598E` dialog box sizing), `28FD:171E` (max `43B3:0EB6` across 400 officers) | PASS |
 
+### Batch 18 (V63) — `mod11..mod15` Battle & Court Sweep (`+35` -> `471 / 2,118 = 22.24%`, `mod11` >= 50%!)
+
+Deep-swept **35** additional zero-missing-HAL battle & court logic functions (`#437..#471`) across `mod11..mod15` plus 8 unconditional `nargs` rules in `src/vm38cd.c` (`28FD:3CF2`, `28FD:2910`, `28FD:171E`, `28FD:1D88`, `1055:775C`, `28FD:3406`, `28FD:3ABC`, `28FD:39AA`), lifting `mod11` to **`38 / 75 (50.7%)`** (**9th module >= 50%**) and every module in `mod11..mod15` to **`>= 25%`** (**471 / 2,118 = 22.24%** across all 27/27 modules, `pass=471/471 fail=0 inst=471`, `278/278 PASS`):
+
+| Range | Mod | Added | New Total | Summary | Oracle |
+|---|---:|---:|---:|---|---|
+| `#437..#449` | 11 | +13 | `38/75 (50.7%)` | `28FD:5D1E` (msg dialog), `28FD:3398/2E78` (battle guards), `28FD:203A` (elegance code), `28FD:318E/331E/089A` (clan/officer/unit queries), `28FD:24D2` (court rank promotion), `28FD:35B6` (treasure menu), `28FD:2BF4/0FCC` (stat checks & mentorship), `28FD:342E` (officer shuffle & sort), `28FD:3AC6` (script arithmetic evaluator) | PASS |
+| `#450..#451` | 12 | +2 | `18/69 (26.1%)` | `28FD:3406` (random word-array shuffle), `28FD:0DA6` (unit turn action & post-turn check) | PASS |
+| `#452..#456` | 13 | +5 | `24/84 (28.6%)` | `28FD:1FFC` (stat-tiered message roll), `28FD:0F22` (castle faction officer), `28FD:1EEC` (rank eligibility scan), `28FD:2206` (collect clan officers), `28FD:16BE` (array element removal) | PASS |
+| `#457..#460` | 14 | +4 | `20/80 (25.0%)` | `28FD:4126` (active clan unit sweep), `28FD:2C24` (castle lord chain check), `28FD:33DE` (random array shuffle), `28FD:2EB4` (lead >= 70 officer search) | PASS |
+| `#461..#471` | 15 | +11 | `29/84 (34.5%)` | `28FD:3962` (encoded msg word), `28FD:2E96/32B8/3232` (battle/clan guards & formatted msg), `28FD:77C2` (castle banner), `28FD:3A5A` (BGM setup), `28FD:01A4` (clear battle table), `28FD:116A` (free clan slot), `28FD:5B9C` (UI widget attach), `28FD:029C` (10-round duel loop), `28FD:2B0C` (low-elegance officer check) | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:
