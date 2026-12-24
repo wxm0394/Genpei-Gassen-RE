@@ -1180,3 +1180,9 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Added 4 unconditional `nargs` entries in `src/vm38cd.c` (`0x2C966u` `28FD:3996`, `0x2C948u` `28FD:3978`, `0x2A6C0u` `28FD:16F0`, `0x2EFD6u` `28FD:6006`).
 - Added 21 new 1:1 pure-C functions in `src/pcode_decomp.c` (`#382..#402`) across `mod11` (+6 -> `17/75 = 22.7%`), `mod12` (+5 -> `11/69 = 15.9%`), `mod13` (+3 -> `11/84 = 13.1%`), `mod14` (+4 -> `10/80 = 12.5%`), and `mod15` (+3 -> `11/84 = 13.1%`), covering treasure transfers (`28FD:202A`), battle unit unlink/reset (`28FD:00EE`), court slot assignment & counting (`28FD:16AE`, `28FD:1828`), active clan officer scans (`28FD:1FDA`), and battle message stream formatting (`28FD:3996`, `28FD:39B8`).
 - Crossed the **400+ verified 1:1 pure-C functions milestone**: **`402 / 2,118 (18.98%)`** across **27 / 27 modules** (`pass=402/402 fail=0 inst=402`, `278/278 PASS`).
+
+## 83. V62: 1:1 Pure-C Decompilation Batch 17 (436/436 VM38CD Oracle Bit-Exact, 20% Milestone at 20.59%, `mod11..mod15` +34)
+
+- Added 34 new 1:1 pure-C battle & court logic functions in `src/pcode_decomp.c` (`#403..#436`), lifting every module in `mod11..mod15` to >= 20%: `mod11` (+8 -> `25/75 = 33.3%`), `mod12` (+5 -> `16/69 = 23.2%`), `mod13` (+8 -> `19/84 = 22.6%`), `mod14` (+6 -> `16/80 = 20.0%`), and `mod15` (+7 -> `18/84 = 21.4%`).
+- Covers clan elimination & successor selection (`28FD:166C`, `161A`, `1588`, `15FC`), castle/officer list scans (`28FD:13E4`, `1566`, `0ED2`, `0EAA`, `143A`, `2CCE`, `2F32`, `171E`), battle zero-troop & ratio checks (`28FD:0254`, `03D8`), battle HUD & dialog sizing (`28FD:545A`, `5478`, `5F3E`), and script stack/stream control (`28FD:3C50`, `3D44`).
+- Crossed the **20% overall 1:1 pure-C decompilation milestone**: **`436 / 2,118 (20.59%)`** across **27 / 27 modules** (`pass=436/436 fail=0 inst=436`, `278/278 PASS`).

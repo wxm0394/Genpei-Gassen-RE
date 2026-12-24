@@ -436,6 +436,18 @@ Disassembled and registered 8 native 16-bit x86 helpers in `src/vm38cd_hal.c` (`
 | `#396..#399` | 14 | 4 | `28FD:16AE` (court slot clear+assign), `28FD:43BC`, `28FD:1196`, `28FD:1FDA` (active clan officer scan via `43B3:0032`; `mod14` -> `10/80 = 12.5%`) | PASS |
 | `#400..#402` | 15 | 3 | `28FD:1828` (count court slots matching clan), `28FD:2B84`, `28FD:7646` (`mod15` -> `11/84 = 13.1%`) | PASS |
 
+### Batch 17 Verified Functions (V62: **436 / 2,118 = 20.59%**, 20% Overall Milestone, `mod11..mod15` +34)
+
+Deep-swept **34** additional non-modal battle & court logic functions (`#403..#436`) across `mod11..mod15`, crossing the **20% overall 1:1 pure-C decompilation milestone** (**436 / 2,118 = 20.59%** across all 27/27 modules, `pass=436/436 fail=0 inst=436`, `278/278 PASS`):
+
+| Range | Mod | Added | New Total | Summary | Oracle |
+|---|---:|---:|---:|---|---|
+| `#403..#410` | 11 | +8 | `25/75 (33.3%)` | `28FD:1460` (loyalty==100 defection), `28FD:13E4/1566` (clan castle sweeps), `28FD:15FC` (successor), `28FD:166C` (elimination), `28FD:545A` (HUD refresh), `28FD:0ED2` (officer count), `28FD:3C50` (script pop) | PASS |
+| `#411..#415` | 12 | +5 | `16/69 (23.2%)` | `28FD:4C9A`, `28FD:3D44` (script reset), `28FD:3EC6` (`DS:80E0` draw wrapper), `28FD:0EAA` (`43B3:00A8` officer count), `28FD:5D7A` | PASS |
+| `#416..#422, #433` | 13 | +8 | `19/84 (22.6%)` | `28FD:5D5C/5D6A`, `28FD:03D8` (troop ratio), `28FD:4BFC` (player/AI route), `28FD:3602`, `28FD:143A` (loyalty==100 list scan), `28FD:0254` (zero-troop battle end), `28FD:2CCE` (castle officer match) | PASS |
+| `#423..#427, #434` | 14 | +6 | `16/80 (20.0%)` | `28FD:4BEA`, `28FD:77E4` (`1055:7282` mode dispatch), `28FD:531A`, `28FD:5EDA` (indexed callback loop), `28FD:2F32` (hostile neighbor castle search), `28FD:5D4C` | PASS |
+| `#428..#432, #435..#436` | 15 | +7 | `18/84 (21.4%)` | `28FD:5600/560E`, `28FD:161A/1588` (AI/player clan fall), `28FD:5478` (cross-side HUD), `28FD:5F3E` (`3B1A:598E` dialog box sizing), `28FD:171E` (max `43B3:0EB6` across 400 officers) | PASS |
+
 ## 3. Next Batches (Bottom-Up Dependency Order)
 
 - **Batch 2 (Oracle Findings + Layer-0 Data Model)**:
