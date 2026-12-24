@@ -513,3 +513,8 @@ Harvested **38** ultra-clean battle, court diplomacy, and CWin UI functions (`#4
 - **Native HALs Added (`src/vm38cd_hal.c`, +4)**: `18A6:1A1A` (`tile_find_unit`), `18A6:19A2` (`tile_find_cas`), `18A6:1A8E` (`tile_cnt_units`), `1055:3E64` (`ui_inval_strip`).
 - **VM `nargs` Rules Added (`src/vm38cd.c`, +37)**: Wave A (8), Wave B (12), and Wave C (17) unconditional `nargs` dispatches across `1055`/`2078`/`28FD`/`3B1A`.
 - **Cumulative Total**: **`681 / 2,118` (`32.15%`)** across **27 / 27 modules**, **17 modules >= 50%** (`mod24`, `mod06`, `mod25`, `mod23`, `mod15`, `mod13`, `mod08`, `mod11`, `mod12`, `mod26`, `mod10`, `mod22`, `mod01`, `mod07`, `mod09`, `mod14`, `mod16`), `pass=681/681 fail=0 inst=681`, `278/278 PASS`.
+
+### V69 (Batch 24 — `mod20` & `mod21` >= 50% + 35% Total Milestone)
+- **Added**: **+61** bit-exact 1:1 pure-C functions (`#682..#742`) across `mod21` (+48 -> `87/140 = 62.1%`), `mod20` (+10 -> `17/33 = 51.5%`), `mod17` (+1 -> `9/88 = 10.2%`), `mod18` (+1 -> `12/105 = 11.4%`), and `mod19` (+1 -> `8/93 = 8.6%`), pushing both `mod20` and `mod21` past 50% and crossing the **35% overall milestone**!
+- **VM Dispatch**: Added 23 verified `nargs` rules in `src/vm38cd.c` for cross-module and intra-module `mod20`/`mod21` callees (keeping `--run-vm38cd-turn` at `50/50 ok, unhandled=0`).
+- **Cumulative Total**: **`742 / 2,118` (`35.03%`)** across **27 / 27 modules**, **19 modules >= 50%** (`mod01`, `mod06..mod16` [11 consecutive], `mod20..mod26` [7 consecutive]), `pass=742/742 fail=0 inst=742`, `278/278 PASS`.

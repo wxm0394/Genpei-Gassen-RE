@@ -10700,10 +10700,10 @@ static void run_vm38cd_sdl(bool selftest_mode) {
             vm.probe_mode = prev_probe;
 
             res_decomp_b1_ok = (oracle_ok &&
-                                s53_rep.total_registered == 681 &&
-                                s53_rep.oracle_passed == 681 &&
+                                s53_rep.total_registered == 742 &&
+                                s53_rep.oracle_passed == 742 &&
                                 s53_rep.oracle_failed == 0 &&
-                                s53_installed == 681 &&
+                                s53_installed == 742 &&
                                 s53_ret_st == VM38CD_YIELD && s53_efc && s53_unh == 0);
         }
         printf("[VM38CD-SDL] resident_v46_pcode_1to1_oracle ok=%d pass=%d/%d fail=%d inst=%d first_fail=%s(vm=%u,c=%u) ret_st=%s efc=%d unh=%d\n",

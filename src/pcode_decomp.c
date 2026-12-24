@@ -10866,6 +10866,554 @@ static Vm38cdStatus decomp_2078_6480(Vm38cd *vm, const uint16_t *args, uint8_t n
     return VM38CD_OK;
 }
 
+
+/* ==================== Batch 24 (V69): mod20 & mod21 >= 50% Push (35%+ Milestone) ==================== */
+
+static Vm38cdStatus decomp_scalar_del_dtor(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                           uint32_t *out_ret, uint16_t dtor_cs, uint16_t dtor_ip) {
+    uint16_t self  = (nargs > 0) ? args[0] : 0u;
+    uint16_t flags = (nargs > 1) ? args[1] : 0u;
+    (void)call_w16_1(vm, dtor_cs, dtor_ip, self);
+    if ((flags & 1u) != 0u) {
+        (void)call_w16_1(vm, 0x1055u, 0x0E06u, self);
+    }
+    if (out_ret) *out_ret = self;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_thunk_del_dtor38(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                            uint32_t *out_ret, uint16_t dtor_cs, uint16_t dtor_ip) {
+    uint16_t self  = (nargs > 0) ? args[0] : 0u;
+    uint16_t flags = (nargs > 1) ? args[1] : 0u;
+    (void)call_w16_1(vm, dtor_cs, dtor_ip, self);
+    uint16_t base = (uint16_t)(self - 38u);
+    if ((flags & 1u) != 0u) {
+        (void)call_w16_1(vm, 0x1055u, 0x0E06u, base);
+    }
+    if (out_ret) *out_ret = base;
+    return VM38CD_OK;
+}
+
+/* --- mod21: 27 scalar deleting destructors (3B1A:*) --- */
+#define DEF_SCALAR_DTOR(NAME, DCS, DIP) \
+static Vm38cdStatus NAME(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { \
+    (void)ud; return decomp_scalar_del_dtor(vm, args, nargs, out_ret, (DCS), (DIP)); \
+}
+DEF_SCALAR_DTOR(decomp_3b1a_3188, 0x1055u, 0x1D04u)
+DEF_SCALAR_DTOR(decomp_3b1a_328a, 0x3B1Au, 0x32F2u)
+DEF_SCALAR_DTOR(decomp_3b1a_329e, 0x3B1Au, 0x32DAu)
+DEF_SCALAR_DTOR(decomp_3b1a_32fe, 0x3B1Au, 0x31ACu)
+DEF_SCALAR_DTOR(decomp_3b1a_3312, 0x3B1Au, 0x3238u)
+DEF_SCALAR_DTOR(decomp_3b1a_338e, 0x1055u, 0x202Au)
+DEF_SCALAR_DTOR(decomp_3b1a_33a2, 0x1055u, 0x2200u)
+DEF_SCALAR_DTOR(decomp_3b1a_3474, 0x3B1Au, 0x3494u)
+DEF_SCALAR_DTOR(decomp_3b1a_3572, 0x3B1Au, 0x3586u)
+DEF_SCALAR_DTOR(decomp_3b1a_359e, 0x3B1Au, 0x3488u)
+DEF_SCALAR_DTOR(decomp_3b1a_35b2, 0x3B1Au, 0x3468u)
+DEF_SCALAR_DTOR(decomp_3b1a_37ae, 0x1055u, 0x5B32u)
+DEF_SCALAR_DTOR(decomp_3b1a_3808, 0x3B1Au, 0x37D2u)
+DEF_SCALAR_DTOR(decomp_3b1a_399a, 0x1055u, 0x5F8Au)
+DEF_SCALAR_DTOR(decomp_3b1a_39ae, 0x3B1Au, 0x3A28u)
+DEF_SCALAR_DTOR(decomp_3b1a_3bac, 0x1055u, 0x6A28u)
+DEF_SCALAR_DTOR(decomp_3b1a_3bc0, 0x3B1Au, 0x3BF4u)
+DEF_SCALAR_DTOR(decomp_3b1a_3bd4, 0x3B1Au, 0x3BE8u)
+DEF_SCALAR_DTOR(decomp_3b1a_3c4c, 0x3B1Au, 0x3C80u)
+DEF_SCALAR_DTOR(decomp_3b1a_3c60, 0x3B1Au, 0x3C74u)
+DEF_SCALAR_DTOR(decomp_3b1a_3ca0, 0x3B1Au, 0x3CB4u)
+DEF_SCALAR_DTOR(decomp_3b1a_3ce2, 0x3B1Au, 0x3D16u)
+DEF_SCALAR_DTOR(decomp_3b1a_3d22, 0x3B1Au, 0x3D56u)
+DEF_SCALAR_DTOR(decomp_3b1a_3d36, 0x3B1Au, 0x3D4Au)
+DEF_SCALAR_DTOR(decomp_3b1a_3daa, 0x18A6u, 0x0E66u)
+DEF_SCALAR_DTOR(decomp_3b1a_3dbe, 0x18A6u, 0x10FCu)
+DEF_SCALAR_DTOR(decomp_3b1a_3dd2, 0x18A6u, 0x12C4u)
+#undef DEF_SCALAR_DTOR
+
+/* --- mod21: 2 thunk deleting destructors (-38) --- */
+static Vm38cdStatus decomp_3b1a_6ff6(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud; return decomp_thunk_del_dtor38(vm, args, nargs, out_ret, 0x3B1Au, 0x6F94u);
+}
+static Vm38cdStatus decomp_3b1a_700e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud; return decomp_thunk_del_dtor38(vm, args, nargs, out_ret, 0x3B1Au, 0x6F1Cu);
+}
+
+/* --- mod21: 21 UI/object/sound/geometry functions --- */
+static Vm38cdStatus decomp_3b1a_3d62(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    (void)call_w16_2(vm, 0x3B1Au, 0x27F6u, a0, a1);
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_319c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    (void)call_w16_1(vm, 0x3B1Au, 0x31B8u, a0);
+    vm38cd_wr16(vm, vm->ds, a0, 0x5FAEu);
+    if (out_ret) *out_ret = a0;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_379e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    (void)call_w16_1(vm, 0x1055u, 0x5AB4u, a0);
+    vm38cd_wr16(vm, vm->ds, a0, 0x6532u);
+    if (out_ret) *out_ret = a0;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_37c2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    (void)call_w16_1(vm, 0x3B1Au, 0x320Au, a0);
+    vm38cd_wr16(vm, vm->ds, a0, 0x64D6u);
+    if (out_ret) *out_ret = a0;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_6b46(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    if (vm38cd_rd16(vm, vm->ds, (uint16_t)(a0 + 0x40u)) != 0u) {
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a0 + 0x3Eu), 0u);
+    }
+    if (out_ret) *out_ret = 1u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_6f82(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t a2 = (nargs > 2) ? args[2] : 0u;
+    uint16_t a3 = (nargs > 3) ? args[3] : 0u;
+    vm38cd_wr16(vm, vm->ds, (uint16_t)(a0 + 0x08u), a3);
+    vm38cd_wr16(vm, vm->ds, (uint16_t)(a0 + 0x0Au), a2);
+    vm38cd_wr16(vm, vm->ds, (uint16_t)(a0 + 0x0Cu), a1);
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_3326(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t a2 = (nargs > 2) ? args[2] : 0u;
+    (void)call_w16_2(vm, 0x3B1Au, 0x27F6u, a0, a2);
+    if (a1 != 0u) {
+        (void)call_w16_2(vm, 0x3B1Au, 0x3338u, a0, a2);
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_3508(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    (void)call_w16_1(vm, 0x3B1Au, 0x322Au, (uint16_t)(a0 + 52u));
+    (void)call_w16_1(vm, 0x3B1Au, 0x3250u, a0);
+    vm38cd_wr16(vm, vm->ds, a0, 0x627Au);
+    if (out_ret) *out_ret = a0;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_31ca_0690(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)ud;
+    uint8_t b = (uint8_t)(((nargs > 0) ? args[0] : 0u) & 0xFFu);
+    uint16_t r = ((b & 1u) != 0u) ? 0x0188u : (((b & 2u) != 0u) ? 0x0189u : 0x018Au);
+    if (out_ret) *out_ret = r;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_3168(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t addr = (uint16_t)(a0 + 19u);
+    uint16_t v = vm38cd_rd16(vm, vm->ds, addr);
+    if (a1 != 0u) {
+        vm38cd_wr16(vm, vm->ds, addr, (uint16_t)(v | 2u));
+    } else {
+        vm38cd_wr16(vm, vm->ds, addr, (uint16_t)(v & (uint16_t)(~2u)));
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_2ce2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)ud;
+    int16_t x  = (int16_t)((nargs > 0) ? args[0] : 0u);
+    int16_t y  = (int16_t)((nargs > 1) ? args[1] : 0u);
+    int16_t x0 = (int16_t)((nargs > 2) ? args[2] : 0u);
+    int16_t y0 = (int16_t)((nargs > 3) ? args[3] : 0u);
+    int16_t x1 = (int16_t)((nargs > 4) ? args[4] : 0u);
+    int16_t y1 = (int16_t)((nargs > 5) ? args[5] : 0u);
+    uint16_t outside = (x < x0 || y < y0 || x > x1 || y > y1) ? 1u : 0u;
+    if (out_ret) *out_ret = outside;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_31ca_501a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)args; (void)nargs; (void)ud;
+    uint16_t r = 0u;
+    if (vm38cd_rd16(vm, vm->ds, 0x9482u) != 0u) r = 2u;
+    if (vm38cd_rd16(vm, vm->ds, 0x948Cu) != 0u) r |= 1u;
+    if (out_ret) *out_ret = r;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_6fca(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t a2 = (nargs > 2) ? args[2] : 0u;
+    (void)call_w16_1(vm, 0x3B1Au, 0x6794u, a0);
+    (void)call_w16_1(vm, 0x3B1Au, 0x3508u, (uint16_t)(a0 + 38u));
+    vm38cd_wr16(vm, vm->ds, a0, 0x6E52u);
+    vm38cd_wr16(vm, vm->ds, (uint16_t)(a0 + 0x26u), 0x6E56u);
+    vm38cd_wr16(vm, vm->ds, (uint16_t)(a0 + 0x08u), a2);
+    vm38cd_wr16(vm, vm->ds, (uint16_t)(a0 + 0x5Cu), a1);
+    if (out_ret) *out_ret = a0;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_02de(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    if ((vm38cd_rd16(vm, vm->ds, (uint16_t)(a0 + 1u)) & 1u) != 0u) {
+        (void)call_w16_1(vm, 0x3B1Au, 0x01B0u, a1);
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_047c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    if ((vm38cd_rd16(vm, vm->ds, (uint16_t)(a0 + 1u)) & 1u) != 0u) {
+        (void)call_w16_1(vm, 0x3B1Au, 0x03B4u, a1);
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_0496(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t r = 0u;
+    if ((vm38cd_rd16(vm, vm->ds, (uint16_t)(a0 + 1u)) & 1u) != 0u) {
+        uint32_t ret = 0u;
+        (void)call_sub(vm, 0x3B1Au, 0x0362u, NULL, 0u, &ret);
+        r = (uint16_t)(ret & 0xFFFFu);
+    }
+    if (out_ret) *out_ret = r;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_0456(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t flags = vm38cd_rd16(vm, vm->ds, (uint16_t)(a0 + 1u));
+    if ((flags & 2u) != 0u) {
+        (void)call_sub(vm, 0x3B1Au, 0x0350u, NULL, 0u, NULL);
+    } else if ((flags & 1u) != 0u) {
+        (void)call_sub(vm, 0x3B1Au, 0x0384u, NULL, 0u, NULL);
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_00f0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)args; (void)nargs; (void)ud;
+    (void)call_w16_1(vm, 0x3B1Au, 0x04B8u, 0x9308u);
+    uint32_t ret = 0u;
+    (void)call_sub(vm, 0x3B1Au, 0x00AAu, NULL, 0u, &ret);
+    if ((ret & 0xFFFFu) != 0u) {
+        (void)call_w16_1(vm, 0x3B1Au, 0x00C4u, 0x0000u);
+        uint16_t v1 = vm38cd_rd16(vm, vm->ds, 0x938Du);
+        vm38cd_wr16(vm, vm->ds, 0x938Du, (uint16_t)(v1 | 1u));
+        uint16_t v2 = vm38cd_rd16(vm, vm->ds, 0x9389u);
+        vm38cd_wr16(vm, vm->ds, 0x9389u, (uint16_t)(v2 | 1u));
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_026a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    if (vm38cd_rd8(vm, vm->ds, a0) != 0xFFu) {
+        uint16_t flags = vm38cd_rd16(vm, vm->ds, (uint16_t)(a0 + 1u));
+        if ((flags & 2u) == 0u && (flags & 1u) != 0u) {
+            (void)call_w16_1(vm, 0x3B1Au, 0x0150u, (uint16_t)(a1 & 0xFFu));
+        }
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_01da(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint8_t song = (uint8_t)(a1 & 0xFFu);
+    if ((vm38cd_rd16(vm, vm->ds, 0x1A28u) & 2u) != 0u && (int16_t)song < 22) {
+        if (call_w16_1(vm, 0x3B1Au, 0x029Cu, a0) != 0u) {
+            if (vm38cd_rd8(vm, vm->ds, a0) == song) {
+                if (out_ret) *out_ret = 0u;
+                return VM38CD_OK;
+            }
+            (void)call_w16_2(vm, 0x3B1Au, 0x023Au, a0, 16u);
+        }
+        uint16_t flags = vm38cd_rd16(vm, vm->ds, (uint16_t)(a0 + 1u));
+        if ((flags & 2u) == 0u && (flags & 1u) != 0u) {
+            (void)call_w16_1(vm, 0x3B1Au, 0x018Au, (uint16_t)song);
+        }
+        vm38cd_wr8(vm, vm->ds, a0, song);
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_3b1a_03de(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a2 = (nargs > 2) ? args[2] : 0u;
+    uint8_t sfx = (uint8_t)(a2 & 0xFFu);
+    if ((vm38cd_rd16(vm, vm->ds, 0x1A28u) & 1u) != 0u) {
+        if ((int16_t)sfx >= 25) {
+            if (out_ret) *out_ret = 0u;
+            return VM38CD_OK;
+        }
+        if (call_w16_1(vm, 0x3B1Au, 0x0496u, a0) != 0u) {
+            (void)call_w16_1(vm, 0x3B1Au, 0x0456u, a0);
+            while (call_w16_1(vm, 0x3B1Au, 0x0496u, a0) != 0u) {
+            }
+        }
+        uint16_t flags = vm38cd_rd16(vm, vm->ds, (uint16_t)(a0 + 1u));
+        if ((flags & 8u) != 0u) {
+            (void)call_w16_1(vm, 0x3B1Au, 0x035Au, (uint16_t)sfx);
+        } else if ((flags & 1u) != 0u) {
+            (void)call_w16_1(vm, 0x3B1Au, 0x0398u, (uint16_t)sfx);
+        }
+    }
+    vm38cd_wr8(vm, vm->ds, a0, sfx);
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* --- mod20: 11 strategic/diplomacy/battle functions (31CA:*) --- */
+static Vm38cdStatus decomp_31ca_313e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t r = (a0 == 0x00FCu || a0 == 0x00FDu || a0 == 0x00FEu || a0 == 0x00FFu) ? 1u : 0u;
+    if (out_ret) *out_ret = r;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_31ca_2f1a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t a3 = (nargs > 3) ? args[3] : 0u;
+    uint16_t r = call_w16_4(vm, 0x31CAu, 0x2EACu, a0, a1, a3, 2u);
+    if (out_ret) *out_ret = r;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_31ca_2a7a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t a2 = (nargs > 2) ? args[2] : 0u;
+    uint16_t c0 = call_w16_1(vm, 0x43B3u, 0x1092u, a0);
+    uint16_t c1 = call_w16_1(vm, 0x43B3u, 0x1092u, a1);
+    uint16_t v = (uint16_t)(call_w16_1(vm, 0x43B3u, 0x0886u, a0) >> 2);
+    v = (uint16_t)(v + (uint16_t)(call_w16_1(vm, 0x43B3u, 0x0A6Cu, a0) >> 3));
+    v = (uint16_t)(v + (uint16_t)(call_w16_2(vm, 0x43B3u, 0x19D6u, c0, c1) / 5u));
+    v = (uint16_t)(v + (uint16_t)(a2 / 250u));
+    uint16_t r = call_w16_2(vm, 0x3B1Au, 0x596Eu, v, 100u);
+    if (out_ret) *out_ret = r;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_31ca_2250(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t r = 0u;
+    if (call_w16_1(vm, 0x43B3u, 0x0D12u, a0) < 100u) {
+        if (a0 == 1u) {
+            (void)call_w16_2(vm, 0x28FDu, 0x611Eu, a1, 207u);
+            (void)call_w16_2(vm, 0x2078u, 0x05C2u, 0x0018u, 0u);
+            (void)call_w16_2(vm, 0x28FDu, 0x611Eu, a0, 208u);
+            (void)call_w16_2(vm, 0x43B3u, 0x0D9Cu, a0, 1u);
+            (void)call_w16_1(vm, 0x28FDu, 0x5D7Au, 209u);
+        } else {
+            (void)call_w16_4(vm, 0x31CAu, 0x219Eu, a1, a0, 187u, 186u);
+        }
+        r = 1u;
+    }
+    if (out_ret) *out_ret = r;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_31ca_2768(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t r = 0xFFFFu;
+    if (a1 < 3u) {
+        uint16_t c = call_w16_1(vm, 0x43B3u, 0x10D2u, a0);
+        if (c != 0xFFFFu) {
+            uint16_t cnt = call_w16_4(vm, 0x28FDu, 0x655Cu, 1u, c, 0x8790u, 0u);
+            if (cnt != 0u) {
+                (void)call_w16_3(vm, 0x43B3u, 0x15C8u, 0x8790u, 3u, 1u);
+                uint16_t best = vm38cd_rd16(vm, vm->ds, 0x8790u);
+                if (call_w16_1(vm, 0x43B3u, 0x09D0u, best) >= 70u) {
+                    r = best;
+                }
+            }
+        }
+    }
+    if (out_ret) *out_ret = r;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_31ca_4522(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t a2 = (nargs > 2) ? args[2] : 0u;
+    uint16_t r = 0u;
+    if ((uint16_t)(a0 << 1) <= a1) {
+        r = (a2 != 0u) ? 2u : 0u;
+    } else if (a0 >= (uint16_t)(a1 << 1)) {
+        if (vm38cd_rd16(vm, vm->ds, 0x94BEu) != 0u) {
+            r = (a2 == 1u) ? 0u : 1u;
+        } else {
+            r = 1u;
+        }
+    } else {
+        if (a2 != 0u) {
+            r = (vm38cd_rd16(vm, vm->ds, 0x94BEu) != 0u) ? 2u : 0u;
+        } else {
+            r = 1u;
+        }
+    }
+    if (out_ret) *out_ret = r;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_31ca_5166(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)args; (void)nargs; (void)ud;
+    (void)call_sub(vm, 0x31CAu, 0x50ECu, NULL, 0u, NULL);
+    if (call_w16_1(vm, 0x43B3u, 0x4CA6u, 0u) == 0u &&
+        call_w16_1(vm, 0x43B3u, 0x4CA6u, 1u) == 0u) {
+        (void)call_sub(vm, 0x31CAu, 0x511Au, NULL, 0u, NULL);
+        (void)call_w16_1(vm, 0x3B1Au, 0x0456u, 0x938Cu);
+        for (uint16_t i = 0u; i < 10u; i++) {
+            (void)call_w16_2(vm, 0x31CAu, 0x5032u, 0u, (uint16_t)(10u - i));
+            (void)call_w16_2(vm, 0x31CAu, 0x5032u, 1u, (uint16_t)(10u - i));
+            uint32_t ok = 0u;
+            (void)call_sub(vm, 0x31CAu, 0x509Eu, NULL, 0u, &ok);
+            if ((ok & 0xFFFFu) == 0u) break;
+        }
+        (void)call_w16_1(vm, 0x3B1Au, 0x0456u, 0x938Cu);
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_31ca_4722(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    int16_t x0 = (int16_t)call_w16_1(vm, 0x43B3u, 0x4850u, a0);
+    int16_t y0 = (int16_t)call_w16_1(vm, 0x43B3u, 0x485Eu, a0);
+    int16_t x1 = (int16_t)call_w16_1(vm, 0x43B3u, 0x4850u, a1);
+    int16_t y1 = (int16_t)call_w16_1(vm, 0x43B3u, 0x485Eu, a1);
+    vm38cd_wr16(vm, vm->ds, (uint16_t)(a0 + 0x30u), 1u);
+    if (vm38cd_rd16(vm, vm->ds, (uint16_t)(a1 + 0x30u)) == 0u) {
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a1 + 0x30u), 1u);
+    }
+    uint16_t dir;
+    if (y0 != y1) {
+        dir = (y0 < y1) ? 1u : 0u;
+    } else {
+        dir = (x0 < x1) ? 2u : 3u;
+    }
+    vm38cd_wr16(vm, vm->ds, (uint16_t)(a0 + 0x1Eu), dir);
+    uint16_t opp = (uint16_t)(vm38cd_rd16(vm, vm->ds, (uint16_t)(a0 + 0x1Eu)) ^ 1u);
+    vm38cd_wr16(vm, vm->ds, (uint16_t)(a1 + 0x1Eu), opp);
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_31ca_3748(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t clan = call_w16_1(vm, 0x43B3u, 0x21A8u, a0);
+    uint16_t cnt = 0u;
+    for (uint16_t i = 0u; i < 2u; i++) {
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a1 + cnt * 2u), i);
+        cnt++;
+    }
+    if (call_w16_1(vm, 0x43B3u, 0x18BAu, clan) != 0u) {
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a1 + cnt * 2u), 2u); cnt++;
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a1 + cnt * 2u), 3u); cnt++;
+    } else {
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(a1 + cnt * 2u), 4u); cnt++;
+    }
+    vm38cd_wr16(vm, vm->ds, (uint16_t)(a1 + cnt * 2u), 0xFFFFu);
+    if (out_ret) *out_ret = cnt;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_31ca_32aa(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a0 = (nargs > 0) ? args[0] : 0u;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t res = 1u;
+    if (a1 != 2u) {
+        uint16_t saved = vm38cd_rd16(vm, vm->ds, 0xC1F0u);
+        vm38cd_wr16(vm, vm->ds, 0xC1F0u, 100u);
+        uint16_t stat = call_w16_1(vm, 0x43B3u, 0x0A6Cu, a0);
+        (void)call_w16_2(vm, 0x3B1Au, 0x5B0Cu, 0xC1F0u, stat);
+        res = (uint16_t)(vm38cd_rd16(vm, vm->ds, 0xC1F0u) / 10u);
+        vm38cd_wr16(vm, vm->ds, 0xC1F0u, saved);
+    }
+    if (out_ret) *out_ret = res;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_31ca_3c68(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t a1 = (nargs > 1) ? args[1] : 0u;
+    uint16_t a2 = (nargs > 2) ? args[2] : 0u;
+    uint16_t v = (uint16_t)((call_w16_1(vm, 0x43B3u, 0x09D0u, a2) >> 2) +
+                            (call_w16_1(vm, 0x43B3u, 0x0D12u, a2) >> 1));
+    uint16_t saved = vm38cd_rd16(vm, vm->ds, 0xC1F0u);
+    vm38cd_wr16(vm, vm->ds, 0xC1F0u, 100u);
+    uint16_t stat = call_w16_1(vm, 0x43B3u, 0x257Cu, a1);
+    (void)call_w16_2(vm, 0x3B1Au, 0x5B0Cu, 0xC1F0u, stat);
+    uint16_t rem = vm38cd_rd16(vm, vm->ds, 0xC1F0u);
+    vm38cd_wr16(vm, vm->ds, 0xC1F0u, saved);
+    v = (uint16_t)(v + (rem >> 2));
+    if (call_w16_1(vm, 0x43B3u, 0x1336u, a2) != 0u) {
+        v = (uint16_t)(v + 10u);
+    }
+    uint16_t r = call_w16_2(vm, 0x3B1Au, 0x596Eu, v, 100u);
+    if (out_ret) *out_ret = r;
+    return VM38CD_OK;
+}
+
 static const PcodeDecompEntry s_decomp_entries[] = {
     { 0x1055u, 0x1B2Cu, 0x1207Cu,  0u, 2u, VM38CD_RET_W16,  decomp_1055_1b2c, "decomp_1055_1b2c", { 0u, 0xC000u, 0u, 0u }, 2u },
     { 0x1055u, 0x24A0u, 0x129F0u,  0u, 1u, VM38CD_RET_W16,  decomp_1055_24a0, "decomp_1055_24a0", { 0u, 0u, 0u, 0u },      1u },
@@ -11572,6 +12120,69 @@ static const PcodeDecompEntry s_decomp_entries[] = {
     { 0x2078u, 0x48CEu, 0x2504Eu,  9u, 3u, VM38CD_RET_VOID, decomp_2078_48ce, "decomp_2078_48ce", { 0u, 0xC000u, 0u, 0u }, 3u },
     { 0x2078u, 0x5C3Au, 0x263BAu,  9u, 2u, VM38CD_RET_W16,  decomp_2078_5c3a, "decomp_2078_5c3a", { 0u, 1u, 0u, 0u }, 2u },
     { 0x2078u, 0x6480u, 0x26C00u,  9u, 1u, VM38CD_RET_W16,  decomp_2078_6480, "decomp_2078_6480", { 0u, 0u, 0u, 0u }, 1u },
+
+    /* V69 Batch 24: mod21 (+48 -> 87/140 = 62.1%), mod20 (+10 -> 17/33 = 51.5%), mod17..19 (+3) */
+    { 0x3B1Au, 0x3188u, 0x3E328u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3188, "decomp_3b1a_3188", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x328Au, 0x3E42Au, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_328a, "decomp_3b1a_328a", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x329Eu, 0x3E43Eu, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_329e, "decomp_3b1a_329e", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x32FEu, 0x3E49Eu, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_32fe, "decomp_3b1a_32fe", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3312u, 0x3E4B2u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3312, "decomp_3b1a_3312", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x338Eu, 0x3E52Eu, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_338e, "decomp_3b1a_338e", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x33A2u, 0x3E542u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_33a2, "decomp_3b1a_33a2", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3474u, 0x3E614u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3474, "decomp_3b1a_3474", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3572u, 0x3E712u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3572, "decomp_3b1a_3572", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x359Eu, 0x3E73Eu, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_359e, "decomp_3b1a_359e", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x35B2u, 0x3E752u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_35b2, "decomp_3b1a_35b2", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x37AEu, 0x3E94Eu, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_37ae, "decomp_3b1a_37ae", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3808u, 0x3E9A8u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3808, "decomp_3b1a_3808", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x399Au, 0x3EB3Au, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_399a, "decomp_3b1a_399a", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x39AEu, 0x3EB4Eu, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_39ae, "decomp_3b1a_39ae", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3BACu, 0x3ED4Cu, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3bac, "decomp_3b1a_3bac", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3BC0u, 0x3ED60u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3bc0, "decomp_3b1a_3bc0", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3BD4u, 0x3ED74u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3bd4, "decomp_3b1a_3bd4", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3C4Cu, 0x3EDECu, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3c4c, "decomp_3b1a_3c4c", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3C60u, 0x3EE00u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3c60, "decomp_3b1a_3c60", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3CA0u, 0x3EE40u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3ca0, "decomp_3b1a_3ca0", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3CE2u, 0x3EE82u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3ce2, "decomp_3b1a_3ce2", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3D22u, 0x3EEC2u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3d22, "decomp_3b1a_3d22", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3D36u, 0x3EED6u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3d36, "decomp_3b1a_3d36", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3DAAu, 0x3EF4Au, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3daa, "decomp_3b1a_3daa", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3DBEu, 0x3EF5Eu, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3dbe, "decomp_3b1a_3dbe", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3DD2u, 0x3EF72u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_3dd2, "decomp_3b1a_3dd2", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x6FF6u, 0x42196u, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_6ff6, "decomp_3b1a_6ff6", { 0xC040u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x700Eu, 0x421AEu, 21u, 2u, VM38CD_RET_W16,  decomp_3b1a_700e, "decomp_3b1a_700e", { 0xC040u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x3D62u, 0x3EF02u, 21u, 2u, VM38CD_RET_VOID, decomp_3b1a_3d62, "decomp_3b1a_3d62", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x319Cu, 0x3E33Cu, 21u, 1u, VM38CD_RET_W16,  decomp_3b1a_319c, "decomp_3b1a_319c", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x3B1Au, 0x379Eu, 0x3E93Eu, 21u, 1u, VM38CD_RET_W16,  decomp_3b1a_379e, "decomp_3b1a_379e", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x3B1Au, 0x37C2u, 0x3E962u, 21u, 1u, VM38CD_RET_W16,  decomp_3b1a_37c2, "decomp_3b1a_37c2", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x3B1Au, 0x6B46u, 0x41CE6u, 21u, 1u, VM38CD_RET_W16,  decomp_3b1a_6b46, "decomp_3b1a_6b46", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x3B1Au, 0x6F82u, 0x42122u, 21u, 4u, VM38CD_RET_VOID, decomp_3b1a_6f82, "decomp_3b1a_6f82", { 0xC000u, 1u, 2u, 3u }, 4u },
+    { 0x3B1Au, 0x3326u, 0x3E4C6u, 21u, 3u, VM38CD_RET_VOID, decomp_3b1a_3326, "decomp_3b1a_3326", { 0xC000u, 0u, 0u, 0u }, 3u },
+    { 0x3B1Au, 0x3508u, 0x3E6A8u, 21u, 1u, VM38CD_RET_W16,  decomp_3b1a_3508, "decomp_3b1a_3508", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x31CAu, 0x0690u, 0x32330u, 17u, 1u, VM38CD_RET_W16,  decomp_31ca_0690, "decomp_31ca_0690", { 2u, 0u, 0u, 0u }, 1u },
+    { 0x3B1Au, 0x3168u, 0x3E308u, 21u, 2u, VM38CD_RET_VOID, decomp_3b1a_3168, "decomp_3b1a_3168", { 0xC000u, 1u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x2CE2u, 0x3DE82u, 21u, 6u, VM38CD_RET_W16,  decomp_3b1a_2ce2, "decomp_3b1a_2ce2", { 5u, 5u, 0u, 0u, 10u, 10u }, 6u },
+    { 0x31CAu, 0x501Au, 0x36CBAu, 18u, 0u, VM38CD_RET_W16,  decomp_31ca_501a, "decomp_31ca_501a", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x3B1Au, 0x6FCAu, 0x4216Au, 21u, 3u, VM38CD_RET_W16,  decomp_3b1a_6fca, "decomp_3b1a_6fca", { 0xC000u, 1u, 2u, 0u }, 3u },
+    { 0x3B1Au, 0x02DEu, 0x3B47Eu, 21u, 2u, VM38CD_RET_VOID, decomp_3b1a_02de, "decomp_3b1a_02de", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x047Cu, 0x3B61Cu, 21u, 2u, VM38CD_RET_VOID, decomp_3b1a_047c, "decomp_3b1a_047c", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x0496u, 0x3B636u, 21u, 1u, VM38CD_RET_W16,  decomp_3b1a_0496, "decomp_3b1a_0496", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x3B1Au, 0x0456u, 0x3B5F6u, 21u, 1u, VM38CD_RET_VOID, decomp_3b1a_0456, "decomp_3b1a_0456", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x3B1Au, 0x00F0u, 0x3B290u, 21u, 0u, VM38CD_RET_VOID, decomp_3b1a_00f0, "decomp_3b1a_00f0", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x3B1Au, 0x026Au, 0x3B40Au, 21u, 2u, VM38CD_RET_VOID, decomp_3b1a_026a, "decomp_3b1a_026a", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x01DAu, 0x3B37Au, 21u, 2u, VM38CD_RET_VOID, decomp_3b1a_01da, "decomp_3b1a_01da", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x3B1Au, 0x03DEu, 0x3B57Eu, 21u, 3u, VM38CD_RET_W16,  decomp_3b1a_03de, "decomp_3b1a_03de", { 0xC000u, 0u, 0u, 0u }, 3u },
+    { 0x31CAu, 0x313Eu, 0x34DDEu, 19u, 1u, VM38CD_RET_W16,  decomp_31ca_313e, "decomp_31ca_313e", { 0x00FEu, 0u, 0u, 0u }, 1u },
+    { 0x31CAu, 0x2F1Au, 0x34BBAu, 20u, 4u, VM38CD_RET_W16,  decomp_31ca_2f1a, "decomp_31ca_2f1a", { 0u, 0u, 0u, 0u }, 4u },
+    { 0x31CAu, 0x2A7Au, 0x3471Au, 20u, 3u, VM38CD_RET_W16,  decomp_31ca_2a7a, "decomp_31ca_2a7a", { 0u, 1u, 500u, 0u }, 3u },
+    { 0x31CAu, 0x2250u, 0x33EF0u, 20u, 2u, VM38CD_RET_W16,  decomp_31ca_2250, "decomp_31ca_2250", { 0u, 1u, 0u, 0u }, 2u },
+    { 0x31CAu, 0x2768u, 0x34408u, 20u, 2u, VM38CD_RET_W16,  decomp_31ca_2768, "decomp_31ca_2768", { 0u, 0u, 0u, 0u }, 2u },
+    { 0x31CAu, 0x4522u, 0x361C2u, 20u, 3u, VM38CD_RET_W16,  decomp_31ca_4522, "decomp_31ca_4522", { 10u, 20u, 1u, 0u }, 3u },
+    { 0x31CAu, 0x5166u, 0x36E06u, 20u, 0u, VM38CD_RET_VOID, decomp_31ca_5166, "decomp_31ca_5166", { 0u, 0u, 0u, 0u }, 0u },
+    { 0x31CAu, 0x4722u, 0x363C2u, 20u, 2u, VM38CD_RET_VOID, decomp_31ca_4722, "decomp_31ca_4722", { 0xC000u, 0xC040u, 0u, 0u }, 2u },
+    { 0x31CAu, 0x3748u, 0x353E8u, 20u, 2u, VM38CD_RET_W16,  decomp_31ca_3748, "decomp_31ca_3748", { 0u, 0xC000u, 0u, 0u }, 2u },
+    { 0x31CAu, 0x32AAu, 0x34F4Au, 20u, 2u, VM38CD_RET_W16,  decomp_31ca_32aa, "decomp_31ca_32aa", { 0u, 0u, 0u, 0u }, 2u },
+    { 0x31CAu, 0x3C68u, 0x35908u, 20u, 3u, VM38CD_RET_W16,  decomp_31ca_3c68, "decomp_31ca_3c68", { 0u, 0u, 0u, 0u }, 3u },
 };
 
 int pcode_decomp_count(void) {
@@ -11667,7 +12278,7 @@ bool pcode_decomp_verify_oracle(Vm38cd *vm, PcodeDecompOracleReport *out_report)
     bool saved_rq = vm->enable_ret_quote;
     for (int i = 0; i < rep.total_registered; i++) {
         const PcodeDecompEntry *e = &s_decomp_entries[i];
-        vm->enable_ret_quote = (e->lin == 0x48904u || e->lin == 0x48CA2u || e->lin == 0x486FCu || e->lin == 0x52D64u || e->lin == 0x17D14u || e->lin == 0x2626Au || e->lin == 0x20AF0u || e->lin == 0x263BAu || e->lin == 0x26C00u);
+        vm->enable_ret_quote = (e->lin == 0x353E8u || e->lin == 0x3E328u || e->lin == 0x3E52Eu || e->lin == 0x3EF4Au || e->lin == 0x3EF5Eu || e->lin == 0x3EF72u || e->lin == 0x48904u || e->lin == 0x48CA2u || e->lin == 0x486FCu || e->lin == 0x52D64u || e->lin == 0x17D14u || e->lin == 0x2626Au || e->lin == 0x20AF0u || e->lin == 0x263BAu || e->lin == 0x26C00u);
 
         memcpy(dg_snap, vm->ram + dg_base, 0x10000u);
         if (sn_len) memcpy(sn_snap, vm->ram + sn_base, sn_len);
