@@ -446,6 +446,15 @@ static Vm38cdStatus th_3b1a_596e_min_u16(Vm38cd *vm, const uint16_t *a, uint8_t 
     return VM38CD_OK;
 }
 
+static Vm38cdStatus th_3b1a_597e_max_u16(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)u;
+    uint16_t x = (n > 0) ? a[0] : 0u;
+    uint16_t y = (n > 1) ? a[1] : 0u;
+    *r = (y >= x) ? y : x;
+    return VM38CD_OK;
+}
+
+
 static Vm38cdStatus th_3b1a_5a4a_wavg(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
     (void)vm; (void)u;
     uint32_t v1 = (n > 0) ? a[0] : 0u;
@@ -4006,6 +4015,11 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
 
     /* 3B1A math, RNG & event flags */
     vm38cd_register_native(vm, 0x3B1Au, 0x596Eu, th_3b1a_596e_min_u16,  2, VM38CD_RET_W16, "min_u16",  NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x597Eu, th_3b1a_597e_max_u16,  2, VM38CD_RET_W16, "max_u16",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x0922u, th_off_byte_fld,      1, VM38CD_RET_W16, "off_war",  (void *)(uintptr_t)0x33u);
+    vm38cd_register_native(vm, 0x43B3u, 0x067Au, th_off_byte_fld,      1, VM38CD_RET_W16, "off_2f",   (void *)(uintptr_t)0x2Fu);
+    vm38cd_register_native(vm, 0x3B1Au, 0x7ADAu, th_3b1a_7ab2_off_move_cas, 2, VM38CD_RET_VOID, "off_xfer_cas", NULL);
+    vm38cd_register_native(vm, 0x4C33u, 0x659Cu, th_ui_sync_present,   1, VM38CD_RET_VOID, "ui_draw_map_bg", NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x5A4Au, th_3b1a_5a4a_wavg,     4, VM38CD_RET_W16, "wavg_u16", NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x5AF8u, th_3b1a_5af8_sat_add,  3, VM38CD_RET_W16, "sat_add",  NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x5B0Cu, th_3b1a_5b0c_sat_sub,  2, VM38CD_RET_W16, "sat_sub",  NULL);

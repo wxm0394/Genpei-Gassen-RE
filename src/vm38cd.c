@@ -726,8 +726,8 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     (void)flag_ret;
 
     int nargs = (explicit_nargs >= 0) ? explicit_nargs : ((flag_nargs >= 0) ? flag_nargs : 0);
-    if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54D1Cu && vm->osp >= 3) nargs = 3;
-    else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54DCCu && vm->osp >= 1) nargs = 1;
+    if (nargs == 0 && callee->lin == 0x54D1Cu && vm->osp >= 3) nargs = 3;
+    else if (nargs == 0 && callee->lin == 0x54DCCu && vm->osp >= 1) nargs = 1;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x1DE04u && vm->osp >= 1) nargs = 1;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54B1Eu && vm->osp >= 4) nargs = 4;
     else if (vm->enable_switch_w && nargs == 0 && callee->lin == 0x54AE2u && vm->osp >= 1) nargs = 1;
@@ -881,6 +881,50 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     else if (nargs == 0 && callee->lin == 0x3EEF6u && vm->osp >= 1) nargs = 1; /* 3B1A:3D56 */
     else if (nargs == 0 && callee->lin == 0x3EEEAu && vm->osp >= 1) nargs = 1; /* 3B1A:3D4A */
     else if (nargs == 0 && callee->lin == 0x3E3AAu && vm->osp >= 1) nargs = 1; /* 3B1A:320A */
+    /* V70 Batch 25 Wave A callees (mod17..mod19) */
+    else if (nargs == 0 && callee->lin == 0x1B4AEu && vm->osp >= 1) nargs = 1; /* 18A6:2A4E */
+    else if (nargs == 0 && callee->lin == 0x1B4BCu && vm->osp >= 2) nargs = 2; /* 18A6:2A5C */
+    else if (nargs == 0 && callee->lin == 0x1B556u && vm->osp >= 1) nargs = 1; /* 18A6:2AF6 */
+    else if (nargs == 0 && callee->lin == 0x2CED4u && vm->osp >= 1) nargs = 1; /* 28FD:3F04 */
+    else if (nargs == 0 && callee->lin == 0x306E6u && vm->osp >= 3) nargs = 3; /* 28FD:7716 */
+    else if (nargs == 0 && callee->lin == 0x31E62u && vm->osp >= 2) nargs = 2; /* 31CA:01C2 */
+    else if (nargs == 0 && callee->lin == 0x32044u && vm->osp >= 3) nargs = 3; /* 31CA:03A4 */
+    else if (nargs == 0 && callee->lin == 0x324DEu && vm->osp >= 2) nargs = 2; /* 31CA:083E */
+    else if (nargs == 0 && callee->lin == 0x32BCEu && vm->osp >= 4) nargs = 4; /* 31CA:0F2E */
+    else if (nargs == 0 && callee->lin == 0x33DB6u && vm->osp >= 1) nargs = 1; /* 31CA:2116 */
+    else if (nargs == 0 && callee->lin == 0x33E3Eu && vm->osp >= 4) nargs = 4; /* 31CA:219E */
+    else if (nargs == 0 && callee->lin == 0x340D0u && vm->osp >= 2) nargs = 2; /* 31CA:2430 */
+    else if (nargs == 0 && callee->lin == 0x34626u && vm->osp >= 3) nargs = 3; /* 31CA:2986 */
+    else if (nargs == 0 && callee->lin == 0x34660u && vm->osp >= 4) nargs = 4; /* 31CA:29C0 */
+    else if (nargs == 0 && callee->lin == 0x3471Au && vm->osp >= 3) nargs = 3; /* 31CA:2A7A */
+    else if (nargs == 0 && callee->lin == 0x34B4Cu && vm->osp >= 4) nargs = 4; /* 31CA:2EAC */
+    else if (nargs == 0 && callee->lin == 0x34BC8u && vm->osp >= 5) nargs = 5; /* 31CA:2F28 */
+    else if (nargs == 0 && callee->lin == 0x34CF8u && vm->osp >= 2) nargs = 2; /* 31CA:3058 */
+    else if (nargs == 0 && callee->lin == 0x34D50u && vm->osp >= 3) nargs = 3; /* 31CA:30B0 */
+    else if (nargs == 0 && callee->lin == 0x34EB8u && vm->osp >= 2) nargs = 2; /* 31CA:3218 */
+    else if (nargs == 0 && callee->lin == 0x3512Au && vm->osp >= 2) nargs = 2; /* 31CA:348A */
+    else if (nargs == 0 && callee->lin == 0x35320u && vm->osp >= 1) nargs = 1; /* 31CA:3680 */
+    else if (nargs == 0 && callee->lin == 0x549F2u && vm->osp >= 4) nargs = 4; /* 544F:0502 */
+    else if (nargs == 0 && callee->lin == 0x55074u && vm->osp >= 2) nargs = 2; /* 544F:0B84 */
+    /* V70 Batch 25 Wave B callees (mod18..mod19) */
+    else if (nargs == 0 && callee->lin == 0x32352u && vm->osp >= 2) nargs = 2; /* 31CA:06B2 */
+    else if (nargs == 0 && callee->lin == 0x34DFEu && vm->osp >= 2) nargs = 2; /* 31CA:315E */
+    else if (nargs == 0 && callee->lin == 0x3B218u && vm->osp >= 3) nargs = 3; /* 3B1A:0078 */
+    else if (nargs == 0 && callee->lin == 0x41F3Eu && vm->osp >= 3) nargs = 3; /* 3B1A:6D9E */
+    else if (nargs == 0 && callee->lin == 0x41F10u && vm->osp >= 2) nargs = 2; /* 3B1A:6D70 */
+    else if (nargs == 0 && callee->lin == 0x32A1Eu && vm->osp >= 1) nargs = 1; /* 31CA:0D7E */
+    else if (nargs == 0 && callee->lin == 0x1B53Au && vm->osp >= 1) nargs = 1; /* 18A6:2ADA */
+    else if (nargs == 0 && callee->lin == 0x3287Eu && vm->osp >= 4) nargs = 4; /* 31CA:0BDE */
+    else if (nargs == 0 && callee->lin == 0x32FEEu && vm->osp >= 3) nargs = 3; /* 31CA:134E */
+    else if (nargs == 0 && callee->lin == 0x32E06u && vm->osp >= 1) nargs = 1; /* 31CA:1166 */
+    /* V70 Batch 25 Wave C callees (mod17..mod19) */
+    else if (nargs == 0 && callee->lin == 0x2ED2Cu && vm->osp >= 1) nargs = 1; /* 28FD:5D5C */
+    else if (nargs == 0 && callee->lin == 0x307CCu && vm->osp >= 5) nargs = 5; /* 28FD:77FC */
+    else if (nargs == 0 && callee->lin == 0x2ED58u && vm->osp >= 1) nargs = 1; /* 28FD:5D88 */
+    else if (nargs == 0 && callee->lin == 0x326C2u && vm->osp >= 3) nargs = 3; /* 31CA:0A22 */
+    else if (nargs == 0 && callee->lin == 0x336EEu && vm->osp >= 4) nargs = 4; /* 31CA:1A4E */
+    else if (nargs == 0 && callee->lin == 0x34AEAu && vm->osp >= 1) nargs = 1; /* 31CA:2E4A */
+    else if (nargs == 0 && callee->lin == 0x34B08u && vm->osp >= 1) nargs = 1; /* 31CA:2E68 */
     else if (nargs == 0 && callee->lin == 0x25F08u && vm->osp >= 3) nargs = 3; /* 2078:5788 (578C) */
     else if (nargs == 0 && callee->lin == 0x27C96u && vm->osp >= 1) nargs = 1; /* 2078:7516 (751A) */
     else if (nargs == 0 && callee->lin == 0x2CD4Eu && vm->osp >= 4) nargs = 4; /* 28FD:3D7E (3D82) */

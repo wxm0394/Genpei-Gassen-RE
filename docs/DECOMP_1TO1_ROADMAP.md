@@ -518,3 +518,9 @@ Harvested **38** ultra-clean battle, court diplomacy, and CWin UI functions (`#4
 - **Added**: **+61** bit-exact 1:1 pure-C functions (`#682..#742`) across `mod21` (+48 -> `87/140 = 62.1%`), `mod20` (+10 -> `17/33 = 51.5%`), `mod17` (+1 -> `9/88 = 10.2%`), `mod18` (+1 -> `12/105 = 11.4%`), and `mod19` (+1 -> `8/93 = 8.6%`), pushing both `mod20` and `mod21` past 50% and crossing the **35% overall milestone**!
 - **VM Dispatch**: Added 23 verified `nargs` rules in `src/vm38cd.c` for cross-module and intra-module `mod20`/`mod21` callees (keeping `--run-vm38cd-turn` at `50/50 ok, unhandled=0`).
 - **Cumulative Total**: **`742 / 2,118` (`35.03%`)** across **27 / 27 modules**, **19 modules >= 50%** (`mod01`, `mod06..mod16` [11 consecutive], `mod20..mod26` [7 consecutive]), `pass=742/742 fail=0 inst=742`, `278/278 PASS`.
+
+### V70 (Batch 25 — `mod18` & `mod19` >= 50%, `mod17` 36.4%, 40% Total Milestone)
+- **Added**: **+106** bit-exact 1:1 pure-C functions (`#743..#848`) across `mod17` (+23 -> `32/88 = 36.4%`), `mod18` (+42 -> `54/105 = 51.4%`), and `mod19` (+41 -> `49/93 = 52.7%`), pushing both `mod18` and `mod19` past 50% and crossing the **40% overall milestone**!
+- **Native HALs Added (`src/vm38cd_hal.c`, +5)**: `3B1A:597E` (`max_u16`), `43B3:0922` (`off_war`), `43B3:067A` (`off_2f`), `3B1A:7ADA` (`off_xfer_cas`), `4C33:659C` (`ui_draw_map_bg`).
+- **VM Dispatch**: Added verified `nargs` rules in `src/vm38cd.c` for `mod17..mod19` and `3B1A` callees, plus `enable_switch_w` (`0x54D1Cu`/`0x54DCCu`) and `enable_ret_quote` gating while keeping `--run-vm38cd-turn` at `50/50 ok, unhandled=0`.
+- **Cumulative Total**: **`848 / 2,118` (`40.04%`)** across **27 / 27 modules**, **21 modules >= 50%** (`mod01`, `mod06..mod16` [11 consecutive], `mod18..mod26` [9 consecutive]), `pass=848/848 fail=0 inst=848`, `278/278 PASS`.
