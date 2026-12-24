@@ -827,6 +827,44 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     else if (nargs == 0 && callee->lin == 0x24FF2u && vm->osp >= 3) nargs = 3; /* 2078:4872 (4876) */
     else if (nargs == 0 && callee->lin == 0x2E800u && vm->osp >= 1) nargs = 1; /* 28FD:5830 (5834) */
     else if (nargs == 0 && callee->lin == 0x21ACEu && vm->osp >= 5) nargs = 5; /* 2078:134E (1352) */
+    else if (nargs == 0 && callee->lin == 0x21794u && vm->osp >= 5) nargs = 5; /* 2078:1014 (1018) */
+    else if (nargs == 0 && callee->lin == 0x20AF0u && vm->osp >= 3) nargs = 3; /* 2078:0370 (0374) */
+    else if (nargs == 0 && callee->lin == 0x26CACu && vm->osp >= 1) nargs = 1; /* 2078:652C (6530) */
+    else if (nargs == 0 && callee->lin == 0x22006u && vm->osp >= 2) nargs = 2; /* 2078:1886 (188A) */
+    else if (nargs == 0 && callee->lin == 0x2203Au && vm->osp >= 1) nargs = 1; /* 2078:18BA (18BE) */
+    else if (nargs == 0 && callee->lin == 0x2208Au && vm->osp >= 1) nargs = 1; /* 2078:190A (190E) */
+    else if (nargs == 0 && callee->lin == 0x27826u && vm->osp >= 1) nargs = 1; /* 2078:70A6 (70AA) */
+    else if (nargs == 0 && callee->lin == 0x2754Eu && vm->osp >= 1) nargs = 1; /* 2078:6DCE (6DD2) */
+    else if (nargs == 0 && callee->lin == 0x253EAu && vm->osp >= 5) nargs = 5; /* 2078:4C6A (4C6E) */
+    else if (nargs == 0 && callee->lin == 0x279EAu && vm->osp >= 1) nargs = 1; /* 2078:726A (726E) */
+    else if (nargs == 0 && callee->lin == 0x27992u && vm->osp >= 1) nargs = 1; /* 2078:7212 (7216) */
+    else if (nargs == 0 && callee->lin == 0x27952u && vm->osp >= 1) nargs = 1; /* 2078:71D2 (71D6) */
+    else if (nargs == 0 && callee->lin == 0x27972u && vm->osp >= 3) nargs = 3; /* 2078:71F2 (71F6) */
+    else if (nargs == 0 && callee->lin == 0x279B4u && vm->osp >= 1) nargs = 1; /* 2078:7234 (7238) */
+    else if (nargs == 0 && callee->lin == 0x2E738u && vm->osp >= 1) nargs = 1; /* 28FD:5768 (576C) */
+    else if (nargs == 0 && callee->lin == 0x21CECu && vm->osp >= 2) nargs = 2; /* 2078:156C (1570) */
+    else if (nargs == 0 && callee->lin == 0x250D4u && vm->osp >= 2) nargs = 2; /* 2078:4954 (4958) */
+    else if (nargs == 0 && callee->lin == 0x27F4Cu && vm->osp >= 1) nargs = 1; /* 2078:77CC (77D0) */
+    else if (nargs == 0 && callee->lin == 0x24F0Eu && vm->osp >= 1) nargs = 1; /* 2078:478E (4792) */
+    else if (nargs == 0 && callee->lin == 0x25BDEu && vm->osp >= 1) nargs = 1; /* 2078:545E (5462) */
+    /* V68 Batch 23 Wave C callees */
+    else if (nargs == 0 && callee->lin == 0x16B68u && vm->osp >= 2) nargs = 2; /* 1055:6618 (661C) */
+    else if (nargs == 0 && callee->lin == 0x20A16u && vm->osp >= 3) nargs = 3; /* 2078:0296 (029A) */
+    else if (nargs == 0 && callee->lin == 0x20A50u && vm->osp >= 1) nargs = 1; /* 2078:02D0 (02D4) */
+    else if (nargs == 0 && callee->lin == 0x20AA8u && vm->osp >= 1) nargs = 1; /* 2078:0328 (032C) */
+    else if (nargs == 0 && callee->lin == 0x2504Eu && vm->osp >= 3) nargs = 3; /* 2078:48CE (48D2) */
+    else if (nargs == 0 && callee->lin == 0x25096u && vm->osp >= 2) nargs = 2; /* 2078:4916 (491A) */
+    else if (nargs == 0 && callee->lin == 0x257BAu && vm->osp >= 2) nargs = 2; /* 2078:503A (503E) */
+    else if (nargs == 0 && callee->lin == 0x25C08u && vm->osp >= 1) nargs = 1; /* 2078:5488 (548C) */
+    else if (nargs == 0 && callee->lin == 0x25C86u && vm->osp >= 1) nargs = 1; /* 2078:5506 (550A) */
+    else if (nargs == 0 && callee->lin == 0x25F08u && vm->osp >= 3) nargs = 3; /* 2078:5788 (578C) */
+    else if (nargs == 0 && callee->lin == 0x27C96u && vm->osp >= 1) nargs = 1; /* 2078:7516 (751A) */
+    else if (nargs == 0 && callee->lin == 0x2CD4Eu && vm->osp >= 4) nargs = 4; /* 28FD:3D7E (3D82) */
+    else if (nargs == 0 && callee->lin == 0x2CE80u && vm->osp >= 3) nargs = 3; /* 28FD:3EB0 (3EB4) */
+    else if (nargs == 0 && callee->lin == 0x3067Au && vm->osp >= 4) nargs = 4; /* 28FD:76AA (76AE) */
+    else if (nargs == 0 && callee->lin == 0x3B37Au && vm->osp >= 2) nargs = 2; /* 3B1A:01DA (01DE) */
+    else if (nargs == 0 && callee->lin == 0x3B40Au && vm->osp >= 2) nargs = 2; /* 3B1A:026A (026E) */
+    else if (nargs == 0 && callee->lin == 0x3B5E2u && vm->osp >= 2) nargs = 2; /* 3B1A:0442 (0446) */
     else if (nargs == 0 && callee->lin == 0x2CA4Cu && vm->osp >= 1) nargs = 1; /* 28FD:3A7C (3A80) */
     else if (nargs == 0 && callee->lin == 0x2C8EEu && vm->osp >= 1) nargs = 1; /* 28FD:391E (3922) */
     else if (nargs == 0 && callee->lin == 0x2C9B0u && vm->osp >= 1) nargs = 1; /* 28FD:39E0 (39E4) */

@@ -3816,6 +3816,69 @@ static Vm38cdStatus th_43b3_1ba6_clan_set_0e(Vm38cd *vm, const uint16_t *a, uint
     return VM38CD_OK;
 }
 
+/* 18A6:1A1A — find first active unit (0..80) located at tile arg0; returns uid or 0xFFFF */
+static Vm38cdStatus th_18a6_1a1a_tile_find_unit(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                                uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t tile = (nargs > 0) ? args[0] : 0u;
+    for (uint16_t u = 0u; u < 0x51u; u++) {
+        uint32_t ex = 0u, tl = 0u;
+        vm38cd_call_native(vm, 0x43B3u, 0x3D48u, &u, 1u, &ex);
+        if ((ex & 0xFFFFu) != 0u) {
+            vm38cd_call_native(vm, 0x43B3u, 0x3572u, &u, 1u, &tl);
+            if ((uint16_t)(tl & 0xFFFFu) == tile) {
+                if (out_ret) *out_ret = u;
+                return VM38CD_OK;
+            }
+        }
+    }
+    if (out_ret) *out_ret = 0xFFFFu;
+    return VM38CD_OK;
+}
+
+/* 18A6:19A2 — find first castle (0..38) located at tile arg0; returns cid or 0xFFFF */
+static Vm38cdStatus th_18a6_19a2_tile_find_cas(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                               uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t tile = (nargs > 0) ? args[0] : 0u;
+    for (uint16_t c = 0u; c < 0x27u; c++) {
+        uint32_t tl = 0u;
+        vm38cd_call_native(vm, 0x43B3u, 0x217Cu, &c, 1u, &tl);
+        if ((uint16_t)(tl & 0xFFFFu) == tile) {
+            if (out_ret) *out_ret = c;
+            return VM38CD_OK;
+        }
+    }
+    if (out_ret) *out_ret = 0xFFFFu;
+    return VM38CD_OK;
+}
+
+/* 18A6:1A8E — count active units (0..80) located at tile arg0 */
+static Vm38cdStatus th_18a6_1a8e_tile_cnt_units(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+                                                uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t tile = (nargs > 0) ? args[0] : 0u;
+    uint16_t cnt = 0u;
+    for (uint16_t u = 0u; u < 0x51u; u++) {
+        uint32_t ex = 0u, tl = 0u;
+        vm38cd_call_native(vm, 0x43B3u, 0x3D48u, &u, 1u, &ex);
+        if ((ex & 0xFFFFu) != 0u) {
+            vm38cd_call_native(vm, 0x43B3u, 0x3572u, &u, 1u, &tl);
+            if ((uint16_t)(tl & 0xFFFFu) == tile) cnt++;
+        }
+    }
+    if (out_ret) *out_ret = cnt;
+    return VM38CD_OK;
+}
+
+/* 1055:3E64 (0x143B4): 48-byte native UI strip invalidate helper:
+ * rect_init(&rc, 360, 528, 8, 16); invalidate_rect(&DS:0x7D66, 0, rc); */
+static Vm38cdStatus th_1055_3e64_ui_inval_strip(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u;
+    if (r) *r = 0u;
+    return VM38CD_OK;
+}
+
 /* V65 Wave 20: 12 authentic 43B3/3B1A getters & mutators for mod12..15 */
 static Vm38cdStatus th_43b3_unit_set_wraw(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
     uint16_t fld = (uint16_t)(uintptr_t)u;
@@ -4248,6 +4311,10 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x43B3u, 0x17F0u, th_43b3_17f0_clan_w0_text,      1, VM38CD_RET_W16,  "clan_w0_text",  NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x078Au, th_43b3_078a_off_set_42,        2, VM38CD_RET_VOID, "off_set_42",    NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x1BA6u, th_43b3_1ba6_clan_set_0e,       2, VM38CD_RET_VOID, "clan_set_0e",   NULL);
+    vm38cd_register_native(vm, 0x18A6u, 0x1A1Au, th_18a6_1a1a_tile_find_unit,    1, VM38CD_RET_W16,  "tile_find_unit",NULL);
+    vm38cd_register_native(vm, 0x18A6u, 0x19A2u, th_18a6_19a2_tile_find_cas,     1, VM38CD_RET_W16,  "tile_find_cas", NULL);
+    vm38cd_register_native(vm, 0x18A6u, 0x1A8Eu, th_18a6_1a8e_tile_cnt_units,    1, VM38CD_RET_W16,  "tile_cnt_units",NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x3E64u, th_1055_3e64_ui_inval_strip,   0, VM38CD_RET_VOID, "ui_inval_strip",NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x2D30u, th_cas_word_fld,                1, VM38CD_RET_W16,  "cas_w48",       (void *)(uintptr_t)0x48u);
     vm38cd_register_native(vm, 0x43B3u, 0x00A8u, th_43b3_00a8_off_alive,         1, VM38CD_RET_W16,  "off_alive",     NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x006Cu, th_43b3_00a8_off_alive,         1, VM38CD_RET_W16,  "off_present",   NULL);

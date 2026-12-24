@@ -506,3 +506,10 @@ Harvested **38** ultra-clean battle, court diplomacy, and CWin UI functions (`#4
 - **Native HALs Added (`src/vm38cd_hal.c`, +6)**: `3B1A:5A0E` (`mul_div_u16`), `3B1A:5A38` (`mul_div_100`), `43B3:18D2` (`clan_is_ctrl2`), `43B3:17F0` (`clan_w0_text`), `43B3:078A` (`off_set_42`), `43B3:1BA6` (`clan_set_0e`).
 - **VM `nargs` Rules Added (`src/vm38cd.c`, +11)**: `0x29244u` (`28FD:0274`), `0x24FC4u` (`2078:4844`), `0x24FE2u` (`2078:4862`), `0x2ED3Au` (`28FD:5D6A`), `0x2ED4Au` (`28FD:5D7A`), `0x26E84u` (`2078:6704`), `0x26F7Cu` (`2078:67FC`), `0x24F8Eu` (`2078:480E`), `0x24FF2u` (`2078:4872`), `0x2E800u` (`28FD:5830`), `0x21ACEu` (`2078:134E`).
 - **Cumulative Total**: **`638 / 2,118` (`30.12%`)** across **27 / 27 modules**, **13 modules >= 50%** (`mod24`, `mod06`, `mod25`, `mod23`, `mod15`, `mod13`, `mod11`, `mod12`, `mod26`, `mod22`, `mod01`, `mod14`, `mod16`), `pass=638/638 fail=0 inst=638`, `278/278 PASS`.
+
+### Batch 23 Verified Functions (`src/pcode_decomp.c`, V68 — **`mod07..mod10` ALL >= 50% & 17/27 Modules >= 50%**)
+
+- **Added**: **+43** bit-exact 1:1 pure-C functions (`#639..#681`) across `mod07` (+14 -> `48/96 = 50.0%`), `mod08` (+10 -> `36/71 = 50.7%`), `mod09` (+13 -> `48/96 = 50.0%`), and `mod10` (+6 -> `40/79 = 50.6%`), pushing the entire `2078` segment (`mod07..mod10`) past 50%!
+- **Native HALs Added (`src/vm38cd_hal.c`, +4)**: `18A6:1A1A` (`tile_find_unit`), `18A6:19A2` (`tile_find_cas`), `18A6:1A8E` (`tile_cnt_units`), `1055:3E64` (`ui_inval_strip`).
+- **VM `nargs` Rules Added (`src/vm38cd.c`, +37)**: Wave A (8), Wave B (12), and Wave C (17) unconditional `nargs` dispatches across `1055`/`2078`/`28FD`/`3B1A`.
+- **Cumulative Total**: **`681 / 2,118` (`32.15%`)** across **27 / 27 modules**, **17 modules >= 50%** (`mod24`, `mod06`, `mod25`, `mod23`, `mod15`, `mod13`, `mod08`, `mod11`, `mod12`, `mod26`, `mod10`, `mod22`, `mod01`, `mod07`, `mod09`, `mod14`, `mod16`), `pass=681/681 fail=0 inst=681`, `278/278 PASS`.
