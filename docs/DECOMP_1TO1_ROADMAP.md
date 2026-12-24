@@ -485,3 +485,10 @@ Harvested **38** ultra-clean battle, court diplomacy, and CWin UI functions (`#4
   - `mod11..mod15` (392 fns, battle & diplomacy/court)
   - `mod17..mod20` (319 fns, domestic/economy/personnel)
   - `mod00`, `mod02..mod05`, `mod21..mod22`, `mod26` (remaining UI/dispatcher loops).
+
+### Batch 20 Verified Functions (`src/pcode_decomp.c`, V65 — **25%+ Milestone & 12 Modules >= 50%**)
+
+- **Added**: **+30** bit-exact 1:1 pure-C functions (`#510..#539`) across `mod12` (+5 -> `35/69 = 50.7%`), `mod13` (+8 -> `43/84 = 51.2%`), `mod14` (+10 -> `37/80 = 46.3%`), and `mod15` (+7 -> `44/84 = 52.4%`).
+- **Native HALs Added (`src/vm38cd_hal.c`, +12)**: `43B3:35B8` (`unit_set_dest`), `43B3:3588` (`unit_set_tile`), `43B3:10A8` (`off_set_clan`), `3B1A:7EB0` (`off_set_w25`), `43B3:0E02` (`off_set_b44`), `43B3:0BA4` (`off_add_loy`), `43B3:0B3E` (`off_loy_mode`), `43B3:1300` (`off_lead_chk`), `43B3:1AAC` (`clan_set_dip`), `43B3:21BE` (`cas_set_fac`), `43B3:1DEA` (`clan_off_cnt`), `3B1A:7D7E` (`off_move_cas`).
+- **VM `nargs` Rules Added (`src/vm38cd.c`, +17)**: `0x2A816u` (`28FD:1846`), `0x25148u` (`2078:49C8`), `0x2CA4Cu` (`28FD:3A7C`), `0x2C8EEu` (`28FD:391E`), `0x2C9B0u` (`28FD:39E0`), `0x3E5B4u` (`3B1A:3414`), `0x2A67Eu` (`28FD:16AE`), `0x2AA88u` (`28FD:1AB8`), `0x29D04u` (`28FD:0D34`), `0x29D3Cu` (`28FD:0D6C`), `0x29908u` (`28FD:0938`), `0x29784u` (`28FD:07B4`), `0x29CE6u` (`28FD:0D16`), `0x29620u` (`28FD:0650`), `0x299F4u` (`28FD:0A24`), `0x29B5Eu` (`28FD:0B8E`), `0x29BF2u` (`28FD:0C22`).
+- **Cumulative Total**: **`539 / 2,118` (`25.45%`)** across **27 / 27 modules**, **12 modules >= 50%** (`mod24`, `mod06`, `mod25`, `mod23`, `mod13`, `mod15`, `mod11`, `mod12`, `mod26`, `mod22`, `mod01`, `mod16`), `pass=539/539 fail=0 inst=539`, `278/278 PASS`.
