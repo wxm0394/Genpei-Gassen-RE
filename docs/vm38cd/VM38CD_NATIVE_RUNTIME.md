@@ -1290,3 +1290,8 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Added **15 authentic 16-bit x86 native HAL thunks** in `src/vm38cd_hal.c` (`43B3:1630`, `43B3:02DC`, `43B3:09AC`, `43B3:0C40`, `43B3:2948`, `28FD:6A3A`, `28FD:6B04`, `28FD:6B9E`, `28FD:6C86`, `28FD:6C64`, `28FD:6CBE`, `18A6:1618`, `1055:44F4`, `1055:3532`, `4C33:62FC`).
 - Harvested **+134 bit-exact 1:1 pure-C functions** (`#1491..#1624`) across 22 modules in `src/pcode_decomp.c` (`mod17` +13 -> `62/88 = 70.5%`).
 - Total 1:1 pure-C coverage reached **`1,624 / 2,118 (76.68%)`** (`3/27` at 100%, `8/27` >= 80%, `25/27` >= 70%, **ALL `27/27` >= 60%**), verified **`pass=1624/1624 fail=0 inst=1624`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21134 native_calls=1381 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
+
+### V78 (Batch 33 — 16 Authentic 16-bit x86 HALs + 80.50% / ALL 27/27 >= 70%)
+- Added **16 authentic 16-bit x86 HAL thunks** in `src/vm38cd_hal.c` (`43B3:2E3A`, `28FD:6B5A`, `28FD:63C6`, `28FD:68DE`, `3B1A:27B8`, `3B1A:7432`, `43B3:2C34`, `43B3:0910`, `43B3:241E`, `43B3:3DCC`, `3B1A:5EFA`, `3B1A:26E8`, `3B1A:35C6`, `3B1A:3908`, `3B1A:2982`, `18A6:1CFC`).
+- Harvested **+81 bit-exact 1:1 pure-C functions** (`#1625..#1705`) across 21 modules in `src/pcode_decomp.c` (`mod03` +10 -> `57/70 = 81.4%`, `mod19` +7 -> `69/93 = 74.2%`).
+- Total 1:1 pure-C coverage reached **`1,705 / 2,118 (80.50%)`** (`3/27` at 100%, `13/27` >= 80%, **ALL `27/27` >= 70%**), verified **`pass=1705/1705 fail=0 inst=1705`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21134 native_calls=1381 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
