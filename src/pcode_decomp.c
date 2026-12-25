@@ -36949,6 +36949,296 @@ static Vm38cdStatus decomp_43b3_4a50(Vm38cd *vm, const uint16_t *args, uint8_t n
     return VM38CD_OK;
 }
 
+
+/* === mod25 100% completion: 4C33:21B0, 4C33:2276, 4C33:6ADC, 4C33:6B7E === */
+static Vm38cdStatus decomp_4c33_21b0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t saved_sp = vm->sp, saved_bp = vm->bp;
+    uint16_t bp = (uint16_t)(saved_sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t sp_loc = (uint16_t)(bp - 128u);
+    for (uint8_t i = 0; i < nargs; i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(bp + 6u + (uint16_t)i * 2u), args[i]);
+    for (uint16_t off = 0u; off < 128u; off += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(sp_loc + off), 0u);
+    vm->bp = bp; vm->sp = sp_loc;
+
+    uint16_t self = (nargs > 0u) ? args[0] : 0u;
+    uint32_t cr = 0u;
+    uint16_t a0[1] = { (uint16_t)(bp - 28u) };
+    Vm38cdStatus st = call_sub(vm, 0x3B1Au, 0x17A8u, a0, 1u, &cr);
+    if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; return st; }
+
+    vm38cd_wr16(vm, vm->ss, (uint16_t)(self + 0x38u), 0x00FFu);
+    int guard = 0;
+    while (vm38cd_rd16(vm, vm->ss, (uint16_t)(self + 0x38u)) == 0x00FFu) {
+        if (++guard > 20000) { vm->sp = saved_sp; vm->bp = saved_bp; return VM38CD_ERR_STEP_LIMIT; }
+        uint16_t ae[2] = { 0x7D66u, (uint16_t)(bp - 28u) };
+        st = call_sub(vm, 0x3B1Au, 0x0EFCu, ae, 2u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; return st; }
+    }
+    uint16_t rv = vm38cd_rd16(vm, vm->ss, (uint16_t)(self + 0x38u));
+    vm->sp = saved_sp; vm->bp = saved_bp;
+    if (out_ret) *out_ret = rv;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_4c33_6b7e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t saved_sp = vm->sp, saved_bp = vm->bp;
+    uint16_t bp = (uint16_t)(saved_sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t sp_loc = (uint16_t)(bp - 128u);
+    for (uint8_t i = 0; i < nargs; i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(bp + 6u + (uint16_t)i * 2u), args[i]);
+    for (uint16_t off = 0u; off < 128u; off += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(sp_loc + off), 0u);
+    vm->bp = bp; vm->sp = sp_loc;
+
+    uint16_t self = (nargs > 0u) ? args[0] : 0u;
+    uint16_t arg1 = (nargs > 1u) ? args[1] : 0u;
+    uint16_t ptr = (uint16_t)(vm38cd_rd16(vm, vm->ds, 0x94C0u) + 592u);
+    uint16_t cur = vm38cd_rd16(vm, vm->ds, ptr);
+    uint32_t l1 = vm38cd_rd32(vm, vm->ss, (uint16_t)(self + 0x1Cu));
+    uint32_t l2 = vm38cd_rd32(vm, vm->ds, (uint16_t)(arg1 + 0x04u));
+    uint32_t cr = 0u;
+    uint16_t a1[5] = { (uint16_t)(bp - 24u), (uint16_t)(l2 >> 16), (uint16_t)(l2 & 0xFFFFu), (uint16_t)(l1 >> 16), (uint16_t)(l1 & 0xFFFFu) };
+    Vm38cdStatus st = call_sub(vm, 0x3B1Au, 0x12FEu, a1, 5u, &cr);
+    if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; return st; }
+    uint16_t a2[2] = { self, (uint16_t)(cr & 0xFFFFu) };
+    st = call_sub(vm, 0x3B1Au, 0x2898u, a2, 2u, &cr);
+    if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; return st; }
+    vm38cd_wr16(vm, vm->ds, ptr, (uint16_t)(cur | (uint16_t)(cr & 0xFFFFu)));
+    vm->sp = saved_sp; vm->bp = saved_bp;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_4c33_6adc(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t self = (nargs > 0u) ? args[0] : 0u;
+    uint16_t ev   = (nargs > 1u) ? args[1] : 0u;
+    uint16_t kind = vm38cd_rd16(vm, vm->ds, ev);
+    if (!vm->enable_switch_w) {
+        if (out_ret) *out_ret = 0x6B30u;
+        return VM38CD_OK;
+    }
+    uint32_t cr = 0u;
+    Vm38cdStatus st = VM38CD_OK;
+    if (kind == 0u) {
+        uint16_t a0[2] = { 0x7D66u, 1u };
+        if ((st = call_sub(vm, 0x3B1Au, 0x16B0u, a0, 2u, &cr)) != VM38CD_OK) return st;
+        if ((st = call_sub(vm, 0x4C33u, 0x6A38u, &self, 1u, &cr)) != VM38CD_OK) return st;
+        uint16_t a1[1] = { 0x7D66u };
+        if ((st = call_sub(vm, 0x3B1Au, 0x1690u, a1, 1u, &cr)) != VM38CD_OK) return st;
+    } else if (kind == 1u) {
+        uint16_t sub = vm38cd_rd16(vm, vm->ds, (uint16_t)(ev + 2u));
+        if (sub == 0u) {
+            vm38cd_wr16(vm, vm->ds, ev, 0u);
+            vm38cd_wr16(vm, vm->ds, (uint16_t)(ev + 2u), 0x0FFFu);
+        } else if (sub == 1u) {
+            uint16_t a2[2] = { self, vm38cd_rd16(vm, vm->ds, 0x9464u) };
+            if ((st = call_sub(vm, 0x4C33u, 0x6A84u, a2, 2u, &cr)) != VM38CD_OK) return st;
+        } else if (sub == 2u) {
+            uint16_t a2[2] = { self, (uint16_t)(1u - vm38cd_rd16(vm, vm->ds, 0x9464u)) };
+            if ((st = call_sub(vm, 0x4C33u, 0x6A84u, a2, 2u, &cr)) != VM38CD_OK) return st;
+        }
+    }
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+static Vm38cdStatus decomp_4c33_2276(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t saved_sp = vm->sp, saved_bp = vm->bp;
+    uint16_t bp = (uint16_t)(saved_sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t sp_loc = (uint16_t)(bp - 128u);
+    for (uint8_t i = 0; i < nargs; i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(bp + 6u + (uint16_t)i * 2u), args[i]);
+    for (uint16_t off = 0u; off < 128u; off += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(sp_loc + off), 0u);
+    vm->bp = bp; vm->sp = sp_loc;
+
+#define RD_ARG0() vm38cd_rd16(vm, vm->ss, (uint16_t)(bp + 6u))
+#define RD_ARG1() vm38cd_rd16(vm, vm->ss, (uint16_t)(bp + 8u))
+#define RD_ARG2() vm38cd_rd16(vm, vm->ss, (uint16_t)(bp + 10u))
+    uint32_t cr = 0u;
+    Vm38cdStatus st = VM38CD_OK;
+    int saved_osp = vm->osp;
+
+    /* 227C..22A6: filter officers into [bp-150] terminated by -1 */
+    vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 152u), 0u);
+    vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 26u), 0u);
+    int guard = 0;
+    while ((int16_t)vm38cd_rd16(vm, vm->ss, (uint16_t)(bp - 26u)) <
+           (int16_t)vm38cd_rd16(vm, vm->ds, (uint16_t)(0x947Au + RD_ARG0() * 2u))) {
+        if (++guard > 20000) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return VM38CD_ERR_STEP_LIMIT; }
+        uint16_t idx = vm38cd_rd16(vm, vm->ss, (uint16_t)(bp - 26u));
+        uint16_t flg = vm38cd_rd16(vm, vm->ds, (uint16_t)(0x9482u + (uint16_t)(RD_ARG0() * 10u) + idx * 2u));
+        if (flg == 0u) {
+            uint16_t val = vm38cd_rd16(vm, vm->ds, (uint16_t)(0x9466u + (uint16_t)(RD_ARG0() * 10u) + idx * 2u));
+            uint16_t cnt = vm38cd_rd16(vm, vm->ss, (uint16_t)(bp - 152u));
+            vm->tmp = cnt;
+            vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 152u), (uint16_t)(cnt + 1u));
+            vm38cd_wr16(vm, vm->ds, (uint16_t)((uint16_t)(bp - 150u) + cnt * 2u), val);
+        }
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 26u), (uint16_t)(idx + 1u));
+    }
+    {
+        uint16_t cnt = vm38cd_rd16(vm, vm->ss, (uint16_t)(bp - 152u));
+        vm38cd_wr16(vm, vm->ds, (uint16_t)((uint16_t)(bp - 150u) + cnt * 2u), 0xFFFFu);
+    }
+
+    /* 22A7..22B3: alloc 92B -> 3B1A:39F8 */
+    uint16_t obj24 = 0u;
+    {
+        uint16_t sz = 92u;
+        st = call_sub(vm, 0x1055u, 0x0E28u, &sz, 1u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+        uint16_t p = (uint16_t)(cr & 0xFFFFu);
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 154u), p);
+        if (p != 0u) {
+            st = call_sub(vm, 0x3B1Au, 0x39F8u, &p, 1u, &cr);
+            if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+            obj24 = (uint16_t)(cr & 0xFFFFu);
+        }
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 24u), obj24);
+    }
+
+    /* 22B4..22C8: 3B1A:6F86 (nargs=4), 3B1A:007C, 3B1A:69A2 (vm_nargs=0) */
+    {
+        uint16_t ca[4] = { obj24, 0xFFFFu, 0xFFFFu, RD_ARG2() };
+        st = call_sub(vm, 0x3B1Au, 0x6F86u, ca, 4u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+    }
+    {
+        uint16_t msg_id = (uint16_t)(0x0C0Bu + ((RD_ARG1() != 0u) ? 1u : 0u));
+        uint16_t ca0[3] = { (uint16_t)(bp - 156u), 60u, 320u };
+        st = call_sub(vm, 0x3B1Au, 0x007Cu, ca0, 3u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+        uint16_t pt_ptr = (uint16_t)(cr & 0xFFFFu);
+        uint16_t pw[3] = { msg_id, pt_ptr, obj24 };
+        for (int i = 0; i < 3 && vm->osp < VM38CD_OSTK_SIZE; i++) vm->ostk[vm->osp++] = pw[i];
+        st = call_sub(vm, 0x3B1Au, 0x69A2u, NULL, 0u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+        if (vm->osp < VM38CD_OSTK_SIZE) vm->ostk[vm->osp++] = (uint16_t)(cr & 0xFFFFu);
+    }
+
+    /* 22CA..22E7: alloc 100B -> 1055:6F88 (vm_nargs=0) */
+    uint16_t obj22 = 0u;
+    {
+        uint16_t sz = 100u;
+        st = call_sub(vm, 0x1055u, 0x0E28u, &sz, 1u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+        uint16_t p = (uint16_t)(cr & 0xFFFFu);
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 154u), p);
+        if (p != 0u) {
+            uint16_t ca0[3] = { (uint16_t)(bp - 158u), 32u, 160u };
+            st = call_sub(vm, 0x3B1Au, 0x007Cu, ca0, 3u, &cr);
+            if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+            uint32_t pt = vm38cd_rd32(vm, vm->ds, (uint16_t)(cr & 0xFFFFu));
+            uint16_t pw[8] = { (uint16_t)(bp - 150u), (uint16_t)(bp - 138u), 1u, 0x9504u, 1u, (uint16_t)(pt & 0xFFFFu), (uint16_t)(pt >> 16), p };
+            for (int i = 0; i < 8 && vm->osp < VM38CD_OSTK_SIZE; i++) vm->ostk[vm->osp++] = pw[i];
+            st = call_sub(vm, 0x1055u, 0x6F88u, NULL, 0u, &cr);
+            if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+            obj22 = (uint16_t)(cr & 0xFFFFu);
+        }
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 22u), obj22);
+    }
+
+    /* 22E8..22FC: 3B1A:3C44 (nargs=2), 3B1A:007C, 3B1A:6F44 (vm_nargs=0) */
+    {
+        uint16_t ca[2] = { obj22, 0x580Au };
+        st = call_sub(vm, 0x3B1Au, 0x3C44u, ca, 2u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+    }
+    {
+        uint16_t ca0[3] = { (uint16_t)(bp - 156u), 200u, 320u };
+        st = call_sub(vm, 0x3B1Au, 0x007Cu, ca0, 3u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+        uint32_t pt = vm38cd_rd32(vm, vm->ds, (uint16_t)(cr & 0xFFFFu));
+        uint16_t pw[3] = { (uint16_t)(pt & 0xFFFFu), (uint16_t)(pt >> 16), obj22 };
+        for (int i = 0; i < 3 && vm->osp < VM38CD_OSTK_SIZE; i++) vm->ostk[vm->osp++] = pw[i];
+        st = call_sub(vm, 0x3B1Au, 0x6F44u, NULL, 0u, &cr);
+        vm->osp = saved_osp;
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; return st; }
+    }
+
+    /* 22FC..2353: selection loop */
+    vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 136u), 1u);
+    guard = 0;
+    while (vm38cd_rd16(vm, vm->ss, (uint16_t)(bp - 136u)) != 0u) {
+        if (++guard > 20000) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return VM38CD_ERR_STEP_LIMIT; }
+        vm38cd_wr16(vm, vm->ds, 0x08A8u, 0u);
+        vm38cd_wr16(vm, vm->ds, 0x08AAu, 0xFFFFu);
+        {
+            uint16_t ca[2] = { 0x7D66u, 1u };
+            st = call_sub(vm, 0x3B1Au, 0x16B0u, ca, 2u, &cr);
+            if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+        }
+        st = call_sub(vm, 0x1055u, 0x5DFCu, NULL, 0u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+        {
+            uint16_t ca[1] = { 0x7D66u };
+            st = call_sub(vm, 0x3B1Au, 0x1690u, ca, 1u, &cr);
+            if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+        }
+        if (vm38cd_rd16(vm, vm->ds, 0x08AAu) != 0u) {
+            uint16_t ca0[2] = { (uint16_t)(bp - 134u), 1u };
+            st = call_sub(vm, 0x3B1Au, 0x69DAu, ca0, 2u, &cr);
+            if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+            uint16_t sel = vm38cd_rd16(vm, vm->ss, (uint16_t)(bp - 138u));
+            uint16_t ca1[4] = { (uint16_t)(bp - 134u), 0xFFFFu, 0xFFFFu, sel };
+            st = call_sub(vm, 0x3B1Au, 0x6F86u, ca1, 4u, &cr);
+            if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+            uint16_t ca2[2] = { (uint16_t)(bp - 156u), 0xFFFFu };
+            st = call_sub(vm, 0x3B1Au, 0x12B2u, ca2, 2u, &cr);
+            if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+            uint32_t pt = vm38cd_rd32(vm, vm->ds, (uint16_t)(cr & 0xFFFFu));
+            uint16_t ca3[4] = { (uint16_t)(bp - 134u), (uint16_t)(pt >> 16), (uint16_t)(pt & 0xFFFFu), 0x0BE1u };
+            st = call_sub(vm, 0x3B1Au, 0x6AF0u, ca3, 4u, &cr);
+            if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+            if ((cr & 0xFFFFu) != 0u) {
+                vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 136u), 0u);
+            } else {
+                uint16_t ca4[1] = { vm38cd_rd16(vm, vm->ss, (uint16_t)(bp - 22u)) };
+                st = call_sub(vm, 0x1055u, 0x715Au, ca4, 1u, &cr);
+                if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+            }
+            uint16_t ca5[1] = { (uint16_t)(bp - 96u) };
+            st = call_sub(vm, 0x3B1Au, 0x6F98u, ca5, 1u, &cr);
+            if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+        } else {
+            bool cancel = true;
+            if (RD_ARG1() != 0u) {
+                uint16_t ca0[2] = { (uint16_t)(bp - 158u), 0xFFFFu };
+                st = call_sub(vm, 0x3B1Au, 0x12B2u, ca0, 2u, &cr);
+                if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+                uint32_t pt = vm38cd_rd32(vm, vm->ds, (uint16_t)(cr & 0xFFFFu));
+                uint16_t ca1[4] = { 0x0BE2u, (uint16_t)(pt >> 16), (uint16_t)(pt & 0xFFFFu), 1u };
+                st = call_sub(vm, 0x3B1Au, 0x6F0Cu, ca1, 4u, &cr);
+                if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp; return st; }
+                uint16_t rv = (uint16_t)(cr & 0xFFFFu);
+                vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 154u), rv);
+                if (rv == 0u) cancel = false;
+            }
+            if (cancel) {
+                vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 138u), 0xFFFFu);
+                vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 136u), 0u);
+            }
+        }
+    }
+
+    /* 2355..237F: cleanup & return [bp-138] */
+    {
+        uint16_t p24 = vm38cd_rd16(vm, vm->ss, (uint16_t)(bp - 24u));
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 156u), p24);
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 154u), p24);
+        uint16_t p22 = vm38cd_rd16(vm, vm->ss, (uint16_t)(bp - 22u));
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 156u), p22);
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 154u), p22);
+    }
+    uint16_t ret_val = vm38cd_rd16(vm, vm->ss, (uint16_t)(bp - 138u));
+    vm->sp = saved_sp; vm->bp = saved_bp; vm->osp = saved_osp;
+    if (out_ret) *out_ret = ret_val;
+    return VM38CD_OK;
+#undef RD_ARG0
+#undef RD_ARG1
+#undef RD_ARG2
+}
+
 static const PcodeDecompEntry s_decomp_entries[] = {
     { 0x1055u, 0x1B2Cu, 0x1207Cu,  0u, 2u, VM38CD_RET_W16,  decomp_1055_1b2c, "decomp_1055_1b2c", { 0u, 0xC000u, 0u, 0u }, 2u },
     { 0x1055u, 0x24A0u, 0x129F0u,  0u, 1u, VM38CD_RET_W16,  decomp_1055_24a0, "decomp_1055_24a0", { 0u, 0u, 0u, 0u },      1u },
@@ -38391,6 +38681,10 @@ static const PcodeDecompEntry s_decomp_entries[] = {
 
 
     { 0x43B3u, 0x4A50u, 0x48580u, 1u, 27u, VM38CD_RET_W16, decomp_43b3_4a50, "decomp_43b3_4a50", { 0x0000u, 0u, 0u, 0u }, 1u },
+    { 0x4C33u, 0x21B0u, 0x4E4E0u, 1u, 24u, VM38CD_RET_W16, decomp_4c33_21b0, "decomp_4c33_21b0", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x4C33u, 0x2276u, 0x4E5A6u, 3u, 10u, VM38CD_RET_W16, decomp_4c33_2276, "decomp_4c33_2276", { 0x0000u, 0u, 0u, 0u }, 3u },
+    { 0x4C33u, 0x6ADCu, 0x52E0Cu, 2u, 23u, VM38CD_RET_W16, decomp_4c33_6adc, "decomp_4c33_6adc", { 0xC000u, 0xC000u, 0u, 0u }, 2u },
+    { 0x4C33u, 0x6B7Eu, 0x52EAEu, 2u,  2u, VM38CD_RET_VOID, decomp_4c33_6b7e, "decomp_4c33_6b7e", { 0xC000u, 0xC000u, 0u, 0u }, 2u },
 };
 
 int pcode_decomp_count(void) {
@@ -38487,8 +38781,8 @@ bool pcode_decomp_verify_oracle(Vm38cd *vm, PcodeDecompOracleReport *out_report)
     bool saved_y0efc = vm->yield_on_event_poll;
     for (int i = 0; i < rep.total_registered; i++) {
         const PcodeDecompEntry *e = &s_decomp_entries[i];
-        vm->enable_ret_quote = (e->lin == 0x353E8u || e->lin == 0x3E328u || e->lin == 0x3E52Eu || e->lin == 0x3EF4Au || e->lin == 0x3EF5Eu || e->lin == 0x3EF72u || e->lin == 0x48904u || e->lin == 0x48CA2u || e->lin == 0x486FCu || e->lin == 0x52D64u || e->lin == 0x17D14u || e->lin == 0x2626Au || e->lin == 0x20AF0u || e->lin == 0x263BAu || e->lin == 0x26C00u || e->lin == 0x33456u || e->lin == 0x31CB6u || e->lin == 0x34F20u || e->lin == 0x33054u || e->lin == 0x33698u || e->lin == 0x34EB8u || e->lin == 0x342F8u || e->lin == 0x3618Au || e->lin == 0x36DBAu || e->lin == 0x33812u || e->lin == 0x34DFEu || e->lin == 0x34626u);
-        vm->yield_on_event_poll = (e->lin == 0x48580u);
+        vm->enable_ret_quote = (e->lin == 0x353E8u || e->lin == 0x3E328u || e->lin == 0x3E52Eu || e->lin == 0x3EF4Au || e->lin == 0x3EF5Eu || e->lin == 0x3EF72u || e->lin == 0x48904u || e->lin == 0x48CA2u || e->lin == 0x486FCu || e->lin == 0x52D64u || e->lin == 0x17D14u || e->lin == 0x2626Au || e->lin == 0x20AF0u || e->lin == 0x263BAu || e->lin == 0x26C00u || e->lin == 0x33456u || e->lin == 0x31CB6u || e->lin == 0x34F20u || e->lin == 0x33054u || e->lin == 0x33698u || e->lin == 0x34EB8u || e->lin == 0x342F8u || e->lin == 0x3618Au || e->lin == 0x36DBAu || e->lin == 0x33812u || e->lin == 0x34DFEu || e->lin == 0x34626u || e->lin == 0x4E5A6u);
+        vm->yield_on_event_poll = (e->lin == 0x48580u || e->lin == 0x4E4E0u || e->lin == 0x4E5A6u);
 
         memcpy(dg_snap, vm->ram + dg_base, 0x10000u);
         if (sn_len) memcpy(sn_snap, vm->ram + sn_base, sn_len);

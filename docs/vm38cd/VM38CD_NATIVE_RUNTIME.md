@@ -1275,3 +1275,9 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 
 - Added the final remaining function of `mod24` (`43B3:4A50` / `0x48580`, `#1397`) in `src/pcode_decomp.c` with exact `push_pcode_frame` stack allocation, added `lin - 4` fallback for cross-module export-table entries in `call_sub()`, and added `yield_on_event_poll` modal-yield parity verification in `pcode_decomp_verify_oracle()` (requiring identical `VM38CD_YIELD` status, return value, and full DGROUP+Sndata memory hash).
 - **`mod24` (`43B3`) is now `48 / 48 (100.0%)`** (2nd 100% module alongside `mod06` `5/5`), bringing total 1:1 pure-C coverage to **`1,397 / 2,118 (65.96%)`**, verified **`pass=1397/1397 fail=0 inst=1397`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21134 native_calls=1381 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
+
+## 98. V75.2: `mod25` (`4C33`) 100.0% Completion (`1,401/1,401` VM38CD Oracle Bit-Exact, `66.15%`, Third 100% Module)
+
+- Disassembled native 16-bit x86 `3B1A:2898` (`0x3DA38`, calling `3B1A:1566` + `3B1A:2A10`) from `Main.exe` and registered authentic HAL thunk `th_3b1a_2898_cwin_pt_in_rect` (`cwin_pt_in_rect`, `nargs=2`, `VM38CD_RET_W16`) in `src/vm38cd_hal.c`.
+- Added all 4 remaining functions of `mod25` (`4C33:21B0` / `0x4E4E0`, `4C33:2276` / `0x4E5A6`, `4C33:6ADC` / `0x52E0C`, `4C33:6B7E` / `0x52EAE`, `#1398..#1401`) in `src/pcode_decomp.c` with exact `push_pcode_frame` stack allocation, live `[bp+6/8/10]` reads, and `yield_on_event_poll` modal-yield parity.
+- **`mod25` (`4C33`) is now `29 / 29 (100.0%)`** (3rd 100% module alongside `mod06` `5/5` and `mod24` `48/48`), bringing total 1:1 pure-C coverage to **`1,401 / 2,118 (66.15%)`**, verified **`pass=1401/1401 fail=0 inst=1401`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21134 native_calls=1381 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.

@@ -568,3 +568,13 @@ Harvested **38** ultra-clean battle, court diplomacy, and CWin UI functions (`#4
 
 - Decompiled the final remaining function in `mod24` (`43B3:4A50`, `0x48580`, `frame=27`, `#1397`) — a confirmation-dialog wrapper calling `3B1A:69DA`, `3B1A:6F86`, `3B1A:12B2`, `3B1A:6AF0` (modal event loop), `3B1A:6F98`, `4C33:21E6`, and `43B3:4A08` — with exact `push_pcode_frame` stack-frame layout (`bp`, `sp`, zero-init locals), `call_sub` `lin - 4` export-entry fallback, and `yield_on_event_poll` modal-yield parity in `pcode_decomp_verify_oracle()`.
 - **`mod24` (`43B3`) reached `48 / 48 (100.0%)`**, becoming the **second 100%-complete module** (alongside `mod06` `5/5 = 100.0%`), bringing the cumulative total to **`1,397 / 2,118 (65.96%)`** (`pass=1397/1397 fail=0 inst=1397`, `278/278 PASS`).
+
+### V75.2 (`mod25` 100.0% Completion — Third 100% Module, `1,401 / 2,118 = 66.15%`)
+
+- Disassembled native 16-bit x86 `3B1A:2898` (`0x3DA38`, calling `3B1A:1566` + `3B1A:2A10`) from `Main.exe` and registered authentic HAL thunk `th_3b1a_2898_cwin_pt_in_rect` (`cwin_pt_in_rect`, `nargs=2`, `VM38CD_RET_W16`) in `src/vm38cd_hal.c`.
+- Decompiled all 4 remaining functions of `mod25` (`4C33`) in `src/pcode_decomp.c` (`#1398..#1401`):
+  - `4C33:21B0` (`0x4E4E0`, `frame=24`, `decomp_4c33_21b0`) — officer selection modal dialog loop
+  - `4C33:2276` (`0x4E5A6`, `frame=10`, `decomp_4c33_2276`) — filtered officer selection modal wrapper with live `[bp+6/8/10]` reads and exact VM `ostk` / `yield_on_event_poll` parity
+  - `4C33:6ADC` (`0x52E0C`, `frame=23`, `decomp_4c33_6adc`) — window hit-test and cursor dispatch using `3B1A:2898` (`cwin_pt_in_rect`)
+  - `4C33:6B7E` (`0x52EAE`, `frame=2`, `decomp_4c33_6b7e`) — window cleanup / event helper
+- **`mod25` (`4C33`) reached `29 / 29 (100.0%)`**, becoming the **third 100%-complete module** (alongside `mod06` `5/5` and `mod24` `48/48`), bringing the cumulative total to **`1,401 / 2,118 (66.15%)`** (`pass=1401/1401 fail=0 inst=1401`, `278/278 PASS`).

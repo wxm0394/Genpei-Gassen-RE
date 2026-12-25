@@ -3206,6 +3206,30 @@ static Vm38cdStatus th_43b3_3b56_unit_f14(Vm38cd *vm, const uint16_t *a, uint8_t
     return VM38CD_OK;
 }
 
+
+/* V75.2: 3B1A:2898 (50B): cwin_pt_in_rect(self, pt_ptr) -> 1 if pt in [self+4] rect else 0 */
+static Vm38cdStatus th_3b1a_2898_cwin_pt_in_rect(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t self = (n > 0u) ? a[0] : 0u;
+    uint16_t pt   = (n > 1u) ? a[1] : 0u;
+    uint16_t rbase = (uint16_t)(self + 4u);
+    int16_t x0 = (int16_t)vm38cd_rd16(vm, vm->ds, rbase);
+    int16_t y0 = (int16_t)vm38cd_rd16(vm, vm->ds, (uint16_t)(rbase + 2u));
+    int16_t w  = (int16_t)vm38cd_rd16(vm, vm->ds, (uint16_t)(rbase + 4u));
+    int16_t h  = (int16_t)vm38cd_rd16(vm, vm->ds, (uint16_t)(rbase + 6u));
+    int16_t rx0 = 0, ry0 = 0, rx1 = 0, ry1 = 0;
+    if ((x0 | y0 | w | h) != 0) {
+        rx0 = x0;
+        ry0 = y0;
+        rx1 = (int16_t)(x0 + w - 1);
+        ry1 = (int16_t)(y0 + h - 1);
+    }
+    int16_t px = (int16_t)vm38cd_rd16(vm, vm->ds, pt);
+    int16_t py = (int16_t)vm38cd_rd16(vm, vm->ds, (uint16_t)(pt + 2u));
+    *r = (px >= rx0 && py >= ry0 && px <= rx1 && py <= ry1) ? 1u : 0u;
+    return VM38CD_OK;
+}
+
 /* V75: 43B3:3C0A (23B): (unit_f14(uid) & 2) != 0 ? 1 : 0 */
 static Vm38cdStatus th_43b3_3c0a_unit_f14_b1(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
     uint32_t v = 0u;
@@ -4415,6 +4439,7 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x43B3u, 0x1082u, th_43b3_1082_off_set_f43_40, 1, VM38CD_RET_VOID, "off_set_f43_40",NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x3B56u, th_43b3_3b56_unit_f14,       1, VM38CD_RET_W16,  "unit_f14",      NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x3C0Au, th_43b3_3c0a_unit_f14_b1,    1, VM38CD_RET_W16,  "unit_f14_b1",   NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x2898u, th_3b1a_2898_cwin_pt_in_rect, 2, VM38CD_RET_W16, "cwin_pt_in_rect", NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x0F38u, th_43b3_0f38_off_clr_flg43,    2, VM38CD_RET_VOID, "off_clr_flg43",  NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x2714u, th_43b3_cas_sat_add_50k,       2, VM38CD_RET_VOID, "cas_add_gold",   (void *)(uintptr_t)0x36u);
     vm38cd_register_native(vm, 0x43B3u, 0x27B4u, th_43b3_cas_sat_add_50k,       2, VM38CD_RET_VOID, "cas_add_rice",   (void *)(uintptr_t)0x38u);
