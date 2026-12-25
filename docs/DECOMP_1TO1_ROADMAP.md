@@ -578,3 +578,8 @@ Harvested **38** ultra-clean battle, court diplomacy, and CWin UI functions (`#4
   - `4C33:6ADC` (`0x52E0C`, `frame=23`, `decomp_4c33_6adc`) — window hit-test and cursor dispatch using `3B1A:2898` (`cwin_pt_in_rect`)
   - `4C33:6B7E` (`0x52EAE`, `frame=2`, `decomp_4c33_6b7e`) — window cleanup / event helper
 - **`mod25` (`4C33`) reached `29 / 29 (100.0%)`**, becoming the **third 100%-complete module** (alongside `mod06` `5/5` and `mod24` `48/48`), bringing the cumulative total to **`1,401 / 2,118 (66.15%)`** (`pass=1401/1401 fail=0 inst=1401`, `278/278 PASS`).
+
+### V76 (Batch 31 — 70% Overall Milestone Crossed, `1,490 / 2,118 = 70.35%`)
+- Applied the V75.1/V75.2 transpiler upgrades (`call_sub` `lin-4` fallback, `yield_on_event_poll` & `enable_ret_quote` parity, exact RAM-based `resolve_and_call_far`/`resolve_and_call_near` table lookups, `0xE6 0x2C`/`0x4E`/`0x52` sub-ops, and `max_insns=2000`) to harvest **+89 bit-exact pure-C functions** (`#1402..#1490`) across **18 modules** (`mod00` +19, `mod01` +2, `mod02` +10, `mod03` +4, `mod04` +16, `mod05` +9, `mod07` +3, `mod09` +3, `mod10` +2, `mod11` +2, `mod12` +2, `mod13` +4, `mod14` +2, `mod15` +4, `mod17` +2, `mod18` +2, `mod19` +1, `mod22` +2).
+- **Cumulative coverage crossed 70.0%**: **`1,490 / 2,118 (70.35%)`**, with **`3/27` modules at 100%** (`mod06` `5/5`, `mod24` `48/48`, `mod25` `29/29`), **`14/27` >= 70%** (up from `8/27`), **`26/27` >= 60%** (up from `20/27`), and **ALL `27/27` >= 50%**.
+- Verified `pass=1490/1490 fail=0 inst=1490 ret_st=YIELD efc=1 unh=0`, `--run-vm38cd-turn` `ran=50 ok=50 total_steps=21134 native_calls=1381 unhandled=0`, `-std=c11 -Wall -Wextra -O2` zero warnings, and `278/278 PASS`.
