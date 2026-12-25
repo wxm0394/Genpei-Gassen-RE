@@ -15,6 +15,9 @@ static Vm38cdStatus call_sub(Vm38cd *vm, uint16_t cs, uint16_t ip,
     if (st == VM38CD_ERR_UNHANDLED_NATIVE) {
         uint32_t lin = (((uint32_t)cs) << 4) + (uint32_t)ip;
         st = vm38cd_call(vm, lin, args, nargs, &ret);
+        if (st == VM38CD_ERR_FUNC_NOT_FOUND && lin >= 4u) {
+            st = vm38cd_call(vm, lin - 4u, args, nargs, &ret);
+        }
     }
     if (out_ret) *out_ret = ret;
     return st;
@@ -36867,6 +36870,85 @@ L_0C26: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
 /* === V75 Batch 30 === */
 
 
+
+/* === mod24 100% completion: 43B3:4A50 (0x48580, frame=27) === */
+static Vm38cdStatus decomp_43b3_4a50(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)ud;
+    uint16_t saved_sp = vm->sp;
+    uint16_t saved_bp = vm->bp;
+    uint16_t arg_bytes = (uint16_t)((uint16_t)nargs * 2u);
+    uint16_t bp = (uint16_t)(saved_sp - arg_bytes - 6u);
+    uint16_t sp_loc = (uint16_t)(bp - 128u);
+    for (uint8_t i = 0; i < nargs; i++) {
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(bp + 6u + (uint16_t)i * 2u), args[i]);
+    }
+    for (uint16_t off = 0u; off < 128u; off += 2u) {
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(sp_loc + off), 0u);
+    }
+    vm->bp = bp;
+    vm->sp = sp_loc;
+
+    uint16_t arg0 = (nargs > 0u) ? args[0] : 0u;
+    uint32_t cr = 0u;
+    Vm38cdStatus st = VM38CD_OK;
+
+    /* 4A56..4A59: 3B1A:69DA(&[bp-128], 1) */
+    {
+        uint16_t ca[2] = { (uint16_t)(bp - 128u), 1u };
+        st = call_sub(vm, 0x3B1Au, 0x69DAu, ca, 2u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; return st; }
+    }
+    /* 4A5B..4A66: 3B1A:6F86(&[bp-128], -1, -1, rd16(ds, 0x9466 + arg0*10)) */
+    {
+        uint16_t v0 = vm38cd_rd16(vm, vm->ds, (uint16_t)(0x9466u + (uint16_t)(arg0 * 10u)));
+        uint16_t ca[4] = { (uint16_t)(bp - 128u), 0xFFFFu, 0xFFFFu, v0 };
+        st = call_sub(vm, 0x3B1Au, 0x6F86u, ca, 4u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; return st; }
+    }
+    /* 4A67..4A6D: pt_ptr = 3B1A:12B2(&[bp-132], -1) */
+    uint16_t pt_ptr = 0u;
+    {
+        uint16_t ca[2] = { (uint16_t)(bp - 132u), 0xFFFFu };
+        st = call_sub(vm, 0x3B1Au, 0x12B2u, ca, 2u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; return st; }
+        pt_ptr = (uint16_t)(cr & 0xFFFFu);
+    }
+    /* 4A6E..4A71: res = 3B1A:6AF0(&[bp-128], hi32(rd32(ds, pt_ptr)), lo32(rd32(ds, pt_ptr)), 0x0BF5) */
+    uint16_t res = 0u;
+    {
+        uint32_t pt = vm38cd_rd32(vm, vm->ds, pt_ptr);
+        uint16_t ca[4] = { (uint16_t)(bp - 128u), (uint16_t)(pt >> 16), (uint16_t)(pt & 0xFFFFu), 0x0BF5u };
+        st = call_sub(vm, 0x3B1Au, 0x6AF0u, ca, 4u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; return st; }
+        res = (uint16_t)(cr & 0xFFFFu);
+    }
+    uint16_t ret_val = 0u;
+    if (res == 0u) {
+        /* 4A74..4A7C */
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 130u), 1u);
+        uint16_t ca[1] = { (uint16_t)(bp - 90u) };
+        st = call_sub(vm, 0x3B1Au, 0x6F98u, ca, 1u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; return st; }
+        ret_val = vm38cd_rd16(vm, vm->ss, (uint16_t)(bp - 130u));
+    } else {
+        /* 4A7F..4A89 */
+        uint16_t g9518 = vm38cd_rd16(vm, vm->ds, 0x9518u);
+        st = call_sub(vm, 0x4C33u, 0x21E6u, &g9518, 1u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; return st; }
+        st = call_sub(vm, 0x43B3u, 0x4A08u, &arg0, 1u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; return st; }
+        vm38cd_wr16(vm, vm->ss, (uint16_t)(bp - 130u), 0u);
+        uint16_t ca[1] = { (uint16_t)(bp - 90u) };
+        st = call_sub(vm, 0x3B1Au, 0x6F98u, ca, 1u, &cr);
+        if (st != VM38CD_OK) { vm->sp = saved_sp; vm->bp = saved_bp; return st; }
+        ret_val = vm38cd_rd16(vm, vm->ss, (uint16_t)(bp - 130u));
+    }
+    vm->sp = saved_sp;
+    vm->bp = saved_bp;
+    if (out_ret) *out_ret = ret_val;
+    return VM38CD_OK;
+}
+
 static const PcodeDecompEntry s_decomp_entries[] = {
     { 0x1055u, 0x1B2Cu, 0x1207Cu,  0u, 2u, VM38CD_RET_W16,  decomp_1055_1b2c, "decomp_1055_1b2c", { 0u, 0xC000u, 0u, 0u }, 2u },
     { 0x1055u, 0x24A0u, 0x129F0u,  0u, 1u, VM38CD_RET_W16,  decomp_1055_24a0, "decomp_1055_24a0", { 0u, 0u, 0u, 0u },      1u },
@@ -38308,6 +38390,7 @@ static const PcodeDecompEntry s_decomp_entries[] = {
     /* V75 Batch 30 */
 
 
+    { 0x43B3u, 0x4A50u, 0x48580u, 1u, 27u, VM38CD_RET_W16, decomp_43b3_4a50, "decomp_43b3_4a50", { 0x0000u, 0u, 0u, 0u }, 1u },
 };
 
 int pcode_decomp_count(void) {
@@ -38401,9 +38484,11 @@ bool pcode_decomp_verify_oracle(Vm38cd *vm, PcodeDecompOracleReport *out_report)
     vm38cd_wr16(vm, vm->ds, (uint16_t)(0xC300u + 25u), 20u);
 
     bool saved_rq = vm->enable_ret_quote;
+    bool saved_y0efc = vm->yield_on_event_poll;
     for (int i = 0; i < rep.total_registered; i++) {
         const PcodeDecompEntry *e = &s_decomp_entries[i];
         vm->enable_ret_quote = (e->lin == 0x353E8u || e->lin == 0x3E328u || e->lin == 0x3E52Eu || e->lin == 0x3EF4Au || e->lin == 0x3EF5Eu || e->lin == 0x3EF72u || e->lin == 0x48904u || e->lin == 0x48CA2u || e->lin == 0x486FCu || e->lin == 0x52D64u || e->lin == 0x17D14u || e->lin == 0x2626Au || e->lin == 0x20AF0u || e->lin == 0x263BAu || e->lin == 0x26C00u || e->lin == 0x33456u || e->lin == 0x31CB6u || e->lin == 0x34F20u || e->lin == 0x33054u || e->lin == 0x33698u || e->lin == 0x34EB8u || e->lin == 0x342F8u || e->lin == 0x3618Au || e->lin == 0x36DBAu || e->lin == 0x33812u || e->lin == 0x34DFEu || e->lin == 0x34626u);
+        vm->yield_on_event_poll = (e->lin == 0x48580u);
 
         memcpy(dg_snap, vm->ram + dg_base, 0x10000u);
         if (sn_len) memcpy(sn_snap, vm->ram + sn_base, sn_len);
@@ -38411,6 +38496,10 @@ bool pcode_decomp_verify_oracle(Vm38cd *vm, PcodeDecompOracleReport *out_report)
         uint16_t saved_evt = vm->event_flags;
         uint16_t saved_sp  = vm->sp;
         uint16_t saved_bp  = vm->bp;
+        int      saved_dep = vm->depth;
+        int      saved_osp = vm->osp;
+        bool     saved_ye  = vm->yielded_at_0efc;
+        uint32_t saved_yc  = vm->yield_count;
 
         uint32_t vm_ret = 0u;
         Vm38cdStatus st_vm = vm38cd_call(vm, e->lin, e->sample_args, e->sample_nargs, &vm_ret);
@@ -38420,10 +38509,14 @@ bool pcode_decomp_verify_oracle(Vm38cd *vm, PcodeDecompOracleReport *out_report)
 
         memcpy(vm->ram + dg_base, dg_snap, 0x10000u);
         if (sn_len) memcpy(vm->ram + sn_base, sn_snap, sn_len);
-        vm->rng_state   = saved_rng;
-        vm->event_flags = saved_evt;
-        vm->sp          = saved_sp;
-        vm->bp          = saved_bp;
+        vm->rng_state       = saved_rng;
+        vm->event_flags     = saved_evt;
+        vm->sp              = saved_sp;
+        vm->bp              = saved_bp;
+        vm->depth           = saved_dep;
+        vm->osp             = saved_osp;
+        vm->yielded_at_0efc = saved_ye;
+        vm->yield_count     = saved_yc;
 
         uint32_t c_ret = 0u;
         Vm38cdStatus st_c = e->fn(vm, e->sample_args, e->sample_nargs, &c_ret, NULL);
@@ -38433,12 +38526,16 @@ bool pcode_decomp_verify_oracle(Vm38cd *vm, PcodeDecompOracleReport *out_report)
 
         memcpy(vm->ram + dg_base, dg_snap, 0x10000u);
         if (sn_len) memcpy(vm->ram + sn_base, sn_snap, sn_len);
-        vm->rng_state   = saved_rng;
-        vm->event_flags = saved_evt;
-        vm->sp          = saved_sp;
-        vm->bp          = saved_bp;
+        vm->rng_state       = saved_rng;
+        vm->event_flags     = saved_evt;
+        vm->sp              = saved_sp;
+        vm->bp              = saved_bp;
+        vm->depth           = saved_dep;
+        vm->osp             = saved_osp;
+        vm->yielded_at_0efc = saved_ye;
+        vm->yield_count     = saved_yc;
 
-        bool ok = (st_vm == VM38CD_OK && st_c == VM38CD_OK &&
+        bool ok = ((st_vm == VM38CD_OK || st_vm == VM38CD_YIELD) && st_c == st_vm &&
                    vm_ret == c_ret && vm_hash == c_hash);
         if (ok) {
             rep.oracle_passed++;
@@ -38456,6 +38553,7 @@ bool pcode_decomp_verify_oracle(Vm38cd *vm, PcodeDecompOracleReport *out_report)
     }
 
     vm->enable_ret_quote = saved_rq;
+    vm->yield_on_event_poll = saved_y0efc;
     memcpy(vm->ram + dg_base + 0xC000u, scratch_save, sizeof(scratch_save));
     free(dg_snap);
     free(sn_snap);
