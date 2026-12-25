@@ -532,3 +532,12 @@ Harvested **38** ultra-clean battle, court diplomacy, and CWin UI functions (`#4
 - **Native HALs Added (`src/vm38cd_hal.c`, +11)**: `43B3:2814` (`cas_w3a`), `43B3:0FA2` (`off_tst_f43b0`), `3B1A:7442` (`off_tst_f20b5`), `43B3:3B00` (`unit_set_ap`), `43B3:25EC` (`cas_sub_dev`), `43B3:2D40` (`cas_clr_f48`), `43B3:128C` (`off_has_itype`), `43B3:71A0` (`ui_cas_bar`), `28FD:6302` (`msg_fmt_3`), `28FD:66DE` (`filter_cas`), `18A6:2726` (`rank_name_str`).
 - **VM Dispatch (`src/vm38cd.c`, +11)**: Added 11 verified `nargs` rules (`0x361F4u`, `0x33DF0u`, `0x34C6Au`, `0x34D1Au`, `0x34D34u`, `0x34DDEu`, `0x35B4Eu`, `0x2E2EAu`, `0x2D0F6u`, `0x2CF76u`, `0x21880u`) while preserving `--run-vm38cd-turn` at `ran=50 ok=50 unhandled=0`.
 - **Cumulative Total**: **`932 / 2,118` (`44.00%`)** across **27 / 27 modules**, **22 modules >= 50%** (`mod01`, `mod06..mod26` [21 consecutive]), `pass=932/932 fail=0 inst=932`, `278/278 PASS`.
+
+### V72 (Batch 27 — 50% Overall Halfway Milestone `1,090/2,118` + `mod00` >= 50% -> `23/27` Modules >= 50%)
+- **Added**: **+158** bit-exact 1:1 pure-C functions (`#933..#1090`) across the 5 `< 50%` modules:
+  - **`mod00` (`1055`)**: `+63` -> **`105/199 (52.8%)`** (**crossed 50%!**)
+  - **`mod02` (`18A6`)**: `+18` -> `28/76 (36.8%)`
+  - **`mod03` (`18A6`)**: `+15` -> `22/70 (31.4%)`
+  - **`mod04` (`18A6`)**: `+27` -> `39/111 (35.1%)`
+  - **`mod05` (`18A6`)**: `+35` -> `48/97 (49.5%)` (1 function from 50%)
+- **Cumulative Total**: **`1,090 / 2,118` (`51.46%`)** across **27 / 27 modules**, **23 / 27 modules >= 50%** (`mod00`, `mod01`, `mod06..mod26`), `pass=1090/1090 fail=0 inst=1090`, `--run-vm38cd-turn` `ran=50 ok=50 unhandled=0`, `278/278 PASS`.
