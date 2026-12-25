@@ -541,3 +541,11 @@ Harvested **38** ultra-clean battle, court diplomacy, and CWin UI functions (`#4
   - **`mod04` (`18A6`)**: `+27` -> `39/111 (35.1%)`
   - **`mod05` (`18A6`)**: `+35` -> `48/97 (49.5%)` (1 function from 50%)
 - **Cumulative Total**: **`1,090 / 2,118` (`51.46%`)** across **27 / 27 modules**, **23 / 27 modules >= 50%** (`mod00`, `mod01`, `mod06..mod26`), `pass=1090/1090 fail=0 inst=1090`, `--run-vm38cd-turn` `ran=50 ok=50 unhandled=0`, `278/278 PASS`.
+
+### V73 (Batch 28 — ALL 27/27 Modules >= 50% Milestone `1,145/2,118` = `54.06%`)
+- **Added**: **+55** bit-exact 1:1 pure-C functions (`#1091..#1145`) + **10** authentic 16-bit x86 native HAL thunks in `src/vm38cd_hal.c` (`3B1A:5C8E` `set_gflag`, `43B3:2BDE` `cas_set_f48`, `43B3:2BF8` `cas_clr_f48m`, `43B3:2408` `cas_w2c`, `43B3:2FA8` `cas_name_str`, `43B3:0F38` `off_clr_flg43`, `43B3:2714` `cas_add_gold`, `43B3:27B4` `cas_add_rice`, `43B3:00D4` `off_is_st6`, `1055:2C86` `cwin_close_w`), pushing all 4 remaining `< 50%` modules past 50%:
+  - **`mod02` (`18A6`)**: `+12` -> **`40/76 (52.6%)`**
+  - **`mod03` (`18A6`)**: `+15` -> **`37/70 (52.9%)`**
+  - **`mod04` (`18A6`)**: `+17` -> **`56/111 (50.5%)`**
+  - **`mod05` (`18A6`)**: `+11` -> **`59/97 (60.8%)`**
+- **Cumulative Total**: **`1,145 / 2,118` (`54.06%`)** across **27 / 27 modules**, **ALL 27 / 27 modules >= 50%**, `pass=1145/1145 fail=0 inst=1145`, `--run-vm38cd-turn` `ran=50 ok=50 unhandled=0`, `278/278 PASS`.

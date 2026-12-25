@@ -19417,6 +19417,3690 @@ static Vm38cdStatus decomp_18a6_63d4(Vm38cd *vm, const uint16_t *args, uint8_t n
     return VM38CD_OK;
 }
 
+
+/* === V73 Batch 28 === */
+/* mod02 18A6:00FC (0x18B5C) insns=24 */
+static Vm38cdStatus decomp_18a6_00fc(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 162u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 162u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x807Cu);
+    stk[sp++] = 0x0001u;
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] &= _b; }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_010E;
+    stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x807Cu);
+    stk[sp++] = 0x0001u;
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] |= _b; }
+    vm38cd_wr8(vm, vm->ds, 0x807Cu, (uint8_t)(((sp > 0) ? stk[--sp] : 0u) & 0xFFu));
+L_010E: ;
+    stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x807Cu);
+    stk[sp++] = 2u;
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] &= _b; }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_011A;
+    stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x807Cu);
+    stk[sp++] = 2u;
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] |= _b; }
+    vm38cd_wr8(vm, vm->ds, 0x807Cu, (uint8_t)(((sp > 0) ? stk[--sp] : 0u) & 0xFFu));
+L_011A: ;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x0072u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0D56u;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    stk[sp++] = 6u;
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] = (uint16_t)((int16_t)stk[sp - 1] * (int16_t)_b); }
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + _b); }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod02 18A6:0384 (0x18DE4) insns=3 */
+static Vm38cdStatus decomp_18a6_0384(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    { uint16_t _ca[6] = {0}; int _n = (sp < 6) ? sp : 6; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x0000u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x0056u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod02 18A6:0D40 (0x197A0) insns=52 */
+static Vm38cdStatus decomp_18a6_0d40(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 0x0001u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_0D84; }
+L_0D4B: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    stk[sp++] = 0x0D00u;
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_0D63; }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+L_0D57: ;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x16B0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+    if (sp > 0) sp--;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1690u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0D82; }
+L_0D63: ;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0D4B; }
+R_0: ;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a <= _b) goto L_0D82; }
+    stk[sp++] = 0u;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    stk[sp++] = 0x0D03u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a > _b) goto L_0D72; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_0D72: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_0D82;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x16B0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (-3329));
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x0D18u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1690u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_0D82: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0D8D; }
+L_0D84: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 2u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_0D8D; }
+    stk[sp++] = 0x0001u;
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 1; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0D57; }
+R_1: ;
+L_0D8D: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod02 18A6:13F0 (0x19E50) insns=2 */
+static Vm38cdStatus decomp_18a6_13f0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x067Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod02 18A6:2AF6 (0x1B556) insns=12 */
+static Vm38cdStatus decomp_18a6_2af6(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 15u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_2B09;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (6));
+    { uint16_t _ca[237] = {0}; int _n = (sp < 237) ? sp : 237; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x544Fu, 0x05B2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 15u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_p + 0u), _v); }
+L_2B09: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod02 18A6:394E (0x1C3AE) insns=137 */
+static Vm38cdStatus decomp_18a6_394e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 206u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 206u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = 30u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C02u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_395A;
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_3A1E; }
+L_395A: ;
+    stk[sp++] = 0xFFFFu;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+L_395E: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    stk[sp++] = 39u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_396D; }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2C44u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_396A;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_396D; }
+L_396A: ;
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(_p + 1u)); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_395E; }
+L_396D: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_3974; }
+    st = call_sub(vm, 0x18A6u, 0x38E8u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_3A1E; }
+L_3974: ;
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+L_3976: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    stk[sp++] = 0x0003u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_3983; }
+    stk[sp++] = 0xFFFFu;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-68));
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)(_p + 1u)); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_3976; }
+L_3983: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2192u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-62)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = 0x3B44u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-62)));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-74)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = 0x3B54u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-62)));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-72)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-60)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-74)));
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+L_399E: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-72)));
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_39D8; }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2C44u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_39D4;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x20F0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-76)), (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_39D4;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2278u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-70)), (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)));
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a == _b) goto L_39D4; }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-70)));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x0BB6u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C02u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_39CD;
+    stk[sp++] = 32u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2BDEu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    stk[sp++] = (uint16_t)((int)vm->bp + (-68));
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-60))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-60)), (uint16_t)(_p + 1u)); }
+    stk[sp++] = (uint16_t)(vm->tmp & 0xFFFFu);
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+L_39CD: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-60)));
+    stk[sp++] = 2u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_39D4; }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_39D8; }
+L_39D4: ;
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)(_p + 1u)); }
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(_p + 1u)); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_399E; }
+L_39D8: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-60)));
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_39DD;
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_3A1E; }
+L_39DD: ;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-68));
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)));
+L_39E1: ;
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2074u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((int)vm->bp + (-58));
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0EB4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), (uint16_t)((int)_p + (2))); }
+L_39EB: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a == _b) goto L_39FD; }
+    stk[sp++] = 0x3BFDu;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-58));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0E74u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    { if (_rsp >= 16) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_CALL_DEPTH; } _rstk[_rsp++] = 0; if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_39E1; }
+R_0: ;
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0E74u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), (uint16_t)((int)_p + (2))); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_39EB; }
+L_39FD: ;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-58));
+    stk[sp++] = 0x0206u;
+    { uint16_t _ca[15] = {0}; int _n = (sp < 15) ? sp : 15; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x3CF2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x3F04u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 15u;
+    stk[sp++] = 8u;
+    stk[sp++] = 0x158Au;
+    { uint16_t _ca[9] = {0}; int _n = (sp < 9) ? sp : 9; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x2078u, 0x10A2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+L_3A10: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    stk[sp++] = 39u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_3A1E; }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2C44u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_3A1B;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x38A0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_3A1B: ;
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(_p + 1u)); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_3A10; }
+L_3A1E: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod02 18A6:4B2C (0x1D58C) insns=76 */
+static Vm38cdStatus decomp_18a6_4b2c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 64u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5CACu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4B39;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4B52; }
+L_4B39: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x34ECu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[482] = (uint8_t)(_v & 0xFFu); lmem[483] = (uint8_t)(_v >> 8); }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x34ECu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x35E4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x35E4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[482] | ((uint16_t)lmem[483] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x170Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 20u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_4B52; }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[484] | ((uint16_t)lmem[485] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x18BAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[480] = (uint8_t)(_v & 0xFFu); lmem[481] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_4B53;
+L_4B52: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4B57; }
+L_4B53: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x7F9Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4B58;
+L_4B57: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4B5D; }
+L_4B58: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 20u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a == _b) goto L_4B5F; }
+L_4B5D: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4B73; }
+L_4B5F: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x3A4Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 60u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_4B73; }
+    stk[sp++] = 0u;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x397Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 70u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_4B70; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_4B70: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[480] = (uint8_t)(_v & 0xFFu); lmem[481] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4B75;
+L_4B73: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4B7C; }
+L_4B75: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x3A4Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 50u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_4B7F; }
+L_4B7C: ;
+    stk[sp++] = 0u;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4B9A; }
+L_4B7F: ;
+    st = call_sub(vm, 0x1055u, 0x379Eu, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[23] = {0}; int _n = (sp < 23) ? sp : 23; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x436Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    lmem[486] = (uint8_t)((((sp > 0) ? stk[--sp] : 0u)) & 0xFFu);
+    stk[sp++] = 17u;
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x01DAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4AFEu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4A36u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 64u;
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C8Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)lmem[486];
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x01DAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+L_4B9A: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod02 18A6:59FC (0x1E45C) insns=5 */
+static Vm38cdStatus decomp_18a6_59fc(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 0u;
+    stk[sp++] = vm->ss;
+    stk[sp++] = 0x3EC0u;
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x6588u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod02 18A6:609E (0x1EAFE) insns=24 */
+static Vm38cdStatus decomp_18a6_609e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (6)));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_60BC;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (6)));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x1D6Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (6)));
+L_60AD: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_60B3;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_60B8; }
+L_60B3: ;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    if (sp > 0) sp--;
+L_60B8: ;
+    stk[sp++] = 0u;
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { uint16_t _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (6)), _v); }
+L_60BC: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (8)));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_60CA;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (8)));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x255Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (8)));
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_60AD; }
+R_0: ;
+    { uint16_t _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (8)), _v); }
+L_60CA: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod02 18A6:61B2 (0x1EC12) insns=26 */
+static Vm38cdStatus decomp_18a6_61b2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 158u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 158u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x0072u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
+    stk[sp++] = (uint16_t)((int)vm->bp + (-28));
+    stk[sp++] = (uint16_t)((int)vm->bp + (-26));
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[4] = {0}; int _n = (sp < 4) ? sp : 4; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x2746u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_61C9;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)), (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_61C9;
+    stk[sp++] = 0u;
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_61D7; }
+L_61C9: ;
+    st = call_sub(vm, 0x28FDu, 0x36ACu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_61D6;
+    st = call_sub(vm, 0x28FDu, 0x3688u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)), (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)));
+    stk[sp++] = 27u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_61D4; }
+    stk[sp++] = 0u;
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_61D7; }
+L_61D4: ;
+    stk[sp++] = 0x0001u;
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_61D7; }
+L_61D6: ;
+    stk[sp++] = 0xFFFFu;
+L_61D7: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod02 18A6:67D0 (0x1F230) insns=21 */
+static Vm38cdStatus decomp_18a6_67d0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 130u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 130u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x0072u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 54u;
+    stk[sp++] = 32u;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-34));
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x007Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); uint32_t _l = vm38cd_rd32(vm, vm->ds, _p); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)(_l >> 16); }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1814u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); uint32_t _l = vm38cd_rd32(vm, vm->ds, _p); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)(_l >> 16); }
+    stk[sp++] = (uint16_t)((int)vm->bp + (-30));
+    { uint16_t _ca[5] = {0}; int _n = (sp < 5) ? sp : 5; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x12DEu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); uint32_t _l = vm38cd_rd32(vm, vm->ds, _p); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)(_l >> 16); }
+    { uint16_t _hi = ((sp > 0) ? stk[--sp] : 0u), _lo = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)(_lo)); vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(_hi)); }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 19u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 23u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod02 18A6:6B6C (0x1F5CC) insns=2 */
+static Vm38cdStatus decomp_18a6_6b6c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    { uint16_t _ca[5] = {0}; int _n = (sp < 5) ? sp : 5; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x655Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod03 18A6:0504 (0x18F64) insns=67 */
+static Vm38cdStatus decomp_18a6_0504(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 96u)); }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+L_0514: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 82u)); }
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_053C; }
+L_051B: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 98u)); }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_0525; }
+    stk[sp++] = 0x0001u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+L_0525: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_0539;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 80u)); }
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 1u);
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_0532; }
+    stk[sp++] = 0xFFFFu;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0536; }
+L_0532: ;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_051B; }
+R_0: ;
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+L_0536: ;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 1; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_051B; }
+R_1: ;
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+L_0539: ;
+    { uint16_t _p = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8)); vm->tmp = _p; { uint16_t _v = (uint16_t)(_p + 1u); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); } }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0514; }
+L_053C: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_054A;
+L_053F: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 82u);
+    if (sp > 0 && sp < 64) { stk[sp] = stk[sp - 1]; sp++; }
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 1u);
+    if (sp >= 2) { uint16_t _t = stk[sp - 1]; stk[sp - 1] = stk[sp - 2]; stk[sp - 2] = _t; }
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_p + 0u), _v); }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0560; }
+L_054A: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 82u)); }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 80u)); }
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_0560; }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 98u)); }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 82u)); }
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 2; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_053F; }
+R_2: ;
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+    if (sp >= 2) { uint16_t _t = stk[sp - 1]; stk[sp - 1] = stk[sp - 2]; stk[sp - 2] = _t; }
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_p + 0u), _v); }
+L_0560: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod03 18A6:0A1C (0x1947C) insns=40 */
+static Vm38cdStatus decomp_18a6_0a1c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 0x0001u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_0A4F; }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    stk[sp++] = 0x0D00u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_0A3E; }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+L_0A32: ;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x16B0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+    if (sp > 0) sp--;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1690u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0A4D; }
+L_0A3E: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    stk[sp++] = 0x0D01u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_0A4D; }
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x16B0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (62)));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x07D8u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1690u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_0A4D: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0A58; }
+L_0A4F: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 2u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_0A58; }
+    stk[sp++] = 0x0001u;
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0A32; }
+R_0: ;
+L_0A58: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod03 18A6:2B5E (0x1B5BE) insns=2 */
+static Vm38cdStatus decomp_18a6_2b5e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    { uint16_t _ca[4] = {0}; int _n = (sp < 4) ? sp : 4; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x28B0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod03 18A6:392E (0x1C38E) insns=17 */
+static Vm38cdStatus decomp_18a6_392e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 0u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+L_3936: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 39u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_3942; }
+    stk[sp++] = 0x0007u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2BF8u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    { uint16_t _p = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8)); vm->tmp = _p; { uint16_t _v = (uint16_t)(_p + 1u); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); } }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_3936; }
+L_3942: ;
+    stk[sp++] = 30u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C02u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_3947;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_3948; }
+L_3947: ;
+    st = call_sub(vm, 0x18A6u, 0x38E8u, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_3948: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod03 18A6:3ED4 (0x1C934) insns=3 */
+static Vm38cdStatus decomp_18a6_3ed4(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 0x4674u;
+    st = call_sub(vm, 0x18A6u, 0x2E60u, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod03 18A6:4154 (0x1CBB4) insns=16 */
+static Vm38cdStatus decomp_18a6_4154(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 128u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 128u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = ((nargs > 2u) ? args[2] : 0u);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_416A;
+    stk[sp++] = 0x013Fu;
+    stk[sp++] = 199u;
+L_4162: ;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x007Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    stk[sp++] = 0x0001u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x6D9Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_4170; }
+L_416A: ;
+    stk[sp++] = 213u;
+    stk[sp++] = 133u;
+    { if (_rsp >= 16) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_CALL_DEPTH; } _rstk[_rsp++] = 0; if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_4162; }
+R_0: ;
+L_4170: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod03 18A6:4478 (0x1CED8) insns=148 */
+static Vm38cdStatus decomp_18a6_4478(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x9184u);
+    stk[sp++] = 0x0001u;
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] &= _b; }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_448A;
+    stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x9184u);
+    stk[sp++] = 0x0001u;
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] |= _b; }
+    vm38cd_wr8(vm, vm->ds, 0x9184u, (uint8_t)(((sp > 0) ? stk[--sp] : 0u) & 0xFFu));
+L_448A: ;
+    stk[sp++] = 0x0001u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5CACu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4490;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_454A; }
+L_4490: ;
+    stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x1A2Du);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4495;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_454A; }
+L_4495: ;
+    stk[sp++] = 6u;
+    stk[sp++] = 0x049Du;
+    stk[sp++] = 11u;
+    stk[sp++] = 0x049Cu;
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4434u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_44A3;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_454A; }
+L_44A3: ;
+    stk[sp++] = 78u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x7F9Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_44AC;
+    stk[sp++] = 0u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x7F9Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[476] = (uint8_t)(_v & 0xFFu); lmem[477] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_44AE;
+L_44AC: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_454A; }
+L_44AE: ;
+    stk[sp++] = 0x0001u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4412u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_44B5; }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_454A; }
+L_44B5: ;
+    stk[sp++] = 78u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1092u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1092u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[474] = (uint8_t)(_v & 0xFFu); lmem[475] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0x0001u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x0032u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_44C2;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_454A; }
+L_44C2: ;
+    stk[sp++] = 0u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x10D2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[480] = (uint8_t)(_v & 0xFFu); lmem[481] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 78u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x10D2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a == _b) goto L_44DB; }
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[480] | ((uint16_t)lmem[481] << 8));
+L_44CD: ;
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_44D0; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_44D0: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[476] = (uint8_t)(_v & 0xFFu); lmem[477] = (uint8_t)(_v >> 8); }
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_44DB;
+    stk[sp++] = 0u;
+    stk[sp++] = 0x0001u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x10D2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_44CD; }
+R_0: ;
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_44DD;
+L_44DB: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_454A; }
+L_44DD: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1CA2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_44F0;
+    stk[sp++] = 0u;
+    stk[sp++] = 0x0001u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x0B08u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 76u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_44EB; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_44EB: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[476] = (uint8_t)(_v & 0xFFu); lmem[477] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_44F0;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_454A; }
+L_44F0: ;
+    st = call_sub(vm, 0x1055u, 0x379Eu, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[23] = {0}; int _n = (sp < 23) ? sp : 23; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x436Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    lmem[478] = (uint8_t)((((sp > 0) ? stk[--sp] : 0u)) & 0xFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1CA2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_44FE;
+    stk[sp++] = 17u;
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x01DAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_44FE: ;
+    stk[sp++] = 0u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[482] = (uint8_t)(_v & 0xFFu); lmem[483] = (uint8_t)(_v >> 8); }
+L_4502: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    stk[sp++] = 8u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_453B; }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_450D;
+    stk[sp++] = 90u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4510; }
+L_450D: ;
+    stk[sp++] = 80u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+L_4510: ;
+    stk[sp++] = 0x3CEEu;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x0032u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4538;
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x10D2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a == _b) goto L_4521; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_4521: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[476] = (uint8_t)(_v & 0xFFu); lmem[477] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4538;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[480] | ((uint16_t)lmem[481] << 8));
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x7A1Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = 0u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1092u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x10A8u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[484] | ((uint16_t)lmem[485] << 8));
+    stk[sp++] = 11u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C1Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + _b); }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x0B68u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    { uint16_t _p = (uint16_t)((uint16_t)lmem[482] | ((uint16_t)lmem[483] << 8)); vm->tmp = _p; { uint16_t _v = (uint16_t)(_p + 1u); lmem[482] = (uint8_t)(_v & 0xFFu); lmem[483] = (uint8_t)(_v >> 8); } }
+L_4538: ;
+    { uint16_t _p = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8)); vm->tmp = _p; { uint16_t _v = (uint16_t)(_p + 1u); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); } }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4502; }
+L_453B: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[482] | ((uint16_t)lmem[483] << 8));
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0u;
+    stk[sp++] = 78u;
+    { uint16_t _ca[4] = {0}; int _n = (sp < 4) ? sp : 4; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x437Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+    if (sp > 0 && sp < 64) { stk[sp] = stk[sp - 1]; sp++; }
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C8Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)lmem[478];
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x01DAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_454A: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod03 18A6:45EC (0x1D04C) insns=78 */
+static Vm38cdStatus decomp_18a6_45ec(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = 2u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5CACu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_45F8;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_466A; }
+L_45F8: ;
+    stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x1A2Du);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_45FD;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_466A; }
+L_45FD: ;
+    stk[sp++] = 12u;
+    stk[sp++] = 0x0514u;
+    stk[sp++] = 12u;
+    stk[sp++] = 0x049Cu;
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4434u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_460C;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_466A; }
+L_460C: ;
+    stk[sp++] = 45u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x7F9Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4615;
+    stk[sp++] = 0u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x7F9Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_4617;
+L_4615: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_466A; }
+L_4617: ;
+    stk[sp++] = 45u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1092u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 16u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x21A8u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_462D; }
+    stk[sp++] = 0u;
+    stk[sp++] = 17u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x21A8u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+L_4627: ;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_4629; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_4629: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_462F;
+L_462D: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_466A; }
+L_462F: ;
+    stk[sp++] = 45u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x10D2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 16u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_463E; }
+    stk[sp++] = 0u;
+    if (sp > 0 && sp < 64) { stk[sp] = stk[sp - 1]; sp++; }
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x10D2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 30u;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4627; }
+R_0: ;
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_4640;
+L_463E: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_466A; }
+L_4640: ;
+    stk[sp++] = 17u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x257Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 50u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_464B; }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_466A; }
+L_464B: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1B90u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 100u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_4655; }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_466A; }
+L_4655: ;
+    st = call_sub(vm, 0x1055u, 0x379Eu, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[23] = {0}; int _n = (sp < 23) ? sp : 23; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x436Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    lmem[488] = (uint8_t)((((sp > 0) ? stk[--sp] : 0u)) & 0xFFu);
+    stk[sp++] = 17u;
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x01DAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 45u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4584u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 2u;
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C8Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)lmem[488];
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x01DAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_466A: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod03 18A6:4A8E (0x1D4EE) insns=71 */
+static Vm38cdStatus decomp_18a6_4a8e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 32u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5CACu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4A9B;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4AB1; }
+L_4A9B: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x34ECu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[482] = (uint8_t)(_v & 0xFFu); lmem[483] = (uint8_t)(_v >> 8); }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x34ECu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x35E4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x35E4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[482] | ((uint16_t)lmem[483] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x18A4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4AB1;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[484] | ((uint16_t)lmem[485] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x18BAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[480] = (uint8_t)(_v & 0xFFu); lmem[481] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_4AB2;
+L_4AB1: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4AB6; }
+L_4AB2: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x7F9Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4AB8;
+L_4AB6: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4ACC; }
+L_4AB8: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x3A4Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 60u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_4ACC; }
+    stk[sp++] = 0u;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x397Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 70u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_4AC9; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_4AC9: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[480] = (uint8_t)(_v & 0xFFu); lmem[481] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4ACE;
+L_4ACC: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4AD5; }
+L_4ACE: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x3A4Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 50u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_4AD8; }
+L_4AD5: ;
+    stk[sp++] = 0u;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4AF3; }
+L_4AD8: ;
+    st = call_sub(vm, 0x1055u, 0x379Eu, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[23] = {0}; int _n = (sp < 23) ? sp : 23; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x436Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    lmem[486] = (uint8_t)((((sp > 0) ? stk[--sp] : 0u)) & 0xFFu);
+    stk[sp++] = 17u;
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x01DAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4A60u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4A36u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 32u;
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C8Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)lmem[486];
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x01DAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+L_4AF3: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod03 18A6:4EB2 (0x1D912) insns=2 */
+static Vm38cdStatus decomp_18a6_4eb2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    { uint16_t _ca[5] = {0}; int _n = (sp < 5) ? sp : 5; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x401Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod03 18A6:57DC (0x1E23C) insns=60 */
+static Vm38cdStatus decomp_18a6_57dc(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 4u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_5801; }
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x16B0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0007u;
+    stk[sp++] = 0u;
+    stk[sp++] = 4u;
+    stk[sp++] = 0x80E0u;
+    { uint16_t _ca[4] = {0}; int _n = (sp < 4) ? sp : 4; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x308Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = 8u;
+    stk[sp++] = 12u;
+    stk[sp++] = 0x0007u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 84u)); }
+    stk[sp++] = 0x7FFFu;
+    stk[sp++] = 0x80E0u;
+    { uint16_t _ca[6] = {0}; int _n = (sp < 6) ? sp : 6; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x4A08u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1690u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_5801: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 0x0001u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_582F; }
+L_5806: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    stk[sp++] = 0x0D00u;
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_5816; }
+L_580E: ;
+    stk[sp++] = 0x0001u;
+    vm38cd_wr16(vm, vm->ds, 0x08A8u, ((sp > 0) ? stk[--sp] : 0u));
+    stk[sp++] = 0xFFFFu;
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_582E; }
+L_5816: ;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_5806; }
+R_0: ;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a <= _b) goto L_582E; }
+    stk[sp++] = 0u;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    stk[sp++] = 0x0D0Bu;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_5825; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_5825: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_582E;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (-3329));
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+L_582E: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_5835; }
+L_582F: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 2u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_5835; }
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 1; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_580E; }
+R_1: ;
+L_5835: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod03 18A6:5A68 (0x1E4C8) insns=31 */
+static Vm38cdStatus decomp_18a6_5a68(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 128u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 128u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    st = call_sub(vm, 0x28FDu, 0x3672u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = vm->ss; stk[sp++] = (uint16_t)((int)vm->bp + (-38));
+    stk[sp++] = 18u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    st = call_sub(vm, 0x544Fu, 0x08EEu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = vm->ss;
+    stk[sp++] = 0x1A5Au;
+    stk[sp++] = 38u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    st = call_sub(vm, 0x544Fu, 0x08EEu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = vm->ss;
+    stk[sp++] = 0x1A28u;
+    stk[sp++] = 49u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    st = call_sub(vm, 0x544Fu, 0x08EEu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x70C0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x16D8u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x3240u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1F90u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1FDCu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x26F0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x420Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    st = call_sub(vm, 0x28FDu, 0x3672u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod03 18A6:5CFA (0x1E75A) insns=2 */
+static Vm38cdStatus decomp_18a6_5cfa(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    { uint16_t _ca[4] = {0}; int _n = (sp < 4) ? sp : 4; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x56C0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod03 18A6:6424 (0x1EE84) insns=49 */
+static Vm38cdStatus decomp_18a6_6424(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 136u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 136u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    { uint16_t _ca[5] = {0}; int _n = (sp < 5) ? sp : 5; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x5D32u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0003u;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-26));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x6618u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x878Cu);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x3572u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x878Eu);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x3572u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x878Eu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x878Cu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4E6Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_6441;
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x878Eu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x878Cu);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x4F52u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_646E; }
+L_6441: ;
+    st = call_sub(vm, 0x3B1Au, 0x5ED0u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[23] = {0}; int _n = (sp < 23) ? sp : 23; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x436Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    vm38cd_wr8(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)), (uint8_t)((((sp > 0) ? stk[--sp] : 0u)) & 0xFFu));
+    stk[sp++] = 0x91ACu;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x6128u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0u;
+    stk[sp++] = 0x7DA8u;
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x2C86u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    st = call_sub(vm, 0x18A6u, 0x63D4u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_6454: ;
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ds, 0x08A8u, ((sp > 0) ? stk[--sp] : 0u));
+    stk[sp++] = 0xFFFFu;
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x878Eu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x878Cu);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x31CAu, 0x5336u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { if (_rsp >= 16) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_CALL_DEPTH; } _rstk[_rsp++] = 0; if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_6454; }
+R_0: ;
+    st = call_sub(vm, 0x18A6u, 0x63FCu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x7DA8u;
+    st = call_sub(vm, 0x1055u, 0x2C76u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    st = call_sub(vm, 0x18A6u, 0x2E40u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x878Eu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x878Cu);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x4F52u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = vm38cd_rd8(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x01DAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_646E: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod03 18A6:672E (0x1F18E) insns=27 */
+static Vm38cdStatus decomp_18a6_672e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 128u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 128u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x0072u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((int)vm->bp + (-28));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x0072u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1814u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); uint32_t _l = vm38cd_rd32(vm, vm->ds, _p); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)(_l >> 16); }
+    { uint16_t _lo = (sp >= 2) ? stk[sp - 2] : 0u, _hi = (sp >= 1) ? stk[sp - 1] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)), (uint16_t)(_lo)); vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), (uint16_t)(_hi)); }
+    { uint16_t _hi = ((sp > 0) ? stk[--sp] : 0u), _lo = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)(_lo)); vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(_hi)); }
+    stk[sp++] = 0x0007u;
+    stk[sp++] = 0u;
+    stk[sp++] = 4u;
+    stk[sp++] = 0x80E0u;
+    { uint16_t _ca[4] = {0}; int _n = (sp < 4) ? sp : 4; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x308Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 54u);
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (4));
+    stk[sp++] = 0x80E0u;
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x306Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 33u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 0x3FE6u;
+    stk[sp++] = 0x80E0u;
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x4F70u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod04 18A6:0672 (0x190D2) insns=3 */
+static Vm38cdStatus decomp_18a6_0672(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x0390u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _ca[5] = {0}; int _n = (sp < 5) ? sp : 5; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x03B0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod04 18A6:0778 (0x191D8) insns=28 */
+static Vm38cdStatus decomp_18a6_0778(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 0x0001u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_079A; }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    stk[sp++] = 0x0D00u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_0798; }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+L_078E: ;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x16B0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+    if (sp > 0) sp--;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1690u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+L_0798: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_07A3; }
+L_079A: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 2u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_07A3; }
+    stk[sp++] = 0x0001u;
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_078E; }
+R_0: ;
+L_07A3: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod04 18A6:1330 (0x19D90) insns=88 */
+static Vm38cdStatus decomp_18a6_1330(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 0x0001u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_13A0; }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    stk[sp++] = 0x0D00u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_134A; }
+L_1342: ;
+    stk[sp++] = 0x0B01u;
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; case 3: goto R_3; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_139E; }
+L_134A: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    stk[sp++] = 0x0D01u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_1374; }
+    stk[sp++] = 0u;
+L_1353: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    stk[sp++] = 0x0D07u;
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; case 3: goto R_3; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_135D; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_135D: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_1374;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x16B0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (-3329));
+L_1369: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 76u)); }
+    { uint16_t _ca[22] = {0}; int _n = (sp < 22) ? sp : 22; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x3B72u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; case 3: goto R_3; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + _b); }
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x1318u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1690u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_139E; }
+L_1374: ;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_1353; }
+R_0: ;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_139E; }
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x16B0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 1; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_1369; }
+R_1: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+L_1380: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 6u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_139A; }
+    stk[sp++] = 0x126Au;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + _b); }
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+L_138B: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 64u);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; case 3: goto R_3; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x3376u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 2; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_138B; }
+R_2: ;
+    if (sp > 0) sp--;
+    { uint16_t _p = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8)); vm->tmp = _p; { uint16_t _v = (uint16_t)(_p + 1u); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); } }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_1380; }
+L_139A: ;
+    stk[sp++] = 6u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x36D0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1690u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_139E: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_13B0; }
+L_13A0: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 2u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_13B0; }
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 3; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_1342; }
+R_3: ;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x16B0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+    if (sp > 0) sp--;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1690u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_13B0: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod04 18A6:2E40 (0x1B8A0) insns=14 */
+static Vm38cdStatus decomp_18a6_2e40(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 128u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 128u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x1A5Du);
+    vm38cd_wr8(vm, vm->ss, (uint16_t)((int)vm->bp + (-70)), (uint8_t)((((sp > 0) ? stk[--sp] : 0u)) & 0xFFu));
+    stk[sp++] = 48u;
+    stk[sp++] = vm->ss; stk[sp++] = (uint16_t)((int)vm->bp + (-68));
+    stk[sp++] = vm->ss;
+    stk[sp++] = 0x3A62u;
+    stk[sp++] = vm38cd_rd8(vm, vm->ss, (uint16_t)((int)vm->bp + (-70)));
+    stk[sp++] = 48u;
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] = (uint16_t)((int16_t)stk[sp - 1] * (int16_t)_b); }
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + _b); }
+    { uint16_t _ca[5] = {0}; int _n = (sp < 5) ? sp : 5; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x544Fu, 0x0290u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)((int)vm->bp + (-68));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5EB0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod04 18A6:2ECE (0x1B92E) insns=47 */
+static Vm38cdStatus decomp_18a6_2ece(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1092u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1CA2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_2EDE;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_2F1F; }
+L_2EDE: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x00A8u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_2EF0;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x00D4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_2EF0;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x006Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_2EF2;
+L_2EF0: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_2F1F; }
+L_2EF2: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x10D2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a == _b) goto L_2F1F; }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x7F9Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_2F0D;
+L_2EFE: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x71C2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2074u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    stk[sp++] = 0x020Cu;
+    { uint16_t _ca[15] = {0}; int _n = (sp < 15) ? sp : 15; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x3CF2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x3F04u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_2F1C; }
+L_2F0D: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x170Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_2EFE; }
+R_0: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x71C2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x020Bu;
+    { uint16_t _ca[15] = {0}; int _n = (sp < 15) ? sp : 15; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x3CF2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _ca[4] = {0}; int _n = (sp < 4) ? sp : 4; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x3F04u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_2F1C: ;
+    stk[sp++] = 0x158Au;
+    { uint16_t _ca[14] = {0}; int _n = (sp < 14) ? sp : 14; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x5D4Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_2F1F: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod04 18A6:326E (0x1BCCE) insns=3 */
+static Vm38cdStatus decomp_18a6_326e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 0x18A6u;
+    st = call_sub(vm, 0x18A6u, 0x2E60u, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod04 18A6:3772 (0x1C1D2) insns=118 */
+static Vm38cdStatus decomp_18a6_3772(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 128u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 128u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+L_377A: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    stk[sp++] = 11u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_3789; }
+L_3780: ;
+    stk[sp++] = 0xFFFFu;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-150));
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(_p + 1u)); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_377A; }
+L_3789: ;
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+L_378B: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    stk[sp++] = 11u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_3796; }
+    { if (_rsp >= 16) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_CALL_DEPTH; } _rstk[_rsp++] = 0; if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_3780; }
+R_0: ;
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(_p + 1u)); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_378B; }
+L_3796: ;
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = 39u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C1Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-128)), (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)));
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 39u);
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-154)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+L_37A2: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-128)));
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-154)));
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_37CF; }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-128)));
+    stk[sp++] = 39u;
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (_b == 0u) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_DIV_ZERO; } if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] % _b); }
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-152)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = 6u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-152)));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2C14u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_37BB;
+L_37B7: ;
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-128))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-128)), (uint16_t)(_p + 1u)); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_37A2; }
+L_37BB: ;
+    stk[sp++] = 30u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C02u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_37C7;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-152)));
+    stk[sp++] = (uint16_t)((int)vm->bp + (-150));
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), (uint16_t)(_p + 1u)); }
+    stk[sp++] = (uint16_t)(vm->tmp & 0xFFFFu);
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+L_37C7: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    stk[sp++] = 10u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_37CD; }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_37CF; }
+L_37CD: ;
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_37B7; }
+L_37CF: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    stk[sp++] = 2u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_37DF; }
+    stk[sp++] = 0u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    stk[sp++] = 10u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a > _b) goto L_37DB; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_37DB: ;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-156)), (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_37DF;
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_37E1; }
+L_37DF: ;
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_3789; }
+L_37E1: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_3825;
+    stk[sp++] = 0x0001u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = (uint16_t)((int)vm->bp + (-150));
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)));
+L_37EA: ;
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2074u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((int)vm->bp + (-126));
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0EB4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_37F0: ;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2BDEu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)((int)_p + (2))); }
+L_37F8: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a == _b) goto L_3815; }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    stk[sp++] = 0x0005u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_3805; }
+    stk[sp++] = 0x3BF8u;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-126));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0E74u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_3809; }
+L_3805: ;
+    stk[sp++] = 0x3BFAu;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-126));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0E74u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_3809: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    { if (_rsp >= 16) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_CALL_DEPTH; } _rstk[_rsp++] = 1; if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_37EA; }
+R_1: ;
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0E74u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(_p + 1u)); }
+    { if (_rsp >= 16) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_CALL_DEPTH; } _rstk[_rsp++] = 2; if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_37F0; }
+R_2: ;
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)((int)_p + (2))); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_37F8; }
+L_3815: ;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-126));
+    stk[sp++] = 0x0204u;
+    { uint16_t _ca[15] = {0}; int _n = (sp < 15) ? sp : 15; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x3CF2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x3F04u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 16u;
+    stk[sp++] = 0x0007u;
+    stk[sp++] = 0x158Au;
+    { uint16_t _ca[9] = {0}; int _n = (sp < 9) ? sp : 9; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x2078u, 0x10A2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_3825: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod04 18A6:3B28 (0x1C588) insns=24 */
+static Vm38cdStatus decomp_18a6_3b28(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 0u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+L_3B32: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 39u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_3B46; }
+    stk[sp++] = 32u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2C14u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_3B43;
+    stk[sp++] = 32u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2BF8u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = 0x0001u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+L_3B43: ;
+    { uint16_t _p = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8)); vm->tmp = _p; { uint16_t _v = (uint16_t)(_p + 1u); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); } }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_3B32; }
+L_3B46: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_3B4C;
+    stk[sp++] = 0x020Au;
+    { uint16_t _ca[12] = {0}; int _n = (sp < 12) ? sp : 12; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x5D7Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_3B4C: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod04 18A6:3EB8 (0x1C918) insns=15 */
+static Vm38cdStatus decomp_18a6_3eb8(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+L_3EC0: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a == _b) goto L_3ECF; }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x750Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 13u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x0F38u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_3EC0; }
+L_3ECF: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod04 18A6:4CF2 (0x1D752) insns=72 */
+static Vm38cdStatus decomp_18a6_4cf2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 0x0100u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5CACu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4D00;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4D10; }
+L_4D00: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x34ECu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[480] = (uint8_t)(_v & 0xFFu); lmem[481] = (uint8_t)(_v >> 8); }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x34ECu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[482] = (uint8_t)(_v & 0xFFu); lmem[483] = (uint8_t)(_v >> 8); }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x35E4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x35E4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[482] | ((uint16_t)lmem[483] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x18BAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_4D11;
+L_4D10: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4D15; }
+L_4D11: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[484] | ((uint16_t)lmem[485] << 8));
+    stk[sp++] = 0x0001u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a == _b) goto L_4D17; }
+L_4D15: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4D1F; }
+L_4D17: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x0A6Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 60u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_4D21; }
+L_4D1F: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4D29; }
+L_4D21: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x3A4Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 50u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_4D2A; }
+L_4D29: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4D30; }
+L_4D2A: ;
+    stk[sp++] = 40u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4CACu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_4D32;
+L_4D30: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4D3C; }
+L_4D32: ;
+    stk[sp++] = 40u;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4CCAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_4D3F; }
+L_4D3C: ;
+    stk[sp++] = 0u;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4D5D; }
+L_4D3F: ;
+    st = call_sub(vm, 0x1055u, 0x379Eu, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[23] = {0}; int _n = (sp < 23) ? sp : 23; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x436Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    lmem[490] = (uint8_t)((((sp > 0) ? stk[--sp] : 0u)) & 0xFFu);
+    stk[sp++] = 17u;
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x01DAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    stk[sp++] = 40u;
+    stk[sp++] = 0x0001u;
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4C72u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 100u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x3A64u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0x0100u;
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C8Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)lmem[490];
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x01DAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+L_4D5D: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod04 18A6:4F84 (0x1D9E4) insns=63 */
+static Vm38cdStatus decomp_18a6_4f84(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = 0u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+L_4F8C: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 39u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_4FDA; }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x21A8u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a == _b) goto L_4FA2; }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1B60u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0007u;
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] << (_b & 15u)); }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (-9568));
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4FA5; }
+L_4FA2: ;
+    stk[sp++] = 0xDAA0u;
+L_4FA5: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 21u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_4FAF;
+    stk[sp++] = 0u;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4FC6; }
+L_4FAF: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (3329));
+    stk[sp++] = 0x07D4u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] << 1);
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (6));
+    stk[sp++] = 0x07D4u;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u); if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + _i * 2u); }
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (4));
+    stk[sp++] = 16u;
+    if (sp > 0 && sp < 64) { stk[sp] = stk[sp - 1]; sp++; }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[484] | ((uint16_t)lmem[485] << 8));
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    { uint16_t _ca[7] = {0}; int _n = (sp < 7) ? sp : 7; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x3124u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_4FC6: ;
+    if (sp > 0 && sp < 64) { stk[sp] = stk[sp - 1]; sp++; }
+L_4FC7: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 54u);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_4FD7; }
+    stk[sp++] = 0u;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4FC7; }
+R_0: ;
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x314Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_4FD7: ;
+    { uint16_t _p = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8)); vm->tmp = _p; { uint16_t _v = (uint16_t)(_p + 1u); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); } }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4F8C; }
+L_4FDA: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x291Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod04 18A6:5224 (0x1DC84) insns=34 */
+static Vm38cdStatus decomp_18a6_5224(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = 0x0003u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 68u)); }
+    stk[sp++] = 2u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_5233; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_5233: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+L_5236: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_524F; }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 54u);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+L_5240: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_5246;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_524B; }
+L_5246: ;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    if (sp > 0) sp--;
+L_524B: ;
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { uint16_t _p = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8)); vm->tmp = _p; { uint16_t _v = (uint16_t)(_p + 1u); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); } }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_5236; }
+L_524F: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (62)));
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_5240; }
+R_0: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 64u)); }
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 1; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_5240; }
+R_1: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod04 18A6:56B6 (0x1E116) insns=2 */
+static Vm38cdStatus decomp_18a6_56b6(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4EBCu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod04 18A6:583E (0x1E29E) insns=78 */
+static Vm38cdStatus decomp_18a6_583e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 20u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_584D;
+    stk[sp++] = 0u;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_585F; }
+L_584D: ;
+    stk[sp++] = 0x3E79u;
+    stk[sp++] = 0x3E78u;
+    stk[sp++] = 0x3E77u;
+    stk[sp++] = 0x3E76u;
+    stk[sp++] = 0x3E75u;
+    stk[sp++] = 0x3E74u;
+    stk[sp++] = 0x3E73u;
+    stk[sp++] = 0x3E72u;
+    stk[sp++] = 0x3E71u;
+    stk[sp++] = 0x3E70u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[484] | ((uint16_t)lmem[485] << 8));
+    { uint16_t _ca[11] = {0}; int _n = (sp < 11) ? sp : 11; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x440Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_585F: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 86u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_5868;
+    stk[sp++] = 0u;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_586A; }
+L_5868: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[484] | ((uint16_t)lmem[485] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x56D6u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_586A: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+L_586D: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_5886; }
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 10u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_5879; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_5879: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_5886;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    { uint16_t _ca[24] = {0}; int _n = (sp < 24) ? sp : 24; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x4438u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _p = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8)); vm->tmp = _p; { uint16_t _v = (uint16_t)(_p + 1u); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); } }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_586D; }
+L_5886: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    stk[sp++] = ((nargs > 2u) ? args[2] : 0u);
+    stk[sp++] = 0xFFFFu;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    { uint16_t _ca[4] = {0}; int _n = (sp < 4) ? sp : 4; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x577Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    st = call_sub(vm, 0x1055u, 0x5DF8u, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    if (sp > 0) sp--;
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x08AAu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[482] = (uint8_t)(_v & 0xFFu); lmem[483] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ds, 0x08A8u, ((sp > 0) ? stk[--sp] : 0u));
+    stk[sp++] = 0xFFFFu;
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0E06u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[480] = (uint8_t)(_v & 0xFFu); lmem[481] = (uint8_t)(_v >> 8); }
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_58A5;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_58AA; }
+L_58A5: ;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[484] | ((uint16_t)lmem[485] << 8));
+    if (sp > 0) sp--;
+L_58AA: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[482] | ((uint16_t)lmem[483] << 8));
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod04 18A6:5B56 (0x1E5B6) insns=39 */
+static Vm38cdStatus decomp_18a6_5b56(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 196u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 196u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 0x4CA2u;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-48));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0EB4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((int)vm->bp + (-48));
+    stk[sp++] = 0x0102u;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-26));
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x544Fu, 0x082Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_5B90;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-48));
+    stk[sp++] = 0x0103u;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-26));
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x544Fu, 0x082Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    vm38cd_wr8(vm, vm->ss, (uint16_t)((int)vm->bp + (-63)), (uint8_t)((0u) & 0xFFu));
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+L_5B76: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    stk[sp++] = 10u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_5B8C; }
+    stk[sp++] = vm->ss; stk[sp++] = (uint16_t)((int)vm->bp + (-66));
+    stk[sp++] = 18u;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-26));
+    st = call_sub(vm, 0x544Fu, 0x0942u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x9380u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x04B8u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    st = call_sub(vm, 0x28FDu, 0x38FEu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 18u);
+    stk[sp++] = (uint16_t)((int)vm->bp + (-26));
+    st = call_sub(vm, 0x544Fu, 0x0942u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)), (uint16_t)(_p + 1u)); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_5B76; }
+L_5B8C: ;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-26));
+    { uint16_t _ca[26] = {0}; int _n = (sp < 26) ? sp : 26; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x544Fu, 0x08DCu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_5B93; }
+L_5B90: ;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-26));
+    { uint16_t _ca[26] = {0}; int _n = (sp < 26) ? sp : 26; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x544Fu, 0x08DCu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0u;
+L_5B93: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod04 18A6:5CCA (0x1E72A) insns=27 */
+static Vm38cdStatus decomp_18a6_5cca(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 0u;
+    st = call_sub(vm, 0x18A6u, 0x5C98u, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_5CEC;
+    st = call_sub(vm, 0x3B1Au, 0x5ED0u, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = 0x91ACu;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x6128u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0u;
+    stk[sp++] = 0x7DA8u;
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x2C86u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    st = call_sub(vm, 0x3B1Au, 0x63E4u, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = 0u;
+    if (sp > 0 && sp < 64) { stk[sp] = stk[sp - 1]; sp++; }
+    stk[sp++] = 0u;
+    if (sp > 0 && sp < 64) { stk[sp] = stk[sp - 1]; sp++; }
+    stk[sp++] = 0x80E0u;
+    st = call_sub(vm, 0x3B1Au, 0x556Au, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = 0x7DA8u;
+    st = call_sub(vm, 0x1055u, 0x2C76u, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = 0x0001u;
+    vm38cd_wr16(vm, vm->ds, 0x08A8u, ((sp > 0) ? stk[--sp] : 0u));
+    stk[sp++] = 0x0001u;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_5CF0; }
+L_5CEC: ;
+    stk[sp++] = 0x7DA8u;
+    st = call_sub(vm, 0x1055u, 0x2C76u, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    st = call_sub(vm, 0x18A6u, 0x2E40u, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0u;
+L_5CF0: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod04 18A6:60F6 (0x1EB56) insns=24 */
+static Vm38cdStatus decomp_18a6_60f6(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (12)));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6114;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (12)));
+    st = call_sub(vm, 0x1055u, 0x20B8u, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (12)));
+L_6105: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_610B;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_6110; }
+L_610B: ;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    if (sp > 0) sp--;
+L_6110: ;
+    stk[sp++] = 0u;
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { uint16_t _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (12)), _v); }
+L_6114: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (10)));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6124;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (10)));
+    if (sp > 0) sp--;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (10)));
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_6105; }
+R_0: ;
+    { uint16_t _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (10)), _v); }
+L_6124: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod05 18A6:021E (0x18C7E) insns=67 */
+static Vm38cdStatus decomp_18a6_021e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 96u)); }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+L_022E: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 82u)); }
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_0256; }
+L_0235: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 98u)); }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_023F; }
+    stk[sp++] = 0x0001u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+L_023F: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_0253;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 80u)); }
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 1u);
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_024C; }
+    stk[sp++] = 0xFFFFu;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0250; }
+L_024C: ;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0235; }
+R_0: ;
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
+L_0250: ;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 1; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0235; }
+R_1: ;
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+L_0253: ;
+    { uint16_t _p = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8)); vm->tmp = _p; { uint16_t _v = (uint16_t)(_p + 1u); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); } }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_022E; }
+L_0256: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_0264;
+L_0259: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 82u);
+    if (sp > 0 && sp < 64) { stk[sp] = stk[sp - 1]; sp++; }
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 1u);
+    if (sp >= 2) { uint16_t _t = stk[sp - 1]; stk[sp - 1] = stk[sp - 2]; stk[sp - 2] = _t; }
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_p + 0u), _v); }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_027A; }
+L_0264: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 82u)); }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 80u)); }
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_027A; }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 98u)); }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 82u)); }
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 2; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_0259; }
+R_2: ;
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+    if (sp >= 2) { uint16_t _t = stk[sp - 1]; stk[sp - 1] = stk[sp - 2]; stk[sp - 2] = _t; }
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_p + 0u), _v); }
+L_027A: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod05 18A6:2DAE (0x1B80E) insns=3 */
+static Vm38cdStatus decomp_18a6_2dae(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 0x2D90u;
+    st = call_sub(vm, 0x18A6u, 0x2E60u, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod05 18A6:2E24 (0x1B884) insns=13 */
+static Vm38cdStatus decomp_18a6_2e24(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 170u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 170u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 0x4B8Au;
+    stk[sp++] = 0x0100u;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-26));
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x544Fu, 0x082Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0u; stk[sp++] = 0u;
+    stk[sp++] = vm->ss;
+    stk[sp++] = 0x3A62u;
+    stk[sp++] = 192u;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-26));
+    { uint16_t _ca[6] = {0}; int _n = (sp < 6) ? sp : 6; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x544Fu, 0x091Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((int)vm->bp + (-26));
+    { uint16_t _ca[26] = {0}; int _n = (sp < 26) ? sp : 26; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x544Fu, 0x08DCu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod05 18A6:35C4 (0x1C024) insns=72 */
+static Vm38cdStatus decomp_18a6_35c4(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 128u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 128u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+L_35CC: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    stk[sp++] = 0x0003u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_35D8; }
+    stk[sp++] = 0xFFFFu;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-30));
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(_p + 1u)); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_35CC; }
+L_35D8: ;
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-62)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+L_35DF: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    stk[sp++] = 39u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_3608; }
+    stk[sp++] = 16u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2C14u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_3605;
+    stk[sp++] = 50u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C02u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-64)), (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_3605;
+    stk[sp++] = 2u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2BDEu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    stk[sp++] = (uint16_t)((int)vm->bp + (-30));
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(_p + 1u)); }
+    stk[sp++] = (uint16_t)(vm->tmp & 0xFFFFu);
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    stk[sp++] = 2u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_3602; }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_3608; }
+L_3602: ;
+    stk[sp++] = 0x0001u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-62)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+L_3605: ;
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)(_p + 1u)); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_35DF; }
+L_3608: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-62)));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_362E;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2074u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((int)vm->bp + (-60));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0EB4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a == _b) goto L_361E; }
+    stk[sp++] = 0x3BEFu;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-60));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0E74u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2074u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((int)vm->bp + (-60));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0E74u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_361E: ;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-60));
+    stk[sp++] = 0x0200u;
+    { uint16_t _ca[15] = {0}; int _n = (sp < 15) ? sp : 15; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x3CF2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x3F04u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 15u;
+    stk[sp++] = 4u;
+    stk[sp++] = 0x158Au;
+    { uint16_t _ca[9] = {0}; int _n = (sp < 9) ? sp : 9; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x2078u, 0x10A2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_362E: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod05 18A6:36DA (0x1C13A) insns=87 */
+static Vm38cdStatus decomp_18a6_36da(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 186u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 186u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-130)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+L_36E3: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-130)));
+    stk[sp++] = 6u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_36F3; }
+    stk[sp++] = 0xFFFFu;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-142));
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-130)));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-130))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-130)), (uint16_t)(_p + 1u)); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_36E3; }
+L_36F3: ;
+    stk[sp++] = 0u;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-128)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = 39u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C1Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-126)), (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)));
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 39u);
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-144)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+L_3700: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-126)));
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-144)));
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_3735; }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-126)));
+    stk[sp++] = 39u;
+    { uint16_t _b = ((sp > 0) ? stk[--sp] : 0u); if (_b == 0u) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_DIV_ZERO; } if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] % _b); }
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = 10u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C02u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_3731;
+    stk[sp++] = 2u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2C14u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_3720;
+    stk[sp++] = 2u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2BF8u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = 4u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2BDEu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_3723; }
+L_3720: ;
+    stk[sp++] = 2u;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2BDEu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+L_3723: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    stk[sp++] = (uint16_t)((int)vm->bp + (-142));
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-128))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-128)), (uint16_t)(_p + 1u)); }
+    stk[sp++] = (uint16_t)(vm->tmp & 0xFFFFu);
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-128)));
+    stk[sp++] = 0x0005u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_3731; }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_3735; }
+L_3731: ;
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-126))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-126)), (uint16_t)(_p + 1u)); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_3700; }
+L_3735: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-128)));
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_3768;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-142));
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)));
+L_373D: ;
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x2074u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((int)vm->bp + (-124));
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0EB4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)((int)_p + (2))); }
+L_3746: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a == _b) goto L_3758; }
+    stk[sp++] = 0x3BF5u;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-124));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0E74u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    { if (_rsp >= 16) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_CALL_DEPTH; } _rstk[_rsp++] = 0; if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_373D; }
+R_0: ;
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0E74u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _p = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)((int)_p + (2))); }
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_3746; }
+L_3758: ;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-124));
+    stk[sp++] = 0x0203u;
+    { uint16_t _ca[15] = {0}; int _n = (sp < 15) ? sp : 15; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x3CF2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x28FDu, 0x3F04u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 15u;
+    stk[sp++] = 6u;
+    stk[sp++] = 0x158Au;
+    { uint16_t _ca[9] = {0}; int _n = (sp < 9) ? sp : 9; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x2078u, 0x10A2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_3768: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod05 18A6:4434 (0x1CE94) insns=40 */
+static Vm38cdStatus decomp_18a6_4434(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x1A5Au);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+    stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x1A5Cu);
+    lmem[488] = (uint8_t)((((sp > 0) ? stk[--sp] : 0u)) & 0xFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_4447; }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_444C; }
+L_4447: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = ((nargs > 2u) ? args[2] : 0u);
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a <= _b) goto L_444E; }
+L_444C: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_445F; }
+L_444E: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_4462; }
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)lmem[488];
+    stk[sp++] = (uint16_t)lmem[8];
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_445C; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_445C: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4462;
+L_445F: ;
+    stk[sp++] = 0u;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4476; }
+L_4462: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = ((nargs > 2u) ? args[2] : 0u);
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_4475; }
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)lmem[488];
+    stk[sp++] = (uint16_t)lmem[12];
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a <= _b) goto L_4470; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_4470: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4475;
+    stk[sp++] = 0u;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4476; }
+L_4475: ;
+    stk[sp++] = 0x0001u;
+L_4476: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod05 18A6:49BE (0x1D41E) insns=75 */
+static Vm38cdStatus decomp_18a6_49be(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x1A2Du);
+    lmem[486] = (uint8_t)((((sp > 0) ? stk[--sp] : 0u)) & 0xFFu);
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x1A5Au);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x1A5Cu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1C18u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_49D3;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4A2F; }
+L_49D3: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    stk[sp++] = 0x049Cu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_49ED; }
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 10u;
+L_49DC: ;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_49DE; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_49DE: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; case 3: goto R_3; case 4: goto R_4; case 5: goto R_5; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_49ED;
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)lmem[486];
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_49E8;
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_49E8: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_49ED;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x41DEu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_49ED: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    stk[sp++] = 0x049Fu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_4A03; }
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 0x0007u;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_49DC; }
+R_0: ;
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4A03;
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)lmem[486];
+    stk[sp++] = 0x0001u;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 1; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_49DC; }
+R_1: ;
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4A03;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4240u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_4A03: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    stk[sp++] = 0x04A0u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_4A19; }
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 10u;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 2; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_49DC; }
+R_2: ;
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4A19;
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)lmem[486];
+    stk[sp++] = 2u;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 3; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_49DC; }
+R_3: ;
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4A19;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x42A2u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_4A19: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    stk[sp++] = 0x04A1u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_4A2F; }
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 10u;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 4; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_49DC; }
+R_4: ;
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4A2F;
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)lmem[486];
+    stk[sp++] = 0x0003u;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 5; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_49DC; }
+R_5: ;
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4A2F;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4310u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_4A2F: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod05 18A6:4DD2 (0x1D832) insns=82 */
+static Vm38cdStatus decomp_18a6_4dd2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 0x0200u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5CACu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4DE0;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4DF0; }
+L_4DE0: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x34ECu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[480] = (uint8_t)(_v & 0xFFu); lmem[481] = (uint8_t)(_v >> 8); }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x34ECu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[482] = (uint8_t)(_v & 0xFFu); lmem[483] = (uint8_t)(_v >> 8); }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x35E4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x35E4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[482] | ((uint16_t)lmem[483] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x18BAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_4DF1;
+L_4DF0: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4DF6; }
+L_4DF1: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[484] | ((uint16_t)lmem[485] << 8));
+    stk[sp++] = 98u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a == _b) goto L_4DF8; }
+L_4DF6: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4E00; }
+L_4DF8: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x0A6Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 60u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_4E02; }
+L_4E00: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4E0A; }
+L_4E02: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x3A4Cu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 50u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_4E0B; }
+L_4E0A: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4E0F; }
+L_4E0B: ;
+    stk[sp++] = 10u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4CACu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_4E10;
+L_4E0F: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4E15; }
+L_4E10: ;
+    stk[sp++] = 40u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4CACu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4E17;
+L_4E15: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4E21; }
+L_4E17: ;
+    stk[sp++] = 10u;
+    stk[sp++] = 98u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4CCAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0xFFFFu;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_4E24; }
+L_4E21: ;
+    stk[sp++] = 0u;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4E49; }
+L_4E24: ;
+    st = call_sub(vm, 0x1055u, 0x379Eu, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[23] = {0}; int _n = (sp < 23) ? sp : 23; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x436Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    lmem[490] = (uint8_t)((((sp > 0) ? stk[--sp] : 0u)) & 0xFFu);
+    stk[sp++] = 17u;
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x01DAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    stk[sp++] = 10u;
+    stk[sp++] = 98u;
+    { uint16_t _ca[3] = {0}; int _n = (sp < 3) ? sp : 3; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x4D68u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_4E3C;
+    stk[sp++] = 100u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x3A64u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_4E3F; }
+L_4E3C: ;
+    stk[sp++] = 10u;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x3ABAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+L_4E3F: ;
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0x0200u;
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x5C8Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)lmem[490];
+    stk[sp++] = 0x9388u;
+    { uint16_t _ca[21] = {0}; int _n = (sp < 21) ? sp : 21; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x01DAu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x0001u;
+L_4E49: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod05 18A6:51EE (0x1DC4E) insns=29 */
+static Vm38cdStatus decomp_18a6_51ee(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 138u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 138u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = ((nargs > 2u) ? args[2] : 0u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (472));
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x8788u);
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a > _b) goto L_51FF; }
+    stk[sp++] = ((nargs > 2u) ? args[2] : 0u);
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_5204; }
+L_51FF: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x8788u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (-472));
+L_5204: ;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 168u);
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x878Au);
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a > _b) goto L_520F; }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { if (++_guard > 20000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; } goto L_5213; }
+L_520F: ;
+    stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x878Au);
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 168u);
+L_5213: ;
+    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (uint16_t)(((sp > 0) ? stk[--sp] : 0u)));
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    stk[sp++] = 0x01D8u;
+    stk[sp++] = 168u;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-32));
+    { uint16_t _ca[5] = {0}; int _n = (sp < 5) ? sp : 5; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x001Au, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1C1Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
+/* mod05 18A6:526A (0x1DCCA) insns=117 */
+static Vm38cdStatus decomp_18a6_526a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
+    int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    int _rstk[16] = {0}; int _rsp = 0; (void)_rstk; (void)_rsp;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 4u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_527C; }
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x16B0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    st = call_sub(vm, 0x18A6u, 0x50CEu, NULL, 0u, &cr); if (st != VM38CD_OK) return st;
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1690u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_527C: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 0x0001u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_5304; }
+L_5281: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[488] = (uint8_t)(_v & 0xFFu); lmem[489] = (uint8_t)(_v >> 8); }
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; case 3: goto R_3; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    stk[sp++] = 0x0B01u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_528D; }
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+L_528D: ;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 0; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_5281; }
+R_0: ;
+    stk[sp++] = 0x0B00u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_52DA; }
+    stk[sp++] = 0u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 0u;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[--sp] : 0u)); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); }
+L_5298: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 4u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_52D5; }
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 66u)); }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd8(vm, vm->ds, (uint16_t)(_b + _i)); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_52D3;
+L_52A4: ;
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 68u)); }
+    stk[sp++] = 2u;
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; case 3: goto R_3; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_52B8; }
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 0x0003u;
+L_52AF: ;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_52B1; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_52B1: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[482] = (uint8_t)(_v & 0xFFu); lmem[483] = (uint8_t)(_v >> 8); }
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; case 3: goto R_3; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_52B8;
+L_52B5: ;
+    { uint16_t _p = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8)); vm->tmp = _p; { uint16_t _v = (uint16_t)(_p + 1u); lmem[490] = (uint8_t)(_v & 0xFFu); lmem[491] = (uint8_t)(_v >> 8); } }
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_5298; }
+L_52B8: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1CF4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+L_52BB: ;
+    stk[sp++] = 0x1A28u;
+    if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 43u);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8));
+    { uint16_t _i = ((sp > 0) ? stk[--sp] : 0u), _b = ((sp > 0) ? stk[--sp] : 0u), _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
+    if (_rsp > 0) { int _rk = _rstk[--_rsp]; switch (_rk) { case 0: goto R_0; case 1: goto R_1; case 2: goto R_2; case 3: goto R_3; default: break; } }
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    return VM38CD_OK;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 1; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_52A4; }
+R_1: ;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_52D2; }
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[490] | ((uint16_t)lmem[491] << 8));
+    stk[sp++] = 2u;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 2; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_52AF; }
+R_2: ;
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_52D2;
+    stk[sp++] = 0x0003u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x43B3u, 0x1CF4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = 0x0003u;
+    { if (_rsp >= 16) return VM38CD_ERR_CALL_DEPTH; _rstk[_rsp++] = 3; if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_52BB; }
+R_3: ;
+L_52D2: ;
+    { uint16_t _p = (uint16_t)((uint16_t)lmem[486] | ((uint16_t)lmem[487] << 8)); vm->tmp = _p; { uint16_t _v = (uint16_t)(_p + 1u); lmem[486] = (uint8_t)(_v & 0xFFu); lmem[487] = (uint8_t)(_v >> 8); } }
+L_52D3: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_52B5; }
+L_52D5: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 2u)); }
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_5302; }
+L_52DA: ;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    stk[sp++] = 0x0100u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a < _b) goto L_5302; }
+    stk[sp++] = 0u;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    stk[sp++] = 0x0200u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_52EA; }
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
+L_52EA: ;
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[482] = (uint8_t)(_v & 0xFFu); lmem[483] = (uint8_t)(_v >> 8); }
+    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_5302;
+    stk[sp++] = (uint16_t)((uint16_t)lmem[488] | ((uint16_t)lmem[489] << 8));
+    if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (-256));
+    { uint16_t _v = (uint16_t)(((sp > 0) ? stk[sp - 1] : 0u)); lmem[484] = (uint8_t)(_v & 0xFFu); lmem[485] = (uint8_t)(_v >> 8); }
+    stk[sp++] = 4u;
+    cmp_b = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_a = (int16_t)((sp > 0) ? stk[--sp] : 0u); cmp_v = 1;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a >= _b) goto L_5302; }
+    stk[sp++] = 0x0001u;
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x16B0u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((uint16_t)lmem[484] | ((uint16_t)lmem[485] << 8));
+    stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x18A6u, 0x5178u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = 0x7D66u;
+    { uint16_t _ca[1] = {0}; int _n = (sp < 1) ? sp : 1; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x1690u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+L_5302: ;
+    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_530C; }
+L_5304: ;
+    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
+    { uint16_t _p = ((sp > 0) ? stk[--sp] : 0u); stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 0u)); }
+    stk[sp++] = 2u;
+    { int32_t _a, _b; if (cmp_v) { _a = cmp_a; _b = cmp_b; cmp_v = 0; } else { _b = (int16_t)((sp > 0) ? stk[--sp] : 0u); _a = (int16_t)((sp > 0) ? stk[--sp] : 0u); } if (_a != _b) goto L_530C; }
+    stk[sp++] = 0x0B01u;
+    vm38cd_wr16(vm, vm->ds, 0x08AAu, ((sp > 0) ? stk[--sp] : 0u));
+L_530C: ;
+    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
+    return VM38CD_OK;
+    if (out_ret) *out_ret = 0u;
+    return VM38CD_OK;
+}
+
+/* mod05 18A6:5B9C (0x1E5FC) insns=7 */
+static Vm38cdStatus decomp_18a6_5b9c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+    (void)vm; (void)args; (void)nargs; (void)ud;
+    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
+    uint16_t _nbp = (uint16_t)(vm->sp - (uint16_t)nargs * 2u - 6u);
+    uint16_t _nsp = (uint16_t)(_nbp - 128u);
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
+    for (uint16_t _o = 0; _o < 128u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
+    vm->bp = _nbp; vm->sp = _nsp;
+    Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
+    stk[sp++] = 0x4CA2u;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-46));
+    { uint16_t _ca[2] = {0}; int _n = (sp < 2) ? sp : 2; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x1055u, 0x0EB4u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    stk[sp++] = (uint16_t)(cr & 0xFFFFu);
+    stk[sp++] = (uint16_t)((int)vm->bp + (-46));
+    stk[sp++] = 0x0102u;
+    stk[sp++] = (uint16_t)((int)vm->bp + (-26));
+    if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+    if (out_ret) *out_ret = 0u;
+    { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
+}
+
 static const PcodeDecompEntry s_decomp_entries[] = {
     { 0x1055u, 0x1B2Cu, 0x1207Cu,  0u, 2u, VM38CD_RET_W16,  decomp_1055_1b2c, "decomp_1055_1b2c", { 0u, 0xC000u, 0u, 0u }, 2u },
     { 0x1055u, 0x24A0u, 0x129F0u,  0u, 1u, VM38CD_RET_W16,  decomp_1055_24a0, "decomp_1055_24a0", { 0u, 0u, 0u, 0u },      1u },
@@ -20539,6 +24223,63 @@ static const PcodeDecompEntry s_decomp_entries[] = {
     { 0x18A6u, 0x61DEu, 0x1EC3Eu, 0u, 18u, VM38CD_RET_W16, decomp_18a6_61de, "decomp_18a6_61de", { 0x0000u, 0u, 0u, 0u }, 0u },
     { 0x18A6u, 0x635Eu, 0x1EDBEu, 1u, 17u, VM38CD_RET_W16, decomp_18a6_635e, "decomp_18a6_635e", { 0xC000u, 0u, 0u, 0u }, 1u },
     { 0x18A6u, 0x63D4u, 0x1EE34u, 0u, 18u, VM38CD_RET_W16, decomp_18a6_63d4, "decomp_18a6_63d4", { 0x0000u, 0u, 0u, 0u }, 0u },
+
+    /* V73 Batch 28 */
+    { 0x18A6u, 0x00FCu, 0x18B5Cu, 2u, 24u, VM38CD_RET_W16, decomp_18a6_00fc, "decomp_18a6_00fc", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x18A6u, 0x0384u, 0x18DE4u, 0u, 3u, VM38CD_RET_W16, decomp_18a6_0384, "decomp_18a6_0384", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x0D40u, 0x197A0u, 2u, 52u, VM38CD_RET_W16, decomp_18a6_0d40, "decomp_18a6_0d40", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x18A6u, 0x13F0u, 0x19E50u, 0u, 2u, VM38CD_RET_W16, decomp_18a6_13f0, "decomp_18a6_13f0", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x2AF6u, 0x1B556u, 1u, 12u, VM38CD_RET_W16, decomp_18a6_2af6, "decomp_18a6_2af6", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x18A6u, 0x394Eu, 0x1C3AEu, 0u, 137u, VM38CD_RET_W16, decomp_18a6_394e, "decomp_18a6_394e", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x4B2Cu, 0x1D58Cu, 2u, 76u, VM38CD_RET_W16, decomp_18a6_4b2c, "decomp_18a6_4b2c", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x18A6u, 0x59FCu, 0x1E45Cu, 0u, 5u, VM38CD_RET_W16, decomp_18a6_59fc, "decomp_18a6_59fc", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x609Eu, 0x1EAFEu, 1u, 24u, VM38CD_RET_W16, decomp_18a6_609e, "decomp_18a6_609e", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x18A6u, 0x61B2u, 0x1EC12u, 0u, 26u, VM38CD_RET_W16, decomp_18a6_61b2, "decomp_18a6_61b2", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x67D0u, 0x1F230u, 1u, 21u, VM38CD_RET_W16, decomp_18a6_67d0, "decomp_18a6_67d0", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x18A6u, 0x6B6Cu, 0x1F5CCu, 0u, 2u, VM38CD_RET_W16, decomp_18a6_6b6c, "decomp_18a6_6b6c", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x0504u, 0x18F64u, 2u, 67u, VM38CD_RET_W16, decomp_18a6_0504, "decomp_18a6_0504", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x18A6u, 0x0A1Cu, 0x1947Cu, 2u, 40u, VM38CD_RET_W16, decomp_18a6_0a1c, "decomp_18a6_0a1c", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x18A6u, 0x2B5Eu, 0x1B5BEu, 0u, 2u, VM38CD_RET_W16, decomp_18a6_2b5e, "decomp_18a6_2b5e", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x392Eu, 0x1C38Eu, 0u, 17u, VM38CD_RET_W16, decomp_18a6_392e, "decomp_18a6_392e", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x3ED4u, 0x1C934u, 0u, 3u, VM38CD_RET_W16, decomp_18a6_3ed4, "decomp_18a6_3ed4", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x4154u, 0x1CBB4u, 3u, 16u, VM38CD_RET_W16, decomp_18a6_4154, "decomp_18a6_4154", { 0xC000u, 0u, 0u, 0u }, 3u },
+    { 0x18A6u, 0x4478u, 0x1CED8u, 0u, 148u, VM38CD_RET_W16, decomp_18a6_4478, "decomp_18a6_4478", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x45ECu, 0x1D04Cu, 0u, 78u, VM38CD_RET_W16, decomp_18a6_45ec, "decomp_18a6_45ec", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x4A8Eu, 0x1D4EEu, 2u, 71u, VM38CD_RET_W16, decomp_18a6_4a8e, "decomp_18a6_4a8e", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x18A6u, 0x4EB2u, 0x1D912u, 0u, 2u, VM38CD_RET_W16, decomp_18a6_4eb2, "decomp_18a6_4eb2", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x57DCu, 0x1E23Cu, 2u, 60u, VM38CD_RET_W16, decomp_18a6_57dc, "decomp_18a6_57dc", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x18A6u, 0x5A68u, 0x1E4C8u, 1u, 31u, VM38CD_RET_W16, decomp_18a6_5a68, "decomp_18a6_5a68", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x18A6u, 0x5CFAu, 0x1E75Au, 0u, 2u, VM38CD_RET_W16, decomp_18a6_5cfa, "decomp_18a6_5cfa", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x6424u, 0x1EE84u, 0u, 49u, VM38CD_RET_W16, decomp_18a6_6424, "decomp_18a6_6424", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x672Eu, 0x1F18Eu, 1u, 27u, VM38CD_RET_W16, decomp_18a6_672e, "decomp_18a6_672e", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x18A6u, 0x0672u, 0x190D2u, 0u, 3u, VM38CD_RET_W16, decomp_18a6_0672, "decomp_18a6_0672", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x0778u, 0x191D8u, 2u, 28u, VM38CD_RET_W16, decomp_18a6_0778, "decomp_18a6_0778", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x18A6u, 0x1330u, 0x19D90u, 2u, 88u, VM38CD_RET_W16, decomp_18a6_1330, "decomp_18a6_1330", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x18A6u, 0x2E40u, 0x1B8A0u, 0u, 14u, VM38CD_RET_W16, decomp_18a6_2e40, "decomp_18a6_2e40", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x2ECEu, 0x1B92Eu, 1u, 47u, VM38CD_RET_W16, decomp_18a6_2ece, "decomp_18a6_2ece", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x18A6u, 0x326Eu, 0x1BCCEu, 0u, 3u, VM38CD_RET_W16, decomp_18a6_326e, "decomp_18a6_326e", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x3772u, 0x1C1D2u, 0u, 118u, VM38CD_RET_W16, decomp_18a6_3772, "decomp_18a6_3772", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x3B28u, 0x1C588u, 0u, 24u, VM38CD_RET_W16, decomp_18a6_3b28, "decomp_18a6_3b28", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x3EB8u, 0x1C918u, 1u, 15u, VM38CD_RET_W16, decomp_18a6_3eb8, "decomp_18a6_3eb8", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x18A6u, 0x4CF2u, 0x1D752u, 2u, 72u, VM38CD_RET_W16, decomp_18a6_4cf2, "decomp_18a6_4cf2", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x18A6u, 0x4F84u, 0x1D9E4u, 1u, 63u, VM38CD_RET_W16, decomp_18a6_4f84, "decomp_18a6_4f84", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x18A6u, 0x5224u, 0x1DC84u, 1u, 34u, VM38CD_RET_W16, decomp_18a6_5224, "decomp_18a6_5224", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x18A6u, 0x56B6u, 0x1E116u, 0u, 2u, VM38CD_RET_W16, decomp_18a6_56b6, "decomp_18a6_56b6", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x583Eu, 0x1E29Eu, 3u, 78u, VM38CD_RET_W16, decomp_18a6_583e, "decomp_18a6_583e", { 0xC000u, 0u, 0u, 0u }, 3u },
+    { 0x18A6u, 0x5B56u, 0x1E5B6u, 0u, 39u, VM38CD_RET_W16, decomp_18a6_5b56, "decomp_18a6_5b56", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x5CCAu, 0x1E72Au, 0u, 27u, VM38CD_RET_W16, decomp_18a6_5cca, "decomp_18a6_5cca", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x60F6u, 0x1EB56u, 1u, 24u, VM38CD_RET_W16, decomp_18a6_60f6, "decomp_18a6_60f6", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x18A6u, 0x021Eu, 0x18C7Eu, 2u, 67u, VM38CD_RET_W16, decomp_18a6_021e, "decomp_18a6_021e", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x18A6u, 0x2DAEu, 0x1B80Eu, 0u, 3u, VM38CD_RET_W16, decomp_18a6_2dae, "decomp_18a6_2dae", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x2E24u, 0x1B884u, 0u, 13u, VM38CD_RET_W16, decomp_18a6_2e24, "decomp_18a6_2e24", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x35C4u, 0x1C024u, 0u, 72u, VM38CD_RET_W16, decomp_18a6_35c4, "decomp_18a6_35c4", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x36DAu, 0x1C13Au, 0u, 87u, VM38CD_RET_W16, decomp_18a6_36da, "decomp_18a6_36da", { 0x0000u, 0u, 0u, 0u }, 0u },
+    { 0x18A6u, 0x4434u, 0x1CE94u, 3u, 40u, VM38CD_RET_W16, decomp_18a6_4434, "decomp_18a6_4434", { 0xC000u, 0u, 0u, 0u }, 3u },
+    { 0x18A6u, 0x49BEu, 0x1D41Eu, 1u, 75u, VM38CD_RET_W16, decomp_18a6_49be, "decomp_18a6_49be", { 0xC000u, 0u, 0u, 0u }, 1u },
+    { 0x18A6u, 0x4DD2u, 0x1D832u, 2u, 82u, VM38CD_RET_W16, decomp_18a6_4dd2, "decomp_18a6_4dd2", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x18A6u, 0x51EEu, 0x1DC4Eu, 3u, 29u, VM38CD_RET_W16, decomp_18a6_51ee, "decomp_18a6_51ee", { 0xC000u, 0u, 0u, 0u }, 3u },
+    { 0x18A6u, 0x526Au, 0x1DCCAu, 2u, 117u, VM38CD_RET_W16, decomp_18a6_526a, "decomp_18a6_526a", { 0xC000u, 0u, 0u, 0u }, 2u },
+    { 0x18A6u, 0x5B9Cu, 0x1E5FCu, 0u, 7u, VM38CD_RET_W16, decomp_18a6_5b9c, "decomp_18a6_5b9c", { 0x0000u, 0u, 0u, 0u }, 0u },
 
 };
 
