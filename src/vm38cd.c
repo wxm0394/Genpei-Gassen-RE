@@ -912,6 +912,17 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     else if (nargs == 0 && callee->lin == 0x3B218u && vm->osp >= 3) nargs = 3; /* 3B1A:0078 */
     else if (nargs == 0 && callee->lin == 0x41F3Eu && vm->osp >= 3) nargs = 3; /* 3B1A:6D9E */
     else if (nargs == 0 && callee->lin == 0x41F10u && vm->osp >= 2) nargs = 2; /* 3B1A:6D70 */
+    else if (nargs == 0 && callee->lin == 0x361F4u && vm->osp >= 3) nargs = 3; /* 31CA:4554 */
+    else if (nargs == 0 && callee->lin == 0x33DF0u && vm->osp >= 2) nargs = 2; /* 31CA:2150 */
+    else if (nargs == 0 && callee->lin == 0x34C6Au && vm->osp >= 3) nargs = 3; /* 31CA:2FCA */
+    else if (nargs == 0 && callee->lin == 0x34D1Au && vm->osp >= 3) nargs = 3; /* 31CA:307E */
+    else if (nargs == 0 && callee->lin == 0x34D34u && vm->osp >= 3) nargs = 3; /* 31CA:3098 */
+    else if (nargs == 0 && callee->lin == 0x34DDEu && vm->osp >= 1) nargs = 1; /* 31CA:313E */
+    else if (nargs == 0 && callee->lin == 0x35B4Eu && vm->osp >= 2) nargs = 2; /* 31CA:3EAE */
+    else if (nargs == 0 && callee->lin == 0x2E2EAu && vm->osp >= 1) nargs = 1; /* 28FD:531A */
+    else if (nargs == 0 && callee->lin == 0x2D0F6u && vm->osp >= 1) nargs = 1; /* 28FD:4126 */
+    else if (nargs == 0 && callee->lin == 0x2CF76u && vm->osp >= 1) nargs = 1; /* 28FD:3FA6 */
+    else if (nargs == 0 && callee->lin == 0x21880u && vm->osp >= 1) nargs = 1; /* 2078:1100 */
     else if (nargs == 0 && callee->lin == 0x32A1Eu && vm->osp >= 1) nargs = 1; /* 31CA:0D7E */
     else if (nargs == 0 && callee->lin == 0x1B53Au && vm->osp >= 1) nargs = 1; /* 18A6:2ADA */
     else if (nargs == 0 && callee->lin == 0x3287Eu && vm->osp >= 4) nargs = 4; /* 31CA:0BDE */
