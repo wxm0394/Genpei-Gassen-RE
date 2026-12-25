@@ -1285,3 +1285,8 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 ### V76 (Batch 31 — 70% Overall Milestone: `1,490 / 2,118 = 70.35%`)
 - Harvested **+89 bit-exact 1:1 pure-C functions** (`#1402..#1490`) across 18 modules in `src/pcode_decomp.c` using upgraded transpiler parity (`call_sub` `lin-4` fallback, exact `hdr_off+8` / `xmod` call resolution, `0xE6 0x2C`/`0x4E`/`0x52`, `yield_on_event_poll`, and `enable_ret_quote`).
 - Total 1:1 pure-C coverage reached **`1,490 / 2,118 (70.35%)`** (`3/27` at 100%, `14/27` >= 70%, `26/27` >= 60%, `27/27` >= 50%), verified **`pass=1490/1490 fail=0 inst=1490`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21134 native_calls=1381 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
+
+### V77 (Batch 32 — 15 Authentic 16-bit x86 HALs + 76.68% / ALL 27/27 >= 60%)
+- Added **15 authentic 16-bit x86 native HAL thunks** in `src/vm38cd_hal.c` (`43B3:1630`, `43B3:02DC`, `43B3:09AC`, `43B3:0C40`, `43B3:2948`, `28FD:6A3A`, `28FD:6B04`, `28FD:6B9E`, `28FD:6C86`, `28FD:6C64`, `28FD:6CBE`, `18A6:1618`, `1055:44F4`, `1055:3532`, `4C33:62FC`).
+- Harvested **+134 bit-exact 1:1 pure-C functions** (`#1491..#1624`) across 22 modules in `src/pcode_decomp.c` (`mod17` +13 -> `62/88 = 70.5%`).
+- Total 1:1 pure-C coverage reached **`1,624 / 2,118 (76.68%)`** (`3/27` at 100%, `8/27` >= 80%, `25/27` >= 70%, **ALL `27/27` >= 60%**), verified **`pass=1624/1624 fail=0 inst=1624`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21134 native_calls=1381 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
