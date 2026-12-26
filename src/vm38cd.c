@@ -680,6 +680,13 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
         }
         Vm38cdStatus st = hook->fn(vm, args, nargs, &ret_val, hook->user_data);
         if (st != VM38CD_OK) return st;
+        if (tgt_seg == 0x3B1Au && tgt_off == 0x12B2u && export_flags == 0x000Cu) {
+            if (nargs >= 2 && args[0] == vm->sp && vm->osp >= 2) {
+                vm->ostk[vm->osp - 2] = args[1];
+                vm->ostk[vm->osp - 1] = args[1];
+            }
+            return VM38CD_OK;
+        }
         if (hook->ret_kind == VM38CD_RET_W16) {
             return push_w(vm, (uint16_t)(ret_val & 0xFFFFu));
         } else if (hook->ret_kind == VM38CD_RET_L32) {
@@ -1293,11 +1300,11 @@ static Vm38cdStatus exec_ext_e6(Vm38cd *vm, Vm38cdFrame *fr, uint8_t sub, uint32
                 (st = pop_w(vm, &w3)) != VM38CD_OK || (st = pop_l(vm, &l1)) != VM38CD_OK) return st;
             vm38cd_wr32(vm, w3, (uint16_t)(w1 + w2 * 4u), l1);
             break;
-        case 0x37: { /* CALLF_N idx, nargs */
+        case 0x37: { /* CALLF_N idx, arg_bytes */
             uint8_t idx = vm->ram[p++];
-            uint8_t nargs = vm->ram[p++];
+            uint8_t arg_bytes = vm->ram[p++];
             *ip_io = p;
-            return resolve_and_call_far(vm, fn, idx, (int)nargs);
+            return resolve_and_call_far(vm, fn, idx, (int)(arg_bytes >> 1));
         }
         case 0x38: /* UMOD_W */
             if ((st = pop_w(vm, &w2)) != VM38CD_OK || (st = pop_w(vm, &w1)) != VM38CD_OK) return st;
@@ -1503,9 +1510,15 @@ static Vm38cdStatus exec_ext_e6(Vm38cd *vm, Vm38cdFrame *fr, uint8_t sub, uint32
             vm38cd_wr16(vm, vm->ds, goff, (uint16_t)(cur + (uint16_t)d));
             break;
         }
-        case 0x9C: { /* ALLOCA u8*2 */
-            uint16_t bytes = (uint16_t)vm->ram[p++] * 2u;
+        case 0x9C: { /* ALLOCA u8*2: allocate n words on stack (mirrored on ostk) & push SS-relative ptr */
+            uint8_t nwords = vm->ram[p++];
+            uint16_t bytes = (uint16_t)nwords * 2u;
             vm->sp = (uint16_t)(vm->sp - bytes);
+            for (uint8_t _ai = 0; _ai < nwords; _ai++) {
+                vm38cd_wr16(vm, vm->ss, (uint16_t)(vm->sp + (uint16_t)_ai * 2u), 0u);
+                if ((st = push_w(vm, 0u)) != VM38CD_OK) return st;
+            }
+            st = push_w(vm, vm->sp);
             break;
         }
         case 0x9D: /* CHKSTK u16 */

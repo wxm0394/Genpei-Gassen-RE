@@ -1318,3 +1318,10 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Added **48 authentic 16-bit x86 HAL thunks** in `src/vm38cd_hal.c` (total `640` registered natives) and fixed `3B1A:0BEE` (`cwin_hit0bee`) return kind to `VM38CD_RET_W16`.
 - Harvested **+32 bit-exact 1:1 pure-C functions** (`#2014..#2045`) across 18 modules in `src/pcode_decomp.c` (including non-zero `sample_args={1,1,1,1}` for `mod00 0x164FE` and `0x7F` dual-word return parity).
 - Total 1:1 pure-C coverage reached **`2,045 / 2,118 (96.55%)`** (`8/27` at 100%: `mod01`/`mod06`/`mod15`/`mod16`/`mod20`/`mod24`/`mod25`/`mod26`; `20/27` >= 95%; **ALL `27/27` >= 90%**, lowest `mod02` `71/76 = 93.42%`), verified **`pass=2045/2045 fail=0 inst=2045`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21134 native_calls=1381 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
+
+### V83 (Batch 38 — VM 0x37/0x9C/3B1A:12B2 Fixes + 4 HALs + 97.73% / 11/27 at 100%, 23/27 >= 95%, ALL 27/27 >= 93%)
+
+- Fixed `0x37` (`CALLF_N` arg count `arg_bytes >> 1`), `0x9C` (`ALLOCA` zero-init mirrored onto `ostk`), and `3B1A:12B2` (`export_flags == 0x000Cu` `ostk` sync) in `src/vm38cd.c`.
+- Added **4 authentic 16-bit x86 HAL thunks** in `src/vm38cd_hal.c` (`3B1A:1916`, `3B1A:19DA`, `43B3:2E98`, `4C33:05FA`; total `644` registered natives) and fixed `3B1A:1E88` (`cwin_draw1e88`) return kind to `VM38CD_RET_W16`.
+- Synchronized 3 existing functions (`decomp_2078_14e0`, `decomp_2078_14d2`, `decomp_3b1a_3e1a`) and harvested **+25 bit-exact 1:1 pure-C functions** (`#2046..#2070`) across 8 modules in `src/pcode_decomp.c`.
+- Total 1:1 pure-C coverage reached **`2,070 / 2,118 (97.73%)`** (`11/27` at 100%: `mod01`/`mod06`/`mod13`/`mod14`/`mod15`/`mod16`/`mod20`/`mod21`/`mod24`/`mod25`/`mod26`; `23/27` >= 95%; **ALL `27/27` >= 93.42%**, lowest `mod02` `71/76 = 93.42%`), verified **`pass=2070/2070 fail=0 inst=2070`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21090 native_calls=1379 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.

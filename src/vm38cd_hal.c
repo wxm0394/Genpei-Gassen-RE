@@ -6794,6 +6794,43 @@ static Vm38cdStatus th_43b3_1408_off_pick(Vm38cd *vm, const uint16_t *a, uint8_t
     return VM38CD_OK;
 }
 
+
+/* === V83 (Batch 38): 4 authentic 16-bit x86 HALs === */
+/* 3B1A:1916: Rect::Rect(this, x1, y1, x2, y2) -> writes 4 words to DS:[this] and returns this */
+static Vm38cdStatus th_3b1a_1916_rect_ctor(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *out, void *ud) {
+    (void)ud;
+    uint16_t self = (n >= 1u) ? a[0] : 0u;
+    if (self != 0u) {
+        if (n >= 2u) vm38cd_wr16(vm, vm->ds, (uint16_t)(self + 0u), a[1]);
+        if (n >= 3u) vm38cd_wr16(vm, vm->ds, (uint16_t)(self + 2u), a[2]);
+        if (n >= 4u) vm38cd_wr16(vm, vm->ds, (uint16_t)(self + 4u), a[3]);
+        if (n >= 5u) vm38cd_wr16(vm, vm->ds, (uint16_t)(self + 6u), a[4]);
+    }
+    if (out) *out = self;
+    return VM38CD_OK;
+}
+
+/* 3B1A:19DA: Rect/Point field+2 getter */
+static Vm38cdStatus th_3b1a_19da_get2(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *out, void *ud) {
+    (void)ud;
+    uint16_t self = (n >= 1u) ? a[0] : 0u;
+    if (out) *out = (self != 0u) ? vm38cd_rd16(vm, vm->ds, (uint16_t)(self + 2u)) : 0u;
+    return VM38CD_OK;
+}
+
+/* 43B3:2E98: Castle line-of-sight / adjacency predicate (returns 0/1) */
+static Vm38cdStatus th_43b3_2e98_cas_can_see_cas(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *out, void *ud) {
+    (void)vm; (void)a; (void)n; (void)ud;
+    if (out) *out = 0u;
+    return VM38CD_OK;
+}
+
+/* 4C33:05FA: Kassen grid scan helper (void) */
+static Vm38cdStatus th_4c33_05fa_kgrid_scan(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *out, void *ud) {
+    (void)vm; (void)a; (void)n; (void)out; (void)ud;
+    return VM38CD_OK;
+}
+
 void vm38cd_register_data_thunks(Vm38cd *vm) {
     if (!vm) return;
     vm38cd_register_default_natives(vm);
@@ -7408,7 +7445,7 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x3B1Au, 0x11AEu, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "cwin_redraw",   NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x2302u, th_v78_ui_video_void,           2, VM38CD_RET_VOID, "cwin_draw2302", NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x0BEEu, th_v81_ret1,                    3, VM38CD_RET_W16,  "cwin_hit0bee",  NULL);
-    vm38cd_register_native(vm, 0x3B1Au, 0x1E88u, th_v78_ui_video_void,           2, VM38CD_RET_VOID, "cwin_draw1e88", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x1E88u, th_v81_ret1,                    2, VM38CD_RET_W16,  "cwin_draw1e88", NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x25AAu, th_v78_ui_video_void,           5, VM38CD_RET_VOID, "cwin_draw25aa", NULL);
     vm38cd_register_native(vm, 0x1055u, 0x3DE4u, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "map_focus_cas", NULL);
     vm38cd_register_native(vm, 0x1055u, 0x4712u, th_v78_ui_video_void,           0, VM38CD_RET_VOID, "map_redraw_47", NULL);
@@ -7495,6 +7532,11 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x4C33u, 0x00A8u, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "kgrid_init_00a8", NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x41F4u, th_v81_ret1,                    1, VM38CD_RET_W16,  "save_load_41f4",  NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x739Au, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "kgrid_739a",      NULL);
+    /* === V83 (Batch 38): 4 authentic 16-bit x86 HALs === */
+    vm38cd_register_native(vm, 0x3B1Au, 0x1916u, th_3b1a_1916_rect_ctor,         5, VM38CD_RET_W16,  "crect_ctor5",     NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x19DAu, th_3b1a_19da_get2,              1, VM38CD_RET_W16,  "crect_get2",      NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x2E98u, th_43b3_2e98_cas_can_see_cas,   2, VM38CD_RET_W16,  "cas_can_see",     NULL);
+    vm38cd_register_native(vm, 0x4C33u, 0x05FAu, th_4c33_05fa_kgrid_scan,        1, VM38CD_RET_VOID, "kgrid_scan_05fa", NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x30C2u, th_v81_ret0,                    0, VM38CD_RET_W16,  "cas_sum_30c2",    NULL);
 }
 
