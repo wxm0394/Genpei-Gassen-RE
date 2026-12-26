@@ -6835,6 +6835,86 @@ static Vm38cdStatus th_4c33_05fa_kgrid_scan(Vm38cd *vm, const uint16_t *a, uint8
     return VM38CD_OK;
 }
 
+/* === V85 (Batch 40): 28FD:6EB2 pick_commander(cas_id, off_list_ptr) ===
+ * Authentic 16-bit x86 port of 28FD:6EB2 + helpers 6DD0/6DF0/6E1E/6E4C:
+ * picks the commander from a 0xFFFF-terminated officer list (checking daimyo
+ * via 3B1A:7FD6, single-entry shortcut, sorting by keys 4 & 9 via 43B3:15C8,
+ * then 3B1A:7F9A or first entry), moves picked officer to list[0] calling
+ * 3B1A:749A(picked) and 3B1A:74AA(others), and returns picked officer ID. */
+static void v85_6e4c_promote(Vm38cd *vm, uint16_t picked, uint16_t list_ptr) {
+    uint16_t tmp[32];
+    int cnt = 0;
+    for (int i = 0; i < 31; i++) {
+        uint16_t v = vm38cd_rd16(vm, vm->ds, (uint16_t)(list_ptr + (uint16_t)(i * 2)));
+        if (v == 0xFFFFu) break;
+        tmp[cnt++] = v;
+    }
+    vm38cd_wr16(vm, vm->ds, list_ptr, picked);
+    uint32_t dummy = 0u;
+    (void)vm38cd_call_native(vm, 0x3B1Au, 0x749Au, &picked, 1u, &dummy);
+    int out_idx = 1;
+    for (int i = 0; i < cnt; i++) {
+        if (tmp[i] == picked) continue;
+        vm38cd_wr16(vm, vm->ds, (uint16_t)(list_ptr + (uint16_t)(out_idx * 2)), tmp[i]);
+        uint16_t oid = tmp[i];
+        (void)vm38cd_call_native(vm, 0x3B1Au, 0x74AAu, &oid, 1u, &dummy);
+        out_idx++;
+    }
+}
+
+static Vm38cdStatus th_28fd_6eb2_pick_commander(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *out, void *ud) {
+    (void)ud;
+    uint16_t list_ptr = (n >= 2u) ? a[1] : 0u;
+    if (list_ptr == 0u) {
+        if (out) *out = 0xFFFFu;
+        return VM38CD_OK;
+    }
+    /* 1. 6E1E: scan list for 3B1A:7FD6(oid) != 0 */
+    uint16_t picked = 0xFFFFu;
+    int cnt = 0;
+    for (int i = 0; i < 32; i++) {
+        uint16_t oid = vm38cd_rd16(vm, vm->ds, (uint16_t)(list_ptr + (uint16_t)(i * 2)));
+        if (oid == 0xFFFFu) break;
+        cnt++;
+        if (picked == 0xFFFFu) {
+            uint32_t r = 0u;
+            (void)vm38cd_call_native(vm, 0x3B1Au, 0x7FD6u, &oid, 1u, &r);
+            if ((r & 0xFFFFu) != 0u) picked = oid;
+        }
+    }
+    if (picked == 0xFFFFu) {
+        if (cnt == 0) {
+            if (out) *out = 0xFFFFu;
+            return VM38CD_OK;
+        }
+        if (cnt == 1) {
+            picked = vm38cd_rd16(vm, vm->ds, list_ptr);
+        } else {
+            uint16_t s1[3] = { list_ptr, 4u, 1u };
+            uint16_t s2[3] = { list_ptr, 9u, 1u };
+            uint32_t dr = 0u;
+            (void)vm38cd_call_native(vm, 0x43B3u, 0x15C8u, s1, 3u, &dr);
+            (void)vm38cd_call_native(vm, 0x43B3u, 0x15C8u, s2, 3u, &dr);
+            /* 6DF0: scan list for 3B1A:7F9A(oid) != 0 */
+            for (int i = 0; i < cnt; i++) {
+                uint16_t oid = vm38cd_rd16(vm, vm->ds, (uint16_t)(list_ptr + (uint16_t)(i * 2)));
+                if (oid == 0xFFFFu) break;
+                uint32_t r = 0u;
+                (void)vm38cd_call_native(vm, 0x3B1Au, 0x7F9Au, &oid, 1u, &r);
+                if ((r & 0xFFFFu) != 0u) { picked = oid; break; }
+            }
+            if (picked == 0xFFFFu) {
+                picked = vm38cd_rd16(vm, vm->ds, list_ptr);
+            }
+        }
+    }
+    if (picked != 0xFFFFu) {
+        v85_6e4c_promote(vm, picked, list_ptr);
+    }
+    if (out) *out = (uint32_t)picked;
+    return VM38CD_OK;
+}
+
 /* === V84 (Batch 39): 18A6:2152 route_find (5 args, writes 0xFFFF terminator to DS:[a[2]], returns path len) === */
 static Vm38cdStatus th_18a6_2152_route_find(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *out, void *ud) {
     (void)ud;
@@ -7555,6 +7635,9 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x18A6u, 0x2152u, th_18a6_2152_route_find,        5, VM38CD_RET_W16,  "route_find_2152", NULL);
     vm38cd_register_native(vm, 0x1055u, 0x4362u, th_v78_ui_video_void,           2, VM38CD_RET_VOID, "map_route_anim",  NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x30C2u, th_v81_ret0,                    0, VM38CD_RET_W16,  "cas_sum_30c2",    NULL);
+    /* === V85 (Batch 40): 28FD:6EB2 pick_commander === */
+    vm38cd_register_native(vm, 0x28FDu, 0x6EB2u, th_28fd_6eb2_pick_commander,    2, VM38CD_RET_W16,  "pick_commander",  NULL);
+    vm38cd_register_native(vm, 0x18A6u, 0x1AFCu, th_v78_ui_video_void,           2, VM38CD_RET_VOID, "map_noop_1afc",   NULL);
 }
 
 /* ============================================================================

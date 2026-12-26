@@ -1331,3 +1331,10 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Added **2 authentic 16-bit x86 HAL thunks** in `src/vm38cd_hal.c` (`18A6:2152` `route_find`, `1055:4362` `map_route_anim`; total `646` registered natives).
 - Upgraded `decomp_18a6_61a6` and `decomp_18a6_413c` to `call_sub_ostk` frames and harvested **+14 bit-exact 1:1 pure-C functions** (`#2071..#2084`) across 10 modules in `src/pcode_decomp.c` (including `decomp_28fd_0a24` completing `mod11`, `decomp_28fd_0056` completing `mod12`, and `decomp_43b3_440a`/`4464`/`465a` taking `mod23` to `69/70`).
 - Total 1:1 pure-C coverage reached **`2,084 / 2,118 (98.39%)`** (`13/27` at 100%: `mod01`/`mod06`/`mod11`/`mod12`/`mod13`/`mod14`/`mod15`/`mod16`/`mod20`/`mod21`/`mod24`/`mod25`/`mod26`; `26/27` >= 95%; **ALL `27/27` >= 94.79%**, lowest `mod09` `91/96 = 94.79%`), verified **`pass=2084/2084 fail=0 inst=2084`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21090 native_calls=1379 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
+
+### V85 (Batch 40 — 99.10% / 16/27 at 100% / ALL 27/27 >= 95.71% + 2 HALs)
+
+- Updated `dispatch_call_target` native hook branch in `src/vm38cd.c` to zero-initialize `args[16]` and clamp `nargs` to `vm->osp` for varargs callers (`28FD:63C6`/`28FD:6560`, `3B1A:35C6`).
+- Added **2 authentic 16-bit x86 HAL thunks** in `src/vm38cd_hal.c` (`28FD:6EB2` `pick_commander`, `18A6:1AFC` `map_noop_1afc`; total `648` registered natives).
+- Harvested **+15 bit-exact 1:1 pure-C functions** (`#2085..#2099`) across 8 modules in `src/pcode_decomp.c`, completing **`mod10` (79/79)**, **`mod18` (105/105)**, and **`mod22` (107/107)** and lifting `mod09` from `91/96` to `95/96 (98.96%)`.
+- Total 1:1 pure-C coverage reached **`2,099 / 2,118 (99.10%)`** (`16/27` at 100%, **ALL `27/27` >= 95.71%**, lowest `mod03` `67/70`), verified **`pass=2099/2099 fail=0 inst=2099`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21090 native_calls=1379 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.

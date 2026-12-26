@@ -667,8 +667,9 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     const Vm38cdNativeHook *hook = vm38cd_find_native(vm, tgt_seg, tgt_off);
     if (hook) {
         uint8_t nargs = (explicit_nargs > 0) ? (uint8_t)explicit_nargs : hook->nargs;
-        uint16_t args[16];
+        uint16_t args[16] = {0};
         if (nargs > 16u) nargs = 16u;
+        if (nargs > (uint8_t)vm->osp) nargs = (uint8_t)vm->osp;
         for (uint8_t i = 0; i < nargs; i++) {
             Vm38cdStatus st = pop_w(vm, &args[i]);
             if (st != VM38CD_OK) return st;
