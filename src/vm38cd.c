@@ -56,13 +56,16 @@ uint32_t vm38cd_rd32(const Vm38cd *vm, uint16_t seg, uint16_t off) {
 
 void vm38cd_wr8(Vm38cd *vm, uint16_t seg, uint16_t off, uint8_t v) {
     if (!vm || !vm->ram) return;
-    vm->ram[segoff_to_lin(seg, off)] = v;
+    uint32_t lin = segoff_to_lin(seg, off);
+    if (seg == 0x3B20u) return;
+    vm->ram[lin] = v;
 }
 
 void vm38cd_wr16(Vm38cd *vm, uint16_t seg, uint16_t off, uint16_t v) {
     if (!vm || !vm->ram) return;
     uint32_t lin = segoff_to_lin(seg, off);
     if (lin + 1u >= VM38CD_RAM_SIZE) return;
+    if (seg == 0x3B20u) return;
     wr_le16(vm->ram + lin, v);
 }
 
@@ -70,6 +73,7 @@ void vm38cd_wr32(Vm38cd *vm, uint16_t seg, uint16_t off, uint32_t v) {
     if (!vm || !vm->ram) return;
     uint32_t lin = segoff_to_lin(seg, off);
     if (lin + 3u >= VM38CD_RAM_SIZE) return;
+    if (seg == 0x3B20u) return;
     wr_le32(vm->ram + lin, v);
 }
 
