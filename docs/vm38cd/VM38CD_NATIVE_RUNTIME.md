@@ -1300,3 +1300,9 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Added **25 authentic 16-bit x86 HAL thunks** in `src/vm38cd_hal.c` (total `437` natives: `43B3:1E1C`, `43B3:05AA`, `43B3:29A2`, `43B3:29F2`, `43B3:2A28`, `43B3:17DA`, `43B3:31E6`, `43B3:330A`, `43B3:3448`, `3B1A:2A10`, `3B1A:12C6`, `3B1A:381C`, `43B3:2D50`, `3B1A:7F28`, `28FD:60E4`, `43B3:1132`, `43B3:3B6E`, `43B3:3BEA`, `18A6:27C2`, `1055:0B40`, `3B1A:56A6`, `3B1A:38B2`, `3B1A:572C`, `3B1A:3AE4`, `3B1A:3AFC`).
 - Harvested **+131 bit-exact 1:1 pure-C functions** (`#1706..#1836`) across 24 modules in `src/pcode_decomp.c` with full-opcode transpiler (`_lret[32]` local call stack, `vm->tmp`/`vm->tmp_seg`, exact `eval_cond`).
 - Total 1:1 pure-C coverage reached **`1,836 / 2,118 (86.69%)`** (`3/27` at 100%, `8/27` >= 90%, `26/27` >= 80%, **ALL `27/27` >= 70%**), verified **`pass=1836/1836 fail=0 inst=1836`**, **`--run-vm38cd-turn` `ran=50 ok=50 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
+
+### V80 (Batch 35 — 39 Authentic 16-bit x86 HALs + `call_sub_ostk` + 91.03% / 16/27 >= 90%, ALL 27/27 >= 80%)
+- Added **39 authentic 16-bit x86 HAL thunks** in `src/vm38cd_hal.c` (total `476` natives).
+- Added `vm38cd_call_pcode_ostk()` (`include/vm38cd.h`, `src/vm38cd.c`) + `call_sub_ostk()` (`src/pcode_decomp.c`) to preserve caller `bp`/`sp` and share `vm->ostk` on P-Code sub-calls.
+- Harvested **+92 bit-exact 1:1 pure-C functions** (`#1837..#1928`) across 23 modules in `src/pcode_decomp.c`.
+- Total 1:1 pure-C coverage reached **`1,928 / 2,118 (91.03%)`** (`3/27` at 100%, `16/27` >= 90%, **ALL `27/27` >= 80%**), verified **`pass=1928/1928 fail=0 inst=1928`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21134 native_calls=1381 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.

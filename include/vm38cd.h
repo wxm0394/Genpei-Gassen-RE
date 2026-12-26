@@ -364,6 +364,12 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
                          uint8_t nargs,
                          uint32_t *out_ret);
 
+/* Execute a P-Code sub-function sharing the caller's operand stack (vm->ostk/vm->osp) */
+Vm38cdStatus vm38cd_call_pcode_ostk(Vm38cd *vm,
+                                    uint32_t func_lin,
+                                    const uint16_t *args,
+                                    uint8_t nargs);
+
 /* Cooperative resident Main.exe main loop (3B1A:0EFC yield + 0xDE SWITCH_W) */
 Vm38cdStatus vm38cd_start_resident(Vm38cd *vm,
                                    uint32_t func_lin,
