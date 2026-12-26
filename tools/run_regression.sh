@@ -489,7 +489,7 @@ check "VM38CD-SDL V42 Bit-Exact Main.exe mod11..mod15 Battle & Domestic Formulas
 check "VM38CD-SDL V43 Bit-Exact Main.exe mod16..mod20 Economy, Dev & Officer Formulas" "\[VM38CD-SDL\] resident_mod16_20_pcode_formulas ok=1 quota=8 g2r=300 r2g=150 dev=9 qual=3/3 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL V44 Bit-Exact Main.exe mod21..mod26 Final Module Formulas" "\[VM38CD-SDL\] resident_mod21_26_pcode_formulas ok=1 tiles=42\(7x6\) fmt=1185 sub=[1-5] rout=1 allow=4 dma=16 ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL V45 Live V40-V44 Formula Integration in AI/Turn/Kassen Loops" "\[VM38CD-SDL\] resident_v40_44_live_integration ok=1 dom75=[1-9][0-9]* cmdq=[0-9]+ wardip=[0-9]+ cyc=[1-9][0-9]* kcmd=[1-9][0-9]* gstep=[1-9][0-9]* ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
-check "VM38CD-SDL V80 1:1 Pure-C Decomp Batch 1-35 (1928/1928 VM Oracle Bit-Exact, 91.03%, mod06/mod24/mod25 100%, 16/27 >= 90%, ALL 27/27 >= 80%)" "\[VM38CD-SDL\] resident_v46_pcode_1to1_oracle ok=1 pass=1928/1928 fail=0 inst=1928 first_fail=none\(vm=0,c=0\) ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
+check "VM38CD-SDL V81 1:1 Pure-C Decomp Batch 1-36 (2013/2013 VM Oracle Bit-Exact, 95.04%, 5/27 at 100%, 16/27 >= 95%, 26/27 >= 90%, ALL 27/27 >= 85%)" "\[VM38CD-SDL\] resident_v46_pcode_1to1_oracle ok=1 pass=2013/2013 fail=0 inst=2013 first_fail=none\(vm=0,c=0\) ret_st=YIELD efc=1 unh=0" --vm38cd-sdl-selftest
 check "VM38CD-SDL selftest summary"              "\[VM38CD-SDL-SELFTEST\] ALL PASS" --vm38cd-sdl-selftest
 
 

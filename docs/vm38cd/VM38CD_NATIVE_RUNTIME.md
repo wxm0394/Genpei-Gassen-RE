@@ -1306,3 +1306,9 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Added `vm38cd_call_pcode_ostk()` (`include/vm38cd.h`, `src/vm38cd.c`) + `call_sub_ostk()` (`src/pcode_decomp.c`) to preserve caller `bp`/`sp` and share `vm->ostk` on P-Code sub-calls.
 - Harvested **+92 bit-exact 1:1 pure-C functions** (`#1837..#1928`) across 23 modules in `src/pcode_decomp.c`.
 - Total 1:1 pure-C coverage reached **`1,928 / 2,118 (91.03%)`** (`3/27` at 100%, `16/27` >= 90%, **ALL `27/27` >= 80%**), verified **`pass=1928/1928 fail=0 inst=1928`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21134 native_calls=1381 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
+
+### V81 (Batch 36 — 116 Authentic 16-bit x86 HALs + 3 `0xE6` Opcodes + 95.04% / 5/27 at 100%, 16/27 >= 95%, 26/27 >= 90%, ALL 27/27 >= 85%)
+- Implemented all 3 remaining `0xE6` extended P-Code opcodes in `src/vm38cd.c` (`E6:5B` `INC_L_B`, `E6:8D` `ADDF_G_B`, `E6:92` `ADDF_L_16_B`), bringing `UNHANDLED_OP` to **0**.
+- Added **116 authentic 16-bit x86 HAL thunks** in `src/vm38cd_hal.c` (total `592` registered natives).
+- Harvested **+85 bit-exact 1:1 pure-C functions** (`#1929..#2013`) across 24 modules in `src/pcode_decomp.c` (plus indirect-call `_cs`/`_ip` fix in `decomp_2078_625e` and compare-pop fix in `decomp_1055_22fa`).
+- Total 1:1 pure-C coverage reached **`2,013 / 2,118 (95.04%)`** (`5/27` at 100%: `mod01`/`mod06`/`mod16`/`mod24`/`mod25`; `16/27` >= 95%; `26/27` >= 90%; **ALL `27/27` >= 85%**), verified **`pass=2013/2013 fail=0 inst=2013`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21134 native_calls=1381 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.

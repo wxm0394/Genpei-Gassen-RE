@@ -1416,6 +1416,47 @@ static Vm38cdStatus exec_ext_e6(Vm38cd *vm, Vm38cdFrame *fr, uint8_t sub, uint32
             st = push_l(vm, ((uint32_t)vm->ds << 16) | (uint32_t)off);
             break;
         }
+        case 0x5B: { /* INC_L_B: tmp = (int16_t)(int8_t)SS:[bp + (u8-256)]; SS:[...]++ */
+            int loc = (int)vm->ram[p++] - 256;
+            uint16_t addr = (uint16_t)((int)vm->bp + loc);
+            int8_t old_v = (int8_t)vm38cd_rd8(vm, vm->ds, addr);
+            vm->tmp = (uint32_t)(uint16_t)(int16_t)old_v;
+            vm38cd_wr8(vm, vm->ds, addr, (uint8_t)(old_v + 1));
+            break;
+        }
+        case 0x8D: { /* ADDF_G_B: far ptr global post-add s8 -> tmp=lo, tmp_seg=hi, [g] += s8 */
+            uint8_t idx = vm->ram[p++];
+            int16_t d = (int16_t)(int8_t)vm->ram[p++];
+            uint32_t mlin = mod->seg_base + (uint32_t)mod->meta_off;
+            uint8_t near_cnt = vm->ram[mlin + 1u];
+            uint16_t gseg, goff;
+            if (idx < near_cnt) {
+                gseg = vm->ds;
+                goff = rd_le16(vm->ram + mlin + 4u + (uint32_t)idx * 2u);
+            } else {
+                uint32_t flin = mlin + 4u + ((uint32_t)idx * 2u - (uint32_t)near_cnt) * 2u;
+                goff = rd_le16(vm->ram + flin);
+                gseg = rd_le16(vm->ram + flin + 2u);
+            }
+            uint16_t lo = vm38cd_rd16(vm, gseg, goff);
+            uint16_t hi = vm38cd_rd16(vm, gseg, (uint16_t)(goff + 2u));
+            vm->tmp = (uint32_t)lo;
+            vm->tmp_seg = hi;
+            vm38cd_wr16(vm, gseg, goff, (uint16_t)(lo + (uint16_t)d));
+            break;
+        }
+        case 0x92: { /* ADDF_L_16_B: far ptr local (bp + (u16<<1)) post-add s8 */
+            uint16_t disp = (uint16_t)(rd_le16(vm->ram + p) << 1);
+            p += 2u;
+            int16_t d = (int16_t)(int8_t)vm->ram[p++];
+            uint16_t addr = (uint16_t)(vm->bp + disp);
+            uint16_t lo = vm38cd_rd16(vm, vm->ds, addr);
+            uint16_t hi = vm38cd_rd16(vm, vm->ds, (uint16_t)(addr + 2u));
+            vm->tmp = (uint32_t)lo;
+            vm->tmp_seg = hi;
+            vm38cd_wr16(vm, vm->ds, addr, (uint16_t)(lo + (uint16_t)d));
+            break;
+        }
         case 0x64: { /* POSTINC_LCL_W_16: tmp = SS:[bp + (imm16<<1)]; SS:[bp + (imm16<<1)] = tmp + 1 */
             uint16_t disp = (uint16_t)(rd_le16(vm->ram + p) << 1);
             p += 2u;
