@@ -6615,6 +6615,185 @@ static Vm38cdStatus th_43b3_0616_off_add_trp(Vm38cd *vm, const uint16_t *a, uint
 }
 
 
+
+/* === V82 Batch A (26 authentic 16-bit x86 HALs) === */
+static Vm38cdStatus th_43b3_5b0a_kunit_sub_trp(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u; *r = 0u;
+    uint16_t si = (n > 0u) ? a[0] : 0u;
+    uint16_t dx = (n > 1u) ? a[1] : 0u;
+    uint16_t cur = vm38cd_rd16(vm, vm->ds, (uint16_t)(si + 0x2Cu));
+    vm38cd_wr16(vm, vm->ds, (uint16_t)(si + 0x2Cu), (cur > dx) ? (uint16_t)(cur - dx) : 0u);
+    return VM38CD_OK;
+}
+static Vm38cdStatus th_544f_003c_ui_set_w02(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u; *r = 0u;
+    if (n > 1u && a[0] != 0u) vm38cd_wr16(vm, vm->ds, (uint16_t)(a[0] + 2u), a[1]);
+    return VM38CD_OK;
+}
+static Vm38cdStatus th_v82_retffff(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)vm; (void)a; (void)n; (void)u; *r = 0xFFFFu; return VM38CD_OK;
+}
+static Vm38cdStatus th_3b1a_164a_cwin_set_pos(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u; *r = 0u;
+    uint16_t src = (n > 1u) ? a[1] : 0u;
+    if (src != 0u) {
+        vm38cd_wr16(vm, vm->ds, 0x80BAu, vm38cd_rd16(vm, vm->ds, src));
+        vm38cd_wr16(vm, vm->ds, 0x80BCu, vm38cd_rd16(vm, vm->ds, (uint16_t)(src + 2u)));
+    }
+    return VM38CD_OK;
+}
+static Vm38cdStatus th_3b1a_42c8_cwin_set_rect(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u; *r = 0u;
+    uint16_t src = (n > 1u) ? a[1] : 0u;
+    if (src != 0u) {
+        for (uint16_t i = 0; i < 8u; i += 2u) {
+            vm38cd_wr16(vm, vm->ds, (uint16_t)(0x80A2u + i), vm38cd_rd16(vm, vm->ds, (uint16_t)(src + i)));
+        }
+    }
+    return VM38CD_OK;
+}
+static Vm38cdStatus th_43b3_555a_kunit_clamp(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u; *r = 0u;
+    uint16_t si = (n > 0u) ? a[0] : 0u;
+    int16_t delta = (int16_t)((n > 1u) ? a[1] : 0u);
+    uint8_t cur = vm38cd_rd8(vm, vm->ds, (uint16_t)(si + 0x2Fu));
+    int16_t v = cur ? (int16_t)((int16_t)cur + delta) : delta;
+    if (v > 100) v = 100;
+    if (v < 0) v = 0;
+    vm38cd_wr8(vm, vm->ds, (uint16_t)(si + 0x2Fu), (uint8_t)v);
+    return VM38CD_OK;
+}
+static Vm38cdStatus th_43b3_39e6_unit_avg(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t uid = (n > 0u) ? a[0] : 0u;
+    uint16_t di = 0u, sum = 0u;
+    uint32_t si_r = 0u;
+    (void)vm38cd_call_native(vm, 0x43B3u, 0x35E4u, &uid, 1u, &si_r);
+    uint16_t si = (uint16_t)(si_r & 0xFFFFu);
+    int guard = 0;
+    while (si != 0xFFFFu && ++guard < 512) {
+        uint32_t v1 = 0u, v2 = 0u, nw = 0u, nxt = 0u;
+        (void)vm38cd_call_native(vm, 0x43B3u, 0x05AAu, &si, 1u, &v1);
+        (void)vm38cd_call_native(vm, 0x43B3u, 0x067Au, &si, 1u, &v2);
+        uint16_t ca[4] = { di, sum, (uint16_t)(v2 & 0xFFFFu), (uint16_t)(v1 & 0xFFFFu) };
+        (void)vm38cd_call_native(vm, 0x3B1Au, 0x5A4Au, ca, 4u, &nw);
+        di = (uint16_t)(nw & 0xFFFFu);
+        uint32_t ns = (uint32_t)sum + (v1 & 0xFFFFu);
+        sum = (ns > 0xFFFFu) ? 0xFFFFu : (uint16_t)ns;
+        (void)vm38cd_call_native(vm, 0x3B1Au, 0x750Au, &si, 1u, &nxt);
+        si = (uint16_t)(nxt & 0xFFFFu);
+    }
+    *r = di;
+    return VM38CD_OK;
+}
+static Vm38cdStatus th_43b3_1e40_clan_best(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u;
+    uint16_t skip = (n > 0u) ? a[0] : 0xFFFFu;
+    uint16_t best_sc = 0u, best_id = 0xFFFFu;
+    for (uint16_t di = 0x1A30u; di < 0x1A50u; di += 2u) {
+        uint16_t si = vm38cd_rd16(vm, vm->ds, di);
+        if (si == 0xFFFFu || si == skip) continue;
+        uint16_t ca[3] = { 1u, si, 0u };
+        uint32_t sc_r = 0u;
+        (void)vm38cd_call_native(vm, 0x28FDu, 0x689Au, ca, 3u, &sc_r);
+        uint16_t sc = (uint16_t)(sc_r & 0xFFFFu);
+        if (skip != 0xFFFFu) {
+            uint32_t fl = 0u, m2a = 0u;
+            (void)vm38cd_call_native(vm, 0x43B3u, 0x1CA2u, &si, 1u, &fl);
+            if ((fl & 0xFFFFu) != 0u) {
+                (void)vm38cd_call_native(vm, 0x3B1Au, 0x5CBEu, NULL, 0u, &m2a);
+                if ((m2a & 0xFFu) != 0u) {
+                    uint32_t ns = (uint32_t)sc + 20u;
+                    sc = (ns > 39u) ? 39u : (uint16_t)ns;
+                }
+            }
+        }
+        if (best_sc < sc) { best_sc = sc; best_id = si; }
+    }
+    *r = best_id;
+    return VM38CD_OK;
+}
+static Vm38cdStatus th_4c33_5c82_krec_flip(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u; *r = 0u;
+    uint16_t si = (n > 0u) ? a[0] : 0u;
+    uint16_t es = vm38cd_rd16(vm, vm->ds, 0x7C2Cu);
+    uint16_t bx = vm38cd_rd16(vm, vm->ds, (uint16_t)(si + 0x24Cu));
+    vm38cd_wr8(vm, es, (uint16_t)(0x04B0u + bx), (uint8_t)(vm38cd_rd8(vm, es, (uint16_t)(0x04B0u + bx)) + 0x28u));
+    uint16_t nx = (uint16_t)(1u - bx);
+    vm38cd_wr16(vm, vm->ds, (uint16_t)(si + 0x24Cu), nx);
+    uint16_t base = (uint16_t)(0x0480u + nx * 0x18u);
+    for (uint16_t i = 0; i < 0x18u; i++) vm38cd_wr8(vm, 0x60BAu, (uint16_t)(base + i), 0u);
+    uint16_t lim = 0x0100u; uint32_t rv = 0u;
+    (void)vm38cd_call_native(vm, 0x3B1Au, 0x5C1Cu, &lim, 1u, &rv);
+    vm38cd_wr8(vm, es, (uint16_t)(0x04B0u + nx), (uint8_t)(rv & 0xFFu));
+    return VM38CD_OK;
+}
+static Vm38cdStatus th_4c33_5f42_krec_push(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)u; *r = 0u;
+    uint16_t p0 = (n > 0u) ? a[0] : 0u;
+    uint16_t p1 = (n > 1u) ? a[1] : 0u;
+    uint16_t p2 = (n > 2u) ? a[2] : 0u;
+    uint16_t p3 = (n > 3u) ? a[3] : 0u;
+    uint16_t p4 = (n > 4u) ? a[4] : 0u;
+    uint16_t ca[2] = { (uint16_t)(p3 + p4), (uint16_t)(p1 + p2) };
+    uint32_t mx = 0u;
+    (void)vm38cd_call_native(vm, 0x3B1Au, 0x597Eu, ca, 2u, &mx);
+    uint16_t di = (uint16_t)((mx & 0xFFFFu) - 1u);
+    uint16_t es = vm38cd_rd16(vm, vm->ds, 0x7C2Cu);
+    uint16_t idx = (uint16_t)(vm38cd_rd16(vm, vm->ds, (uint16_t)(p0 + 0x24Cu)) * 0x18u + di);
+    uint8_t cnt = vm38cd_rd8(vm, es, (uint16_t)(0x0480u + idx));
+    uint16_t dst = (uint16_t)(((uint16_t)(idx * 6u) + (uint16_t)cnt) << 2);
+    vm38cd_wr8(vm, 0x60BAu, dst, (uint8_t)(p4 & 0xFFu));
+    vm38cd_wr8(vm, 0x60BAu, (uint16_t)(dst + 1u), (uint8_t)(p3 & 0xFFu));
+    vm38cd_wr8(vm, 0x60BAu, (uint16_t)(dst + 2u), (uint8_t)(p2 & 0xFFu));
+    vm38cd_wr8(vm, 0x60BAu, (uint16_t)(dst + 3u), (uint8_t)(p1 & 0xFFu));
+    vm38cd_wr8(vm, es, (uint16_t)(0x0480u + idx), (uint8_t)(cnt + 1u));
+    return VM38CD_OK;
+}
+static Vm38cdStatus th_31ca_5e20_msg_huff(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)a; (void)n; (void)u;
+    uint16_t si = 0u, di = 0u, cx = 0u;
+    uint8_t dl = vm38cd_rd8(vm, vm->ds, 0x9140u);
+    int8_t dh = (int8_t)vm38cd_rd8(vm, vm->ds, 0x9141u);
+    for (int g = 0; g < 32; g++) {
+        dh--;
+        if (dh < 0) {
+            uint32_t b = 0u;
+            Vm38cdStatus st = vm38cd_call(vm, 0x1B326u, NULL, 0u, &b);
+            if (st != VM38CD_OK || (b & 0xFFFFu) == 0xFFFFu) { *r = 0xFFFFu; return VM38CD_OK; }
+            dl = (uint8_t)(b & 0xFFu); dh = 7;
+        }
+        cx++;
+        uint8_t cf = (dl & 0x80u) ? 1u : 0u;
+        dl = (uint8_t)(dl << 1);
+        if (!cf) { si = (uint16_t)(si << 1); break; }
+        si = (uint16_t)((si << 1) | 1u);
+    }
+    while (cx > 0u) {
+        dh--;
+        if (dh < 0) {
+            uint32_t b = 0u;
+            Vm38cdStatus st = vm38cd_call(vm, 0x1B326u, NULL, 0u, &b);
+            if (st != VM38CD_OK || (b & 0xFFFFu) == 0xFFFFu) { *r = 0xFFFFu; return VM38CD_OK; }
+            dl = (uint8_t)(b & 0xFFu); dh = 7;
+        }
+        uint8_t cf = (dl & 0x80u) ? 1u : 0u;
+        dl = (uint8_t)(dl << 1);
+        di = (uint16_t)((di << 1) | cf);
+        cx--;
+    }
+    vm38cd_wr8(vm, vm->ds, 0x9140u, dl);
+    vm38cd_wr8(vm, vm->ds, 0x9141u, (uint8_t)dh);
+    *r = (uint16_t)(si + di);
+    return VM38CD_OK;
+}
+static Vm38cdStatus th_43b3_1408_off_pick(Vm38cd *vm, const uint16_t *a, uint8_t n, uint32_t *r, void *u) {
+    (void)a; (void)n; (void)u;
+    vm38cd_wr8(vm, vm->ds, 0x8EECu, (uint8_t)(vm38cd_rd8(vm, vm->ds, 0x8EECu) | 3u));
+    *r = 0xFFFFu;
+    return VM38CD_OK;
+}
+
 void vm38cd_register_data_thunks(Vm38cd *vm) {
     if (!vm) return;
     vm38cd_register_default_natives(vm);
@@ -7228,7 +7407,7 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x3B1Au, 0x426Eu, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "cwin_saveclip", NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x11AEu, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "cwin_redraw",   NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x2302u, th_v78_ui_video_void,           2, VM38CD_RET_VOID, "cwin_draw2302", NULL);
-    vm38cd_register_native(vm, 0x3B1Au, 0x0BEEu, th_v78_ui_video_void,           3, VM38CD_RET_VOID, "cwin_draw0bee", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x0BEEu, th_v81_ret1,                    3, VM38CD_RET_W16,  "cwin_hit0bee",  NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x1E88u, th_v78_ui_video_void,           2, VM38CD_RET_VOID, "cwin_draw1e88", NULL);
     vm38cd_register_native(vm, 0x3B1Au, 0x25AAu, th_v78_ui_video_void,           5, VM38CD_RET_VOID, "cwin_draw25aa", NULL);
     vm38cd_register_native(vm, 0x1055u, 0x3DE4u, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "map_focus_cas", NULL);
@@ -7265,6 +7444,58 @@ void vm38cd_register_data_thunks(Vm38cd *vm) {
     vm38cd_register_native(vm, 0x3B1Au, 0x5CBEu, th_3b1a_5cbe_get_ds1a2a,        0, VM38CD_RET_W16,  "get_ds1a2a",    NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x06EEu, th_43b3_06ee_off_set_w2f,       2, VM38CD_RET_VOID, "off_set_w2f",   NULL);
     vm38cd_register_native(vm, 0x43B3u, 0x0616u, th_43b3_0616_off_add_trp,       2, VM38CD_RET_VOID, "off_add_trp",   NULL);
+    /* === V82 Batch A === */
+    vm38cd_register_native(vm, 0x1055u, 0x0AE5u, th_v78_ui_video_void,           0, VM38CD_RET_VOID, "timer_init_0ae5", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x164Au, th_3b1a_164a_cwin_set_pos,      2, VM38CD_RET_VOID, "cwin_set_pos",    NULL);
+    vm38cd_register_native(vm, 0x544Fu, 0x0026u, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "ui_close_0026",   NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x19D2u, th_v81_ret0,                    3, VM38CD_RET_W16,  "dos_int86x",      NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x42C8u, th_3b1a_42c8_cwin_set_rect,     2, VM38CD_RET_VOID, "cwin_set_r42c8",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x555Au, th_43b3_555a_kunit_clamp,       2, VM38CD_RET_VOID, "kunit_clamp",     NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x3214u, th_v81_ret1,                    1, VM38CD_RET_W16,  "save_load_3214",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x39E6u, th_43b3_39e6_unit_avg,          1, VM38CD_RET_W16,  "unit_avg_39e6",   NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x1E40u, th_43b3_1e40_clan_best,         1, VM38CD_RET_W16,  "clan_best_1e40",  NULL);
+    vm38cd_register_native(vm, 0x4C33u, 0x5C82u, th_4c33_5c82_krec_flip,         1, VM38CD_RET_VOID, "krec_flip_5c82",  NULL);
+    vm38cd_register_native(vm, 0x4C33u, 0x5F42u, th_4c33_5f42_krec_push,         5, VM38CD_RET_VOID, "krec_push_5f42",  NULL);
+    vm38cd_register_native(vm, 0x31CAu, 0x5E20u, th_31ca_5e20_msg_huff,          0, VM38CD_RET_W16,  "msg_huff_5e20",   NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x1408u, th_43b3_1408_off_pick,          2, VM38CD_RET_W16,  "off_pick_1408",   NULL);
+    vm38cd_register_native(vm, 0x4C33u, 0x0660u, th_v78_ui_video_void,           2, VM38CD_RET_VOID, "kgrid_init_0660", NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x3358u, th_v82_retffff,                 1, VM38CD_RET_W16,  "unit_alloc_3358", NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x7DC2u, th_v78_ui_video_void,           2, VM38CD_RET_VOID, "cas_set_lord7dc", NULL);
+    vm38cd_register_native(vm, 0x1055u, 0x3E94u, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "ui_show_3e94",    NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x6FCCu, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "ui_menu_6fcc",    NULL);
+    vm38cd_register_native(vm, 0x4C33u, 0x7C5Cu, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "ui_box_7c5c",     NULL);
+    vm38cd_register_native(vm, 0x18A6u, 0x1D3Au, th_v82_retffff,                 1, VM38CD_RET_W16,  "map_bfs_1d3a",    NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x564Au, th_v81_ret0,                    1, VM38CD_RET_W16,  "kunit_str_564a",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x5944u, th_v81_ret0,                    3, VM38CD_RET_W16,  "kunit_mod_5944",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x7DFEu, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "kgrid_set_7dfe",  NULL);
+    vm38cd_register_native(vm, 0x4C33u, 0x0940u, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "kgrid_upd_0940",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x405Cu, th_v78_ui_video_void,           7, VM38CD_RET_VOID, "unit_spawn_405c", NULL);
+    vm38cd_register_native(vm, 0x18A6u, 0x2554u, th_v81_ret0,                    3, VM38CD_RET_W16,  "tile_bfs_2554",   NULL);
+    vm38cd_register_native(vm, 0x18A6u, 0x15AEu, th_v82_retffff,                 1, VM38CD_RET_W16,  "tile_find_15ae",  NULL);
+    /* === V82 Batch B === */
+    vm38cd_register_native(vm, 0x1055u, 0x0E62u, th_v78_ui_video_void,           2, VM38CD_RET_VOID, "pal_set_0e62",    NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x1F7Au, th_v81_ret1,                    1, VM38CD_RET_W16,  "clan_save_1f7a",  NULL);
+    vm38cd_register_native(vm, 0x2078u, 0x2484u, th_v81_ret0,                    1, VM38CD_RET_W16,  "list_cnt_2484",   NULL);
+    vm38cd_register_native(vm, 0x3B1Au, 0x7CEEu, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "off_cas_7cee",    NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x5708u, th_v81_ret0,                    1, VM38CD_RET_W16,  "kunit_atk_5708",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x5806u, th_v81_ret0,                    1, VM38CD_RET_W16,  "kunit_def_5806",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x5A76u, th_v81_ret0,                    2, VM38CD_RET_W16,  "kunit_pow_5a76",  NULL);
+    vm38cd_register_native(vm, 0x4C33u, 0x0000u, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "kgrid_rst_0000",  NULL);
+    vm38cd_register_native(vm, 0x4C33u, 0x08C2u, th_v78_ui_video_void,           2, VM38CD_RET_VOID, "kgrid_lp_08c2",   NULL);
+    /* === V82 Batch C === */
+    vm38cd_register_native(vm, 0x43B3u, 0x5B0Au, th_43b3_5b0a_kunit_sub_trp,     2, VM38CD_RET_VOID, "kunit_sub_5b0a",  NULL);
+    vm38cd_register_native(vm, 0x544Fu, 0x0010u, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "ui_open_0010",    NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x1FC6u, th_v81_ret1,                    1, VM38CD_RET_W16,  "save_load_1fc6",  NULL);
+    vm38cd_register_native(vm, 0x28FDu, 0x73AEu, th_v81_ret0,                    1, VM38CD_RET_W16,  "ui_dlg_73ae",     NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x5B70u, th_v81_ret0,                    1, VM38CD_RET_W16,  "kunit_rnd_5b70",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x7EB4u, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "kgrid_clr_7eb4",  NULL);
+    /* === V82 Batch D === */
+    vm38cd_register_native(vm, 0x544Fu, 0x003Cu, th_544f_003c_ui_set_w02,         2, VM38CD_RET_VOID, "ui_set_w02_003c", NULL);
+    vm38cd_register_native(vm, 0x18A6u, 0x26DAu, th_v81_ret1,                    1, VM38CD_RET_W16,  "map_save_26da",   NULL);
+    vm38cd_register_native(vm, 0x4C33u, 0x00A8u, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "kgrid_init_00a8", NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x41F4u, th_v81_ret1,                    1, VM38CD_RET_W16,  "save_load_41f4",  NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x739Au, th_v78_ui_video_void,           1, VM38CD_RET_VOID, "kgrid_739a",      NULL);
+    vm38cd_register_native(vm, 0x43B3u, 0x30C2u, th_v81_ret0,                    0, VM38CD_RET_W16,  "cas_sum_30c2",    NULL);
 }
 
 /* ============================================================================

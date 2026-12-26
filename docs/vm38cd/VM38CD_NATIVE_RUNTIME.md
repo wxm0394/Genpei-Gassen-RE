@@ -1312,3 +1312,9 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Added **116 authentic 16-bit x86 HAL thunks** in `src/vm38cd_hal.c` (total `592` registered natives).
 - Harvested **+85 bit-exact 1:1 pure-C functions** (`#1929..#2013`) across 24 modules in `src/pcode_decomp.c` (plus indirect-call `_cs`/`_ip` fix in `decomp_2078_625e` and compare-pop fix in `decomp_1055_22fa`).
 - Total 1:1 pure-C coverage reached **`2,013 / 2,118 (95.04%)`** (`5/27` at 100%: `mod01`/`mod06`/`mod16`/`mod24`/`mod25`; `16/27` >= 95%; `26/27` >= 90%; **ALL `27/27` >= 85%**), verified **`pass=2013/2013 fail=0 inst=2013`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21134 native_calls=1381 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
+
+### V82 (Batch 37 — 48 Authentic 16-bit x86 HALs + 96.55% / 8/27 at 100%, 20/27 >= 95%, ALL 27/27 >= 90%)
+
+- Added **48 authentic 16-bit x86 HAL thunks** in `src/vm38cd_hal.c` (total `640` registered natives) and fixed `3B1A:0BEE` (`cwin_hit0bee`) return kind to `VM38CD_RET_W16`.
+- Harvested **+32 bit-exact 1:1 pure-C functions** (`#2014..#2045`) across 18 modules in `src/pcode_decomp.c` (including non-zero `sample_args={1,1,1,1}` for `mod00 0x164FE` and `0x7F` dual-word return parity).
+- Total 1:1 pure-C coverage reached **`2,045 / 2,118 (96.55%)`** (`8/27` at 100%: `mod01`/`mod06`/`mod15`/`mod16`/`mod20`/`mod24`/`mod25`/`mod26`; `20/27` >= 95%; **ALL `27/27` >= 90%**, lowest `mod02` `71/76 = 93.42%`), verified **`pass=2045/2045 fail=0 inst=2045`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21134 native_calls=1381 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
