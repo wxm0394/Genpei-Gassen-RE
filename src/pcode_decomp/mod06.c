@@ -59,9 +59,9 @@ Vm38cdStatus decomp_18a6_6552(Vm38cd *vm, const uint16_t *args,
                                      uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)args; (void)nargs; (void)ud;
     uint32_t r = 0u;
-    Vm38cdStatus st = decomp_18a6_5d04(vm, NULL, 0u, &r, NULL);
+    Vm38cdStatus st = decomp_18a6_5d04_init_rect_91ba(vm, NULL, 0u, &r, NULL);
     if (st != VM38CD_OK) return st;
-    st = decomp_18a6_5d1a(vm, NULL, 0u, &r, NULL);
+    st = decomp_18a6_5d1a_init_ds91ac(vm, NULL, 0u, &r, NULL);
     if (out_ret) *out_ret = r;
     return st;
 }

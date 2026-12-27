@@ -75,35 +75,104 @@ Vm38cdStatus NAME(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out
     return VM38CD_OK; \
 }
 
+/* Shared stack-VM frame & call deduplication macros for hotspot modules */
+#define PCODE_BP_ADDR(OFF)       ((uint16_t)((int)vm->bp + (OFF)))
+#define PCODE_BP_RD16(OFF)       vm38cd_rd16(vm, vm->ss, PCODE_BP_ADDR(OFF))
+#define PCODE_BP_WR16(OFF, VAL)  vm38cd_wr16(vm, vm->ss, PCODE_BP_ADDR(OFF), (VAL))
+#define PCODE_PUSH_BP16(OFF)     do { stk[sp++] = PCODE_BP_RD16(OFF); } while (0)
+#define PCODE_PUSH_BP_ADDR(OFF)  do { stk[sp++] = PCODE_BP_ADDR(OFF); } while (0)
+#define PCODE_POP_BP16(OFF)      do { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; PCODE_BP_WR16((OFF), _w); } while (0)
+#define PCODE_PEEK_BP16(OFF)     do { PCODE_BP_WR16((OFF), (sp > 0) ? stk[sp - 1] : 0u); } while (0)
+
+#define PCODE_FRAME_PROLOGUE(STK_CAP, FRAME_SZ) \
+    uint16_t stk[(STK_CAP)]; int sp = 0; int _guard = 0; (void)_guard; \
+    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp; \
+    uint16_t _nbp = (uint16_t)(_saved_sp - (uint16_t)nargs * 2u - 6u); \
+    uint16_t _nsp = (uint16_t)(_nbp - (uint16_t)(FRAME_SZ)); \
+    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]); \
+    for (uint16_t _o = 0; _o < (uint16_t)(FRAME_SZ); _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u); \
+    vm->bp = _nbp; vm->sp = _nsp
+
+#define PCODE_CALL_SUB0(CS, IP) \
+    do { st = call_sub(vm, (CS), (IP), NULL, 0u, &cr); \
+         if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } } while (0)
+
+#define PCODE_CALL_SUB_POP(CS, IP, N) \
+    do { uint16_t _ca[16] = {0}; int _an = (sp < (N)) ? sp : (N); \
+         for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; \
+         st = call_sub(vm, (CS), (IP), _ca, (uint8_t)_an, &cr); \
+         if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } } while (0)
+
+#define PCODE_CALL_SUB_POP_EXACT(CS, IP, N) \
+    do { uint16_t _ca[16] = {0}; \
+         for (int _k = 0; _k < (N); _k++) _ca[_k] = (sp > 0) ? stk[--sp] : 0u; \
+         st = call_sub(vm, (CS), (IP), _ca, (N), &cr); \
+         if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } } while (0)
+
+#define PCODE_CALL_SUB_POP_SAFE(CS, IP, N) \
+    do { uint16_t _ca[(N)] = {0}; int _n = (sp < (N)) ? sp : (N); \
+         for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); \
+         st = call_sub(vm, (CS), (IP), _ca, (uint8_t)_n, &cr); \
+         if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } } while (0)
+
+#define PCODE_CALL_SUB_POP_NOFRAME(CS, IP, N) \
+    do { uint16_t _ca[(N)] = {0}; int _n = (sp < (N)) ? sp : (N); \
+         for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); \
+         st = call_sub(vm, (CS), (IP), _ca, (uint8_t)_n, &cr); \
+         if (st != VM38CD_OK) return st; } while (0)
+
+#define PCODE_CALL_OSTK(CS, IP, N, STK_CAP, RET_KIND) \
+    do { uint16_t _ca[16] = {0}; int _an = (sp < (N)) ? sp : (N); \
+         for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; \
+         st = call_sub_ostk(vm, (CS), (IP), _ca, (uint8_t)_an, stk, &sp, (STK_CAP), (RET_KIND)); \
+         if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } } while (0)
+
+#define DEF_RET_CONST(NAME, VAL) \
+Vm38cdStatus NAME(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { \
+    (void)vm; (void)args; (void)nargs; (void)ud; \
+    if (out_ret) *out_ret = (VAL); \
+    return VM38CD_OK; \
+}
+
+#define DEF_CRECT_4ARG(NAME, DS_OFF, X0, Y0, X1, Y1) \
+Vm38cdStatus NAME(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { \
+    (void)args; (void)nargs; (void)ud; \
+    uint16_t cargs[5] = { (DS_OFF), (X0), (Y0), (X1), (Y1) }; \
+    uint32_t r = 0u; \
+    Vm38cdStatus st = vm38cd_call_native(vm, 0x3B1Au, 0x001Au, cargs, 5u, &r); \
+    if (out_ret) *out_ret = r; \
+    return st; \
+}
+
 /* Per-module 1:1 decompiled function prototypes (2,118 functions across mod00..mod26) */
 
-/* mod00 */
-Vm38cdStatus decomp_1055_1b2c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_24a0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+/* mod00 (mod00_campaign_ui: Campaign UI, Castle/Unit Queries & Dialogs) */
+Vm38cdStatus decomp_1055_1b2c_collect_faction_castles(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_24a0_unit_ctrl_lookup(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_6fd0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_704a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_77a4(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_7786(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_7968(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_6ec2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_7314(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_7744(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_7a4a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_6634(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_5c46(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_74bc(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_1ab6(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_1fa4(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_2828(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_5906(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_5de2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_6602(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_72fe(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_772e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_7a34(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_6f32(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_7336(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_7772(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_77a4_count_u16_sentinels(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_7786_fill_u16_ffff(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_7968_noop_stub(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_6ec2_ret_zero(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_7314_ret_zero(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_7744_ret_zero(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_7a4a_ret_zero(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_6634_set_obj_w06(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_5c46_set_obj_flag3e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_74bc_swap_obj_w00(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_1ab6_init_rect_7d80(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_1fa4_init_rect_7d8a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_2828_init_rect_7d98(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_5906_init_rect_7fe8(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_5de2_init_rect_8020(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_6602_init_rect_8028(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_72fe_init_rect_803a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_772e_init_rect_804c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_7a34_init_rect_805c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_6f32_init_list_8030(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_7336_init_list_8044(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_7772_init_list_8054(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_7a60(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_1f9a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_281e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
@@ -449,16 +518,16 @@ Vm38cdStatus decomp_1055_6220(Vm38cd *vm, const uint16_t *args, uint8_t nargs, u
 Vm38cdStatus decomp_1055_62ce(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_6456(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 
-/* mod01 */
-Vm38cdStatus decomp_1055_2458(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_6558(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_732a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_794c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_255c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_665c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_7a54(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_66de(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_1055_77c4(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+/* mod01 (mod01_window_input: Window/List Controls, Input Polling & BGM) */
+Vm38cdStatus decomp_1055_2458_reset_vtable_6056(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_6558_calc_scroll_thumb(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_732a_fwd_cas_circ(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_794c_draw_list_row_alt(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_255c_sync_dialog_show(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_665c_scan_clamp_u16_arr(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_7a54_fwd_43b3_429a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_66de_draw_kanji_diag(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_1055_77c4_court_rank_dlg_ctor(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_1b58(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_1d04(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_202a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
@@ -762,17 +831,17 @@ Vm38cdStatus decomp_3b1a_6f94(Vm38cd *vm, const uint16_t *args, uint8_t nargs, u
 Vm38cdStatus decomp_43b3_4ab2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_43b3_4ca6(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 
-/* mod02 */
-Vm38cdStatus decomp_18a6_5d1a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_3b52(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_2b7e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_6b5e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_0390(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_2b68(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_2cfe(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_4ebc(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_2cf4(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_2e04(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+/* mod02 (mod02_battle_units: Battle/Kassen Units, Combat Audio & Text) */
+Vm38cdStatus decomp_18a6_5d1a_init_ds91ac(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_3b52_noop_stub(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_2b7e_is_mode_1a5d_zero(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_6b5e_set_obj_w21(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_0390_init_rect_807e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_2b68_init_rect_9154(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_2cfe_init_rect_915c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_4ebc_init_rect_9188(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_2cf4_wrap_init_rect_9154(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_2e04_wrap_init_rect_915c(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_1d44(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_228e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_22b2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
@@ -982,14 +1051,14 @@ Vm38cdStatus decomp_18a6_3002(Vm38cd *vm, const uint16_t *args, uint8_t nargs, u
 Vm38cdStatus decomp_18a6_3aca(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_18a6_3ff6(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 
-/* mod03 */
-Vm38cdStatus decomp_18a6_5d04(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_6b52(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_2a4e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_067e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_0056(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_4674(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_30f8(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+/* mod03 (mod03_officer_mgmt: Officer Training, Castle Shuffling & Turn Messages) */
+Vm38cdStatus decomp_18a6_5d04_init_rect_91ba(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_6b52_get_obj_w21(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_2a4e_clear_obj_w15(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_067e_init_rect_808e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_0056_init_list_8074(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_4674_wrap_3b1a_72c6_45(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_30f8_update_active_unit(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_1acc(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_1afc(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_71be(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
@@ -1108,19 +1177,19 @@ Vm38cdStatus decomp_18a6_2bd2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, u
 Vm38cdStatus decomp_18a6_2cda(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_18a6_3bb8(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 
-/* mod04 */
+/* mod04 (mod04_clan_ledger: Clan Flags, Castle/Officer Ledger & Rolls) */
 Vm38cdStatus decomp_18a6_002e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_335e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_02c4(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_5d60(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_5d48(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_5d54(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_2ba8(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_28b0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_3368(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_56c0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_0038(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_18a6_0048(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_335e_fwd_18a6_2e0e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_02c4_noop_stub(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_5d60_get_flag_3f68(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_5d48_set_flag_3f68_on(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_5d54_set_flag_3f68_off(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_2ba8_is_mode_1a5d_3(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_28b0_init_rect_9038(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_3368_init_rect_9170(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_56c0_init_rect_91a0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_0038_check_clan_1a51(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_18a6_0048_is_clan_flag_1c2a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_283e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_72d2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_7702(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
@@ -1702,17 +1771,17 @@ Vm38cdStatus decomp_28fd_3cf2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, u
 Vm38cdStatus decomp_28fd_05be(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_28fd_54fe(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 
-/* mod16 */
-Vm38cdStatus decomp_28fd_180e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_28fd_0000(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_28fd_3d68(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_28fd_28f2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_28fd_5058(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_28fd_147a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_28fd_3ef2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_28fd_23d2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_28fd_4dca(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
-Vm38cdStatus decomp_28fd_0b44(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+/* mod16 (mod16_turn_events: Turn Quota, Planar Tile Blit & Strategic Events) */
+Vm38cdStatus decomp_28fd_180e_turn_clan_quota(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_28fd_0000_init_rect_9288(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_28fd_3d68_init_rect_93d4(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_28fd_28f2_fmt_officer_name(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_28fd_5058_planar_tile_blit(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_28fd_147a_castle_lord_eligible(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_28fd_3ef2_fmt_msg_158a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_28fd_23d2_rand_clan_off_stat45(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_28fd_4dca_setup_battle_sides(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
+Vm38cdStatus decomp_28fd_0b44_find_castle_pair_target(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_26e6(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_1055_7070(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
 Vm38cdStatus decomp_18a6_3194(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud);
