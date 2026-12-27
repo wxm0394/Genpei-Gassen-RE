@@ -1,8 +1,8 @@
-/* Main.exe 38CD P-Code 1:1 Pure-C Decompilation — mod15 (45 functions) */
+/* Main.exe 38CD P-Code 1:1 Pure-C Decompilation — mod15 (mod15_officer_power: Kassen Officer Avg Power, Court & Lord Checks, 45 functions) */
 #include "../pcode_decomp_internal.h"
 
 /* 10) 28FD:0326 (0x292F6, Mod 15, 37 insns) — kassen_officer_avg_power */
-Vm38cdStatus decomp_28fd_0326(Vm38cd *vm, const uint16_t *args,
+Vm38cdStatus decomp_28fd_0326_kassen_off_avg_power(Vm38cd *vm, const uint16_t *args,
                                      uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
     uint16_t unit_id = (nargs > 0) ? args[0] : 0u;
@@ -36,7 +36,7 @@ Vm38cdStatus decomp_28fd_4fea(Vm38cd *vm, const uint16_t *args, uint8_t nargs, u
 Vm38cdStatus decomp_28fd_60c0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x2F07Au, out_ret); }
 
 /* 379) 28FD:2902 (0x2B8D2, Mod 15, 4 insns) — DS:49E4 = rand(6) via 3B1A:5C1C(6) */
-Vm38cdStatus decomp_28fd_2902(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+Vm38cdStatus decomp_28fd_2902_rand6_ds_49e4(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)args; (void)nargs; (void)ud;
     uint16_t v = call_w16_1(vm, 0x3B1Au, 0x5C1Cu, 6u);
     vm38cd_wr16(vm, vm->ds, 0x49E4u, v);
@@ -49,7 +49,7 @@ Vm38cdStatus decomp_28fd_0e5a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, u
 Vm38cdStatus decomp_28fd_1698(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x929Au, out_ret); }
 
 /* 400) 28FD:1828 (0x2A7F8, Mod 15, 17 insns) — count court slots (0..255) matching clan a0 */
-Vm38cdStatus decomp_28fd_1828(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+Vm38cdStatus decomp_28fd_1828_count_clan_court_slots(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
     uint16_t a0 = (nargs > 0) ? args[0] : 0u;
     uint16_t cnt = 0u;
@@ -65,7 +65,7 @@ Vm38cdStatus decomp_28fd_1828(Vm38cd *vm, const uint16_t *args, uint8_t nargs, u
 }
 
 /* 401) 28FD:2B84 (0x2BB54, Mod 15, 19 insns) — castle a0 lord valid, not busy (7F9A), and stat 0B08 < 30 */
-Vm38cdStatus decomp_28fd_2b84(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+Vm38cdStatus decomp_28fd_2b84_is_castle_lord_ready(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
     uint16_t a0 = (nargs > 0) ? args[0] : 0u;
     uint16_t lord = call_w16_1(vm, 0x43B3u, 0x2278u, a0);
@@ -851,22 +851,16 @@ Vm38cdStatus decomp_28fd_05be(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
 
 Vm38cdStatus decomp_28fd_54fe(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
-    uint16_t stk[1024]; int sp = 0; int _guard = 0; (void)_guard;
-    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
-    uint16_t _nbp = (uint16_t)(_saved_sp - (uint16_t)nargs * 2u - 6u);
-    uint16_t _nsp = (uint16_t)(_nbp - 128u);
-    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
-    for (uint16_t _o = 0; _o < 128u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
-    vm->bp = _nbp; vm->sp = _nsp;
+    PCODE_FRAME_PROLOGUE(1024, 128u);
     int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; int cmp_u = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v; (void)cmp_u;
     uint16_t _lret[32] = {0}; int _lrsp = 0; (void)_lret; (void)_lrsp;
     Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
     if (++_guard > 100000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0000u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (6));
+    PCODE_PUSH_BP_ADDR(6);
     stk[sp++] = 0x7DA8u;
     stk[sp++] = 0x7D66u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x3B1Au, 0x0BEEu, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_OSTK(0x3B1Au, 0x0BEEu, 3, 1024, VM38CD_RET_W16);
     { uint16_t _v = (sp > 0) ? stk[--sp] : 0u; if (_v != 0u) goto L_550F; }
     { uint16_t _v = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)((int)_v + (1)); }
 L_550F: if (++_guard > 100000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }

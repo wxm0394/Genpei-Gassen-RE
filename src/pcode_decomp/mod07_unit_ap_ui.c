@@ -1,38 +1,14 @@
-/* Main.exe 38CD P-Code 1:1 Pure-C Decompilation — mod07 (57 functions) */
+/* Main.exe 38CD P-Code 1:1 Pure-C Decompilation — mod07 (mod07_unit_ap_ui: Unit AP Recalc, Window Attach, Input & Cutscene, 57 functions) */
 #include "../pcode_decomp_internal.h"
 
 /* 64) 2078:1E18 (0x22598, Mod 7, 7 insns) — crect_4arg(&DS:91FA, 16, 280, 376, 216) (V50) */
-Vm38cdStatus decomp_2078_1e18(Vm38cd *vm, const uint16_t *args,
-                                     uint8_t nargs, uint32_t *out_ret, void *ud) {
-    (void)args; (void)nargs; (void)ud;
-    uint16_t cargs[5] = { 0x91FAu, 16u, 280u, 376u, 216u };
-    uint32_t r = 0u;
-    Vm38cdStatus st = vm38cd_call_native(vm, 0x3B1Au, 0x001Au, cargs, 5u, &r);
-    if (out_ret) *out_ret = r;
-    return st;
-}
+DEF_CRECT_4ARG(decomp_2078_1e18_init_rect_91fa, 0x91FAu, 16u, 280u, 376u, 216u)
 
 /* 65) 2078:54F0 (0x25C70, Mod 7, 7 insns) — crect_4arg(&DS:9238, 16, 280, 376, 216) (V50) */
-Vm38cdStatus decomp_2078_54f0(Vm38cd *vm, const uint16_t *args,
-                                     uint8_t nargs, uint32_t *out_ret, void *ud) {
-    (void)args; (void)nargs; (void)ud;
-    uint16_t cargs[5] = { 0x9238u, 16u, 280u, 376u, 216u };
-    uint32_t r = 0u;
-    Vm38cdStatus st = vm38cd_call_native(vm, 0x3B1Au, 0x001Au, cargs, 5u, &r);
-    if (out_ret) *out_ret = r;
-    return st;
-}
+DEF_CRECT_4ARG(decomp_2078_54f0_init_rect_9238, 0x9238u, 16u, 280u, 376u, 216u)
 
 /* 66) 2078:5E9C (0x2661C, Mod 7, 7 insns) — crect_4arg(&DS:924E, 16, 280, 376, 216) (V50) */
-Vm38cdStatus decomp_2078_5e9c(Vm38cd *vm, const uint16_t *args,
-                                     uint8_t nargs, uint32_t *out_ret, void *ud) {
-    (void)args; (void)nargs; (void)ud;
-    uint16_t cargs[5] = { 0x924Eu, 16u, 280u, 376u, 216u };
-    uint32_t r = 0u;
-    Vm38cdStatus st = vm38cd_call_native(vm, 0x3B1Au, 0x001Au, cargs, 5u, &r);
-    if (out_ret) *out_ret = r;
-    return st;
-}
+DEF_CRECT_4ARG(decomp_2078_5e9c_init_rect_924e, 0x924Eu, 16u, 280u, 376u, 216u)
 
 /* 324..328) mod07_seg2078 (+5 -> 9/96) */
 Vm38cdStatus decomp_2078_1e0e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_void_fwd_helper(vm, 0x221BEu, out_ret); }
@@ -46,7 +22,7 @@ Vm38cdStatus decomp_2078_7408(Vm38cd *vm, const uint16_t *args, uint8_t nargs, u
 Vm38cdStatus decomp_2078_7412(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) { (void)args; (void)nargs; (void)ud; return decomp_crect_4arg_helper(vm, 0x927Eu, out_ret); }
 
 /* 543) 2078:4694 (0x24E14, Mod 7, 14 insns): recalc AP for all 81 active units */
-Vm38cdStatus decomp_2078_4694(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
+Vm38cdStatus decomp_2078_4694_recalc_all_unit_ap(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
                                      uint32_t *out_ret, void *user) {
     (void)args; (void)nargs; (void)user;
     uint32_t r = 0u;
@@ -324,19 +300,13 @@ Vm38cdStatus decomp_2078_4c1e(Vm38cd *vm, const uint16_t *args, uint8_t nargs,
 /* 582) 2078:14E0 (0x21C60, Mod 7, 5 insns): 2078:1466(a0) + 2078:148C(a0) */
 Vm38cdStatus decomp_2078_14e0(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
-    uint16_t stk[1024]; int sp = 0; int _guard = 0; (void)_guard;
-    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
-    uint16_t _nbp = (uint16_t)(_saved_sp - (uint16_t)nargs * 2u - 6u);
-    uint16_t _nsp = (uint16_t)(_nbp - 128u);
-    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
-    for (uint16_t _o = 0; _o < 128u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
-    vm->bp = _nbp; vm->sp = _nsp;
+    PCODE_FRAME_PROLOGUE(1024, 128u);
     int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; int cmp_u = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v; (void)cmp_u;
     uint16_t _lret[32] = {0}; int _lrsp = 0; (void)_lret; (void)_lrsp;
     Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { st = call_sub_ostk(vm, 0x2078u, 0x1466u, NULL, 0u, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { st = call_sub_ostk(vm, 0x2078u, 0x148Cu, NULL, 0u, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
     if (out_ret) { *out_ret = (sp > 0) ? stk[sp - 1] : 0u; } vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
@@ -998,7 +968,7 @@ L_5928: if (++_guard > 20000 || sp >= 240) return VM38CD_ERR_STEP_LIMIT;
     if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
     return VM38CD_OK;
     stk[sp++] = 0x80E0u;
-    { uint16_t _ca[9] = {0}; int _n = (sp < 9) ? sp : 9; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x303Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    PCODE_CALL_SUB_POP_NOFRAME(0x3B1Au, 0x303Eu, 9);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
     stk[sp++] = ((nargs > 4u) ? args[4] : 0u);
@@ -1038,7 +1008,7 @@ L_2DF2: if (++_guard > 20000 || sp >= 240) return VM38CD_ERR_STEP_LIMIT;
     if (out_ret) *out_ret = (sp >= 2) ? (((uint32_t)stk[sp - 1] << 16) | (uint32_t)stk[sp - 2]) : ((sp == 1) ? (uint32_t)stk[0] : 0u);
     return VM38CD_OK;
     stk[sp++] = 0x80E0u;
-    { uint16_t _ca[9] = {0}; int _n = (sp < 9) ? sp : 9; for (int _k = 0; _k < _n; _k++) _ca[_k] = ((sp > 0) ? stk[--sp] : 0u); st = call_sub(vm, 0x3B1Au, 0x303Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) return st; }
+    PCODE_CALL_SUB_POP_NOFRAME(0x3B1Au, 0x303Eu, 9);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = ((nargs > 0u) ? args[0] : 0u);
     stk[sp++] = ((nargs > 4u) ? args[4] : 0u);
@@ -1054,159 +1024,141 @@ L_2E0D: if (++_guard > 20000 || sp >= 240) return VM38CD_ERR_STEP_LIMIT;
 
 Vm38cdStatus decomp_1055_7ab2(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
-    uint16_t stk[256]; int sp = 0; int _guard = 0; (void)_guard;
-    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
-    uint16_t _nbp = (uint16_t)(_saved_sp - (uint16_t)nargs * 2u - 6u);
-    uint16_t _nsp = (uint16_t)(_nbp - 376u);
-    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
-    for (uint16_t _o = 0; _o < 376u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
-    vm->bp = _nbp; vm->sp = _nsp;
+    PCODE_FRAME_PROLOGUE(256, 376u);
     int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; int cmp_u = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v; (void)cmp_u;
     Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
     stk[sp++] = 0x8064u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (18)));
-    { st = call_sub(vm, 0x1055u, 0x7A96u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(18);
+    PCODE_CALL_SUB0(0x1055u, 0x7A96u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (14)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (12)));
+    PCODE_PUSH_BP16(14);
+    PCODE_PUSH_BP16(12);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (8))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)(_l >> 16); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { int _n = (sp >= 7) ? 7 : 0; uint16_t _ca[16] = {0}; for (int _k = 0; _k < _n; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x686Eu, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
     stk[sp++] = 0x69BAu;
     { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; uint16_t _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); vm38cd_wr16(vm, vm->ss, (uint16_t)((int32_t)_bo + (0)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (18)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(18);
+    PCODE_PUSH_BP16(6);
     { uint16_t _p = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_p + 96u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (16)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(16);
+    PCODE_PUSH_BP16(6);
     { uint16_t _p = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_p + 98u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _p = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 80u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _p = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_p + 98u)); }
-    { st = call_sub(vm, 0x1055u, 0x7A78u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x7A78u);
     stk[sp++] = 0x0D02u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { int _n = (sp >= 2) ? 2 : 0; uint16_t _ca[16] = {0}; for (int _k = 0; _k < _n; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x3C44u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
 }
 
 Vm38cdStatus decomp_3b1a_3124(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
-    uint16_t stk[256]; int sp = 0; int _guard = 0; (void)_guard;
-    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
-    uint16_t _nbp = (uint16_t)(_saved_sp - (uint16_t)nargs * 2u - 6u);
-    uint16_t _nsp = (uint16_t)(_nbp - 128u);
-    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
-    for (uint16_t _o = 0; _o < 128u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
-    vm->bp = _nbp; vm->sp = _nsp;
+    PCODE_FRAME_PROLOGUE(256, 128u);
     int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; int cmp_u = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v; (void)cmp_u;
     Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (18)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (16)));
+    PCODE_PUSH_BP16(18);
+    PCODE_PUSH_BP16(16);
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 1u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (14)));
+    PCODE_PUSH_BP16(14);
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 1u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (12)));
+    PCODE_PUSH_BP16(12);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (2));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
+    PCODE_PUSH_BP16(10);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (2));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { st = call_sub(vm, 0x3B1Au, 0x31D2u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB0(0x3B1Au, 0x31D2u);
     stk[sp++] = 0x6032u;
     { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; uint16_t _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); vm38cd_wr16(vm, vm->ss, (uint16_t)((int32_t)_bo + (0)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { st = call_sub(vm, 0x3B1Au, 0x315Eu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB0(0x3B1Au, 0x315Eu);
     stk[sp++] = 2u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 19u);
     { uint16_t _p = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_p + 0u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
 }
 
 Vm38cdStatus decomp_3b1a_6e2e(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
-    uint16_t stk[256]; int sp = 0; int _guard = 0; (void)_guard;
-    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
-    uint16_t _nbp = (uint16_t)(_saved_sp - (uint16_t)nargs * 2u - 6u);
-    uint16_t _nsp = (uint16_t)(_nbp - 222u);
-    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
-    for (uint16_t _o = 0; _o < 222u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
-    vm->bp = _nbp; vm->sp = _nsp;
+    PCODE_FRAME_PROLOGUE(256, 222u);
     int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; int cmp_u = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v; (void)cmp_u;
     Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
     stk[sp++] = 0xFFFFu;
     stk[sp++] = 0x0001u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-114));
-    { st = call_sub(vm, 0x3B1Au, 0x6FCEu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-114);
+    PCODE_CALL_SUB0(0x3B1Au, 0x6FCEu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0xFFFFu;
     stk[sp++] = 0x0001u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-208));
-    { st = call_sub(vm, 0x3B1Au, 0x6FCEu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-208);
+    PCODE_CALL_SUB0(0x3B1Au, 0x6FCEu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(6);
+    PCODE_PUSH_BP16(8);
     stk[sp++] = 0xFFFFu;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-114));
+    PCODE_PUSH_BP_ADDR(-114);
     { int _n = (sp >= 4) ? 4 : 0; uint16_t _ca[16] = {0}; for (int _k = 0; _k < _n; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x6F86u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-114));
-    { st = call_sub(vm, 0x3B1Au, 0x6FEEu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(10);
+    PCODE_PUSH_BP_ADDR(-114);
+    PCODE_CALL_SUB0(0x3B1Au, 0x6FEEu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (12))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)(_l >> 16); }
     stk[sp++] = 0x00D5u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
+    PCODE_PUSH_BP16(10);
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_6E50;
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 213u);
 L_6E50: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0085u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-212));
-    { uint16_t _ca[16] = {0}; for (int _k = 0; _k < 3; _k++) _ca[_k] = (sp > 0) ? stk[--sp] : 0u; st = call_sub(vm, 0x3B1Au, 0x007Cu, _ca, 3u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-212);
+    PCODE_CALL_SUB_POP_EXACT(0x3B1Au, 0x007Cu, 3);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = (uint16_t)((int)vm->bp + (-114));
-    { st = call_sub(vm, 0x3B1Au, 0x6CD4u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-114);
+    PCODE_CALL_SUB0(0x3B1Au, 0x6CD4u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(6);
     stk[sp++] = 0xFFFFu;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-208));
+    PCODE_PUSH_BP_ADDR(-208);
     { int _n = (sp >= 4) ? 4 : 0; uint16_t _ca[16] = {0}; for (int _k = 0; _k < _n; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x6F86u, _ca, (uint8_t)_n, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0001u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
+    PCODE_PUSH_BP16(10);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a - _b); }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-208));
-    { st = call_sub(vm, 0x3B1Au, 0x6FEEu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-208);
+    PCODE_CALL_SUB0(0x3B1Au, 0x6FEEu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (16))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)(_l >> 16); }
     stk[sp++] = 0x00D5u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
+    PCODE_PUSH_BP16(10);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6E6D;
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 213u);
 L_6E6D: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x010Au;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-212));
-    { uint16_t _ca[16] = {0}; for (int _k = 0; _k < 3; _k++) _ca[_k] = (sp > 0) ? stk[--sp] : 0u; st = call_sub(vm, 0x3B1Au, 0x007Cu, _ca, 3u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-212);
+    PCODE_CALL_SUB_POP_EXACT(0x3B1Au, 0x007Cu, 3);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = (uint16_t)((int)vm->bp + (-208));
-    { st = call_sub(vm, 0x3B1Au, 0x6C96u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-208);
+    PCODE_CALL_SUB0(0x3B1Au, 0x6C96u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0001u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-76));
-    { uint16_t _ca[16] = {0}; for (int _k = 0; _k < 2; _k++) _ca[_k] = (sp > 0) ? stk[--sp] : 0u; st = call_sub(vm, 0x3B1Au, 0x1CCEu, _ca, 2u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-170));
-    { st = call_sub(vm, 0x3B1Au, 0x6F20u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-76);
+    PCODE_CALL_SUB_POP_EXACT(0x3B1Au, 0x1CCEu, 2);
+    PCODE_PUSH_BP_ADDR(-170);
+    PCODE_CALL_SUB0(0x3B1Au, 0x6F20u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = (uint16_t)((int)vm->bp + (-76));
-    { st = call_sub(vm, 0x3B1Au, 0x6F20u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-76);
+    PCODE_CALL_SUB0(0x3B1Au, 0x6F20u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
@@ -1214,87 +1166,81 @@ L_6E6D: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
 
 Vm38cdStatus decomp_1055_686a(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
-    uint16_t stk[256]; int sp = 0; int _guard = 0; (void)_guard;
-    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
-    uint16_t _nbp = (uint16_t)(_saved_sp - (uint16_t)nargs * 2u - 6u);
-    uint16_t _nsp = (uint16_t)(_nbp - 128u);
-    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
-    for (uint16_t _o = 0; _o < 128u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
-    vm->bp = _nbp; vm->sp = _nsp;
+    PCODE_FRAME_PROLOGUE(256, 128u);
     int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; int cmp_u = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v; (void)cmp_u;
     uint16_t _lret[32] = {0}; int _lrsp = 0; (void)_lret; (void)_lrsp;
     Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { st = call_sub(vm, 0x3B1Au, 0x37C6u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB0(0x3B1Au, 0x37C6u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x66E2u;
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)), _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, _sg, (uint16_t)((int32_t)_bo + (0)), _w); }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x0072u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-24);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x0072u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (18)));
+    PCODE_PUSH_BP16(18);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 6u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 92u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 92u)); }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-34));
-    { st = call_sub(vm, 0x1055u, 0x67BAu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-34);
+    PCODE_CALL_SUB0(0x1055u, 0x67BAu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; uint32_t _l = vm38cd_rd32(vm, vm->ds, _a); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     { uint16_t _h = (sp > 0) ? stk[--sp] : 0u, _lo = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr32(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), ((uint32_t)_h << 16) | _lo); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    PCODE_PUSH_BP16(-24);
     stk[sp++] = 0x0003u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a << (_b & 15u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 80u);
     stk[sp++] = 0x00F0u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x597Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x597Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 72u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     stk[sp++] = 0x0012u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)((int16_t)_a * (int16_t)_b); }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 50u);
     stk[sp++] = 0x0044u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x597Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x597Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 74u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 74u)); }
     stk[sp++] = 0x0044u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a <= (uint32_t)cmp_b) : (cmp_a <= cmp_b)); if (_tk) goto L_68AE; }
     { uint16_t _a = (uint16_t)((int)vm->bp + (10)); vm38cd_wr16(vm, vm->ss, _a, (uint16_t)((int)vm38cd_rd16(vm, vm->ss, _a) + (18))); }
 L_68AE: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (18)));
+    PCODE_PUSH_BP16(18);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 2u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 64u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (18)));
+    PCODE_PUSH_BP16(18);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 4u)); }
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)), _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, _sg, (uint16_t)((int32_t)_bo + (62)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (18)));
+    PCODE_PUSH_BP16(18);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 0u)); }
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)), _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, _sg, (uint16_t)((int32_t)_bo + (60)), _w); }
     stk[sp++] = 0x0030u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 66u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 66u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (18)));
-    { st = call_sub(vm, 0x1055u, 0x67F6u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(18);
+    PCODE_CALL_SUB0(0x1055u, 0x67F6u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_68CB: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 66u)); }
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); stk[sp++] = vm38cd_rd16(vm, _sg, (uint16_t)((int32_t)_bo + (62))); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
 L_68D1: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 64u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 1u);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
@@ -1317,42 +1263,42 @@ L_68E3: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a << (_b & 15u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (8));
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_POP_BP16(-30);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 72u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-30);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 68u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (16)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(16);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 78u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 78u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (14)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(14);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 80u), _v); }
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 82u), _v); }
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 70u), _v); }
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); stk[sp++] = vm38cd_rd16(vm, _sg, (uint16_t)((int32_t)_bo + (60))); }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd8(vm, vm->ds, (uint16_t)((int)_a + (2))); }
     stk[sp++] = 0x0003u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a << (_b & 15u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (8));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 68u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (8));
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), _w); }
+    PCODE_POP_BP16(-26);
 L_6916: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 78u)); }
     stk[sp++] = 0x0006u;
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
@@ -1362,19 +1308,19 @@ L_6916: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
 L_6921: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6923u; } goto L_6916; }
 L_6923: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0014u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)((int16_t)_a * (int16_t)_b); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 74u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (8));
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)), _w); }
+    PCODE_POP_BP16(-28);
 L_692E: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(-30);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 72u)); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
@@ -1384,55 +1330,55 @@ L_6939: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     stk[sp++] = 0x8006u;
     stk[sp++] = 0x0000u;
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (8))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-42));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x007Cu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-26);
+    PCODE_PUSH_BP16(-28);
+    PCODE_PUSH_BP_ADDR(-42);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x007Cu, 3);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; uint32_t _l = vm38cd_rd32(vm, vm->ds, _a); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-38));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 5) ? sp : 5; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1990u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-38);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1990u, 5);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     if (sp > 0) sp--;
     stk[sp++] = 0x000Du;
     if (sp > 0) sp--;
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 94u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (12)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(12);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 76u), _v); }
 L_6958: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0014u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PEEK_BP16(-32);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_6962;
     stk[sp++] = 0x0000u;
     goto L_696D;
 L_6962: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0B00u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(-26);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (-104));
     stk[sp++] = 0x0008u;
     stk[sp++] = 0x0002u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)));
-    { st = call_sub(vm, 0x3B1Au, 0x30C0u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-32);
+    PCODE_CALL_SUB0(0x3B1Au, 0x30C0u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_696D: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp] = (sp > 0) ? stk[sp - 1] : 0u; sp++;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 86u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 80u)); }
     stk[sp++] = 0x0001u;
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a == (uint32_t)cmp_b) : (cmp_a == cmp_b)); if (_tk) goto L_698C; }
 L_6979: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 76u)); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     stk[sp++] = 0x0002u;
@@ -1440,7 +1386,7 @@ L_697F: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_6981; }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
 L_6981: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PEEK_BP16(-32);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_698C;
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6988u; } goto L_6979; }
@@ -1452,9 +1398,9 @@ L_698B: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
 L_698C: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0000u;
     stk[sp++] = 0x0001u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 86u)); }
-    { st = call_sub(vm, 0x3B1Au, 0x332Au, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x332Au);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_6992: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6994u; } goto L_6958; }
@@ -1464,20 +1410,20 @@ L_6994: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     goto L_69A3;
 L_6998: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0B01u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(-26);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (-56));
     stk[sp++] = 0x0008u;
     stk[sp++] = 0x0003u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)));
-    { st = call_sub(vm, 0x3B1Au, 0x30C0u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-32);
+    PCODE_CALL_SUB0(0x3B1Au, 0x30C0u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_69A3: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp] = (sp > 0) ? stk[sp - 1] : 0u; sp++;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 84u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 76u)); }
     stk[sp++] = 0x0003u;
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a == (uint32_t)cmp_b) : (cmp_a == cmp_b)); if (_tk) goto L_69B5; }
@@ -1490,24 +1436,24 @@ L_69B4: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
 L_69B5: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0000u;
     stk[sp++] = 0x0001u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 84u)); }
-    { st = call_sub(vm, 0x3B1Au, 0x332Au, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x332Au);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_69BB: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x002Fu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PEEK_BP16(-32);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_69C5;
     stk[sp++] = 0x0000u;
     goto L_69D9;
 L_69C5: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0B02u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(-26);
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 32u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 74u)); }
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x69D0u; } goto L_6916; }
 L_69D0: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
@@ -1516,24 +1462,24 @@ L_69D2: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 78u)); }
     stk[sp++] = 0x0006u;
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)));
-    { st = call_sub(vm, 0x1055u, 0x627Au, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-32);
+    PCODE_CALL_SUB0(0x1055u, 0x627Au);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_69D9: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 88u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 88u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x69E3u; } goto L_6916; }
 L_69E3: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >  (uint32_t)cmp_b) : (cmp_a >  cmp_b)); if (_tk) goto L_69EB; }
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 88u)); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
 L_69EB: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x69EDu; } goto L_69BB; }
 L_69ED: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
@@ -1546,70 +1492,70 @@ L_69F1: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
 L_69F6: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 2u)); }
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    PCODE_PUSH_BP16(-28);
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 32u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 68u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 64u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 68u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (18)));
-    { st = call_sub(vm, 0x1055u, 0x6836u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(18);
+    PCODE_CALL_SUB0(0x1055u, 0x6836u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)));
-    { st = call_sub(vm, 0x1055u, 0x6402u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-32);
+    PCODE_CALL_SUB0(0x1055u, 0x6402u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_6A0C: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 90u), _v); }
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6A11u; } goto L_692E; }
 L_6A11: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >  (uint32_t)cmp_b) : (cmp_a >  cmp_b)); if (_tk) goto L_6A19; }
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 90u)); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
 L_6A19: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 90u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
+    PCODE_PUSH_BP16(6);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-38)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)));
+    PCODE_PUSH_BP16(-32);
+    PCODE_PUSH_BP16(-38);
+    PCODE_PUSH_BP16(-32);
+    PCODE_PUSH_BP16(-36);
+    PCODE_PUSH_BP16(-28);
+    PCODE_PUSH_BP16(-30);
+    PCODE_PUSH_BP16(-34);
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x0000u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)));
+    PCODE_PUSH_BP16(-30);
     stk[sp++] = 0xFC8Eu;
     stk[sp++] = 0x0000u;
     stk[sp++] = 0x0007u;
     stk[sp++] = 0x3A4Fu;
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)), _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, _sg, (uint16_t)((int32_t)_bo + (0)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 66u)); }
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (sp > 0) ? stk[sp - 1] : 0u);
-    { st = call_sub(vm, 0x1055u, 0x3852u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PEEK_BP16(-22);
+    PCODE_CALL_SUB0(0x1055u, 0x3852u);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 86u)); }
 L_6A3B: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (sp > 0) ? stk[sp - 1] : 0u);
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PEEK_BP16(-24);
+    PCODE_PEEK_BP16(-22);
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_6A41;
     goto L_6A46;
 L_6A41: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0001u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     if (sp > 0) sp--;
 L_6A46: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 84u)); }
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6A4Cu; } goto L_6A3B; }
@@ -1618,78 +1564,78 @@ L_6A4C: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6A50u; } goto L_6A3B; }
 L_6A50: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 90u)); }
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (sp > 0) ? stk[sp - 1] : 0u);
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PEEK_BP16(-24);
+    PCODE_PEEK_BP16(-22);
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_6A58;
     goto L_6A5D;
 L_6A58: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0001u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     if (sp > 0) sp--;
 L_6A5D: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    { st = call_sub(vm, 0x1055u, 0x2150u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x2150u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, 0xFC8Eu, _w); }
     { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr8(vm, vm->ds, 0x8054u, (uint8_t)(_w & 0xFFu)); }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0xE618u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)));
+    PCODE_PUSH_BP16(-32);
     goto L_6A6E;
     goto L_6A6F;
     stk[sp++] = 0x0007u;
     stk[sp++] = 0x0001u;
     stk[sp++] = 0x8054u;
-    { st = call_sub(vm, 0x3B1Au, 0x332Au, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x332Au);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_6A6E: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (12)));
+    PCODE_PUSH_BP16(12);
 L_6A6F: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0001u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a >> (_b & 15u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
+    PCODE_PUSH_BP16(10);
     stk[sp++] = 0x0005u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
     stk[sp++] = 0x0000u;
     stk[sp++] = 0x0007u;
     stk[sp++] = 0x0000u;
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     { uint16_t _a = (uint16_t)((int)vm->bp + (6)); vm38cd_wr16(vm, vm->ss, _a, (uint16_t)((int)vm38cd_rd16(vm, vm->ss, _a) + (-1))); }
     { uint16_t _a = (uint16_t)((int)vm->bp + (8)); vm38cd_wr16(vm, vm->ss, _a, (uint16_t)((int)vm38cd_rd16(vm, vm->ss, _a) + (-1))); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(6);
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(6);
+    PCODE_PUSH_BP16(8);
 L_6A87: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 33u);
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
 L_6A8E: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (12)));
+    PCODE_PUSH_BP16(6);
+    PCODE_PUSH_BP16(12);
     stk[sp++] = 0x0003u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a << (_b & 15u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0000u;
     stk[sp] = (sp > 0) ? stk[sp - 1] : 0u; sp++;
     stk[sp++] = 0x0000u;
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6A9Fu; } goto L_6A8E; }
 L_6A9F: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
@@ -1698,27 +1644,27 @@ L_6AA2: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6AA4u; } goto L_6A87; }
 L_6AA4: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 33u);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6AAAu; } goto L_6A8E; }
 L_6AAA: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 33u);
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x8054u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     if (sp >= 2) { uint16_t _t = stk[sp - 1]; stk[sp - 1] = stk[sp - 2]; stk[sp - 2] = _t; }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 24u), _v); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), _w); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-46)), _w); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), _w); }
+    PCODE_POP_BP16(-22);
+    PCODE_POP_BP16(-46);
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
+    PCODE_POP_BP16(-24);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-28))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x2110u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)));
+    PCODE_PUSH_BP16(-32);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (4));
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); uint32_t _l = vm38cd_rd32(vm, _sg, (uint16_t)((int32_t)_bo + (-21))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); stk[sp++] = vm38cd_rd16(vm, _sg, (uint16_t)((int32_t)_bo + (60))); }
@@ -1726,71 +1672,71 @@ L_6AAA: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     stk[sp++] = 0x0003u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a << (_b & 15u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (8));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 88u)); }
-    { st = call_sub(vm, 0x18A6u, 0x6850u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x18A6u, 0x6850u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 2u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 34u);
-    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
-    { st = call_sub(vm, 0x0000u, 0x0000u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-24);
+    PCODE_CALL_SUB0(0x0000u, 0x0000u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0001u;
     stk[sp++] = 0x8054u;
-    { st = call_sub(vm, 0x3B1Au, 0x310Eu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x310Eu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    PCODE_PUSH_BP16(-24);
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 2u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 2u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 68u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (4));
     stk[sp++] = 0x0024u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-40));
-    { st = call_sub(vm, 0x3B1Au, 0x30C0u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-40);
+    PCODE_CALL_SUB0(0x3B1Au, 0x30C0u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _src = (sp > 0) ? stk[--sp] : 0u; for (int _k = 3; _k >= 0; _k--) stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)(_src + (uint16_t)_k * 2u)); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 90u)); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_POP_BP16(-28);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 66u)); }
 L_6AF1: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); stk[sp++] = vm38cd_rd16(vm, _sg, (uint16_t)((int32_t)_bo + (62))); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    PCODE_PUSH_BP16(-28);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)), _w); }
+    PCODE_POP_BP16(-30);
+    PCODE_PUSH_BP16(-22);
+    PCODE_POP_BP16(-32);
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 70u), _v); }
 L_6AFE: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(-28);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 64u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b)); if (_tk) goto L_6B47; }
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6B07u; } goto L_6AF1; }
 L_6B07: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), _w); }
+    PCODE_POP_BP16(-26);
 L_6B08: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 66u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(-26);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)));
+    PCODE_PUSH_BP16(-30);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a - _b); }
 L_6B10: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); stk[sp++] = vm38cd_rd16(vm, _sg, (uint16_t)((int32_t)_bo + (60))); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(-26);
     stk[sp++] = 0x0006u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)((int16_t)_a * (int16_t)_b); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
@@ -1799,7 +1745,7 @@ L_6B10: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     stk[sp++] = 0x0003u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a << (_b & 15u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 68u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a <= (uint32_t)cmp_b) : (cmp_a <= cmp_b)); if (_tk) goto L_6B23; }
@@ -1809,26 +1755,26 @@ L_6B23: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     if (sp > 0) sp--;
     stk[sp++] = 0x0000u;
     stk[sp++] = 0x8044u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6B2Du; } goto L_6B10; }
 L_6B2D: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); stk[sp++] = vm38cd_rd16(vm, _sg, (uint16_t)((int32_t)_bo + (60))); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(-26);
     stk[sp++] = 0x0006u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)((int16_t)_a * (int16_t)_b); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 0u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    PCODE_PUSH_BP16(-32);
+    PCODE_PUSH_BP16(-24);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6B38u; } goto L_6B08; }
 L_6B38: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)));
+    PCODE_PUSH_BP16(-30);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a - _b); }
-    { st = call_sub(vm, 0x1055u, 0x3852u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x3852u);
     { uint16_t _a = (uint16_t)((int)vm->bp + (-28)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 70u);
     stk[sp] = (sp > 0) ? stk[sp - 1] : 0u; sp++;
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 0u)); }
@@ -1838,22 +1784,22 @@ L_6B38: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     goto L_6AFE;
 L_6B47: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x8054u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    { st = call_sub(vm, 0x1055u, 0x2150u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x2150u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
     goto L_6B54;
-    { st = call_sub(vm, 0x1055u, 0x7A58u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x7A58u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-46)));
+    PCODE_POP_BP16(-36);
+    PCODE_PUSH_BP16(-46);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x6061u);
 L_6B54: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-34);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_6B5A; }
     stk[sp++] = 0x0009u;
 L_6B58: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
@@ -1864,226 +1810,226 @@ L_6B5A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a << (_b & 15u)); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (8));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 74u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (2));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
-    { st = call_sub(vm, 0x3B1Au, 0x30C0u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-24);
+    PCODE_CALL_SUB0(0x3B1Au, 0x30C0u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6B67u; } goto L_6B58; }
 L_6B67: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 68u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_POP_BP16(-36);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 88u)); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
+    PCODE_POP_BP16(-32);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 90u)); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), _w); }
+    PCODE_POP_BP16(-26);
     stk[sp++] = 0x0001u;
     stk[sp++] = 0x8054u;
-    { st = call_sub(vm, 0x3B1Au, 0x332Au, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x332Au);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(-36);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 74u)); }
 L_6B7F: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     stk[sp++] = 0x0014u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)((int16_t)_a * (int16_t)_b); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     stk[sp++] = 0x0008u;
-    { st = call_sub(vm, 0x1055u, 0x0AC6u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_CALL_SUB0(0x1055u, 0x0AC6u);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 66u)); }
 L_6B8A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); stk[sp++] = vm38cd_rd16(vm, _sg, (uint16_t)((int32_t)_bo + (62))); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(-26);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)), _w); }
+    PCODE_POP_BP16(-34);
     stk[sp++] = 0x0008u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6B95u; } goto L_6B7F; }
 L_6B95: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x8044u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(-32);
+    PCODE_PUSH_BP16(8);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     stk[sp++] = 0x0000u;
     if (sp > 0) sp--;
     stk[sp++] = 0x0000u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)), _w); }
+    PCODE_POP_BP16(-30);
 L_6BA2: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(-30);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 70u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b)); if (_tk) goto L_6BC2; }
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6BABu; } goto L_6B8A; }
 L_6BAB: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_POP_BP16(-28);
+    PCODE_PUSH_BP16(-24);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 66u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    PCODE_PUSH_BP16(-28);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)));
+    PCODE_PUSH_BP16(-34);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a - _b); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6BB8u; } goto L_6B7F; }
 L_6BB8: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6BBAu; } goto L_6B95; }
 L_6BBA: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    PCODE_PUSH_BP16(-28);
     if (sp > 0) sp--;
     { uint16_t _a = (uint16_t)((int)vm->bp + (-26)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
     { uint16_t _a = (uint16_t)((int)vm->bp + (-30)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
     goto L_6BA2;
 L_6BC2: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x8054u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 4u)); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)), _w); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_POP_BP16(-36);
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 8u)); }
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-28))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     stk[sp++] = 0xFFFFu;
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0xFDFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)));
+    PCODE_PUSH_BP16(-34);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 486u), _v); }
     stk[sp++] = 0x0009u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 88u)); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 2u)); }
     stk[sp++] = 0x0014u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; if (_b == 0u) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_DIV_ZERO; } stk[sp++] = (uint16_t)(_a / _b); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), _w); }
+    PCODE_POP_BP16(-24);
     stk[sp++] = 0x0001u;
     stk[sp++] = 0x8054u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0000u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), _w); }
+    PCODE_POP_BP16(-22);
 L_6BE4: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    PCODE_PUSH_BP16(-22);
+    PCODE_PUSH_BP16(-24);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b)); if (_tk) goto L_6BEF; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { st = call_sub(vm, 0x1055u, 0x3852u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-22);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB0(0x1055u, 0x3852u);
     { uint16_t _a = (uint16_t)((int)vm->bp + (-22)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
     goto L_6BE4;
 L_6BEF: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x8054u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    { st = call_sub(vm, 0x1055u, 0x2150u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x2150u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-28))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 232u);
     { uint16_t _a = (uint16_t)((int)vm->bp + (-22)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)));
+    PCODE_PUSH_BP16(-34);
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; }
     { uint16_t _a = (uint16_t)((int)vm->bp + (-30)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 80u);
-    { st = call_sub(vm, 0x1055u, 0x1124u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-28));
+    PCODE_CALL_SUB0(0x1055u, 0x1124u);
+    PCODE_PUSH_BP_ADDR(-28);
     stk[sp++] = 0x0008u;
     { uint16_t _c = (sp > 0) ? stk[--sp] : 0u, _d = (sp > 0) ? stk[--sp] : 0u, _s = (sp > 0) ? stk[--sp] : 0u; uint32_t _sl = (((uint32_t)vm->ss) << 4) + _s, _dl = (((uint32_t)vm->ss) << 4) + _d; if (_sl + _c <= VM38CD_RAM_SIZE && _dl + _c <= VM38CD_RAM_SIZE && _c > 0u) memmove(vm->ram + _dl, vm->ram + _sl, _c); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd8(vm, vm->ds, (uint16_t)((int)_a + (0))); }
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_6C0A;
     goto L_6C36;
 L_6C0A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0001u;
     stk[sp++] = 0x8054u;
-    { st = call_sub(vm, 0x3B1Au, 0x310Eu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x310Eu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = (uint16_t)((int)vm->bp + (-44));
+    PCODE_PUSH_BP_ADDR(-44);
     stk[sp++] = 0x0008u;
     stk[sp++] = 0x000Cu;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     stk[sp++] = 0x0024u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-36));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x43B3u, 0x429Au, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-36);
+    PCODE_CALL_SUB_POP(0x43B3u, 0x429Au, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    { st = call_sub(vm, 0x3B1Au, 0x30C0u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x30C0u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0012u;
     stk[sp++] = 0xDDFCu;
-    { st = call_sub(vm, 0x3B1Au, 0x332Au, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x332Au);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0007u;
     stk[sp++] = 0x0000u;
     stk[sp++] = 0x0004u;
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
     stk[sp++] = 0x0008u;
     stk[sp++] = 0x000Cu;
     stk[sp++] = 0x0007u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     stk[sp++] = 0x7FFFu;
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = (uint16_t)((int)vm->bp + (-28));
+    PCODE_PUSH_BP_ADDR(-28);
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x8054u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
 L_6C36: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     if (sp >= 2) { uint16_t _t = stk[sp - 1]; stk[sp - 1] = stk[sp - 2]; stk[sp - 2] = _t; }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 16u), _v); }
-    { st = call_sub(vm, 0x1055u, 0x732Eu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x732Eu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    { st = call_sub(vm, 0x1055u, 0x0AC6u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    { st = call_sub(vm, 0x1055u, 0x7A58u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
+    PCODE_CALL_SUB0(0x1055u, 0x0AC6u);
+    PCODE_CALL_SUB0(0x1055u, 0x7A58u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    { st = call_sub(vm, 0x1055u, 0x3852u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x3852u);
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x1A7Eu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)));
+    PCODE_PUSH_BP16(-36);
     stk[sp++] = 0x0009u;
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 108u);
     stk[sp++] = 0x0001u;
     stk[sp++] = 0x8054u;
-    { st = call_sub(vm, 0x3B1Au, 0x30C0u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x30C0u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 32u);
     { uint16_t _src = (sp > 0) ? stk[--sp] : 0u; for (int _k = 3; _k >= 0; _k--) stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)(_src + (uint16_t)_k * 2u)); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { st = call_sub(vm, 0x1055u, 0x0AC6u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { st = call_sub(vm, 0x1055u, 0x7A58u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB0(0x1055u, 0x0AC6u);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB0(0x1055u, 0x7A58u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 76u)); }
     stk[sp++] = 0x0001u;
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a == (uint32_t)cmp_b) : (cmp_a == cmp_b)); if (_tk) goto L_6C60; }
@@ -2094,143 +2040,143 @@ L_6C60: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); stk[sp++] = vm38cd_rd16(vm, _sg, (uint16_t)((int32_t)_bo + (36))); }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 112u);
 L_6C64: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 92u)); }
-    { st = call_sub(vm, 0x1055u, 0x3852u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x3852u);
     stk[sp++] = 0x8054u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    { st = call_sub(vm, 0x1055u, 0x2150u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x2150u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_6C71;
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 220u), _v); }
 L_6C71: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 14u)); }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x7E0Au);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)));
+    PCODE_PUSH_BP16(-36);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6C7A;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-28));
+    PCODE_PUSH_BP_ADDR(-28);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (2));
 L_6C7A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-28));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 5) ? sp : 5; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x544Fu, 0x0290u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-28);
+    PCODE_CALL_SUB_POP(0x544Fu, 0x0290u, 5);
     stk[sp++] = 0x0008u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 74u)); }
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); stk[sp++] = vm38cd_rd16(vm, _sg, (uint16_t)((int32_t)_bo + (60))); }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd8(vm, vm->ds, (uint16_t)((int)_a + (2))); }
     stk[sp++] = 0x0003u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a << (_b & 15u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 68u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
     stk[sp++] = 0x0014u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-46));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x43B3u, 0x429Au, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-46);
+    PCODE_CALL_SUB_POP(0x43B3u, 0x429Au, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = (uint16_t)((int)vm->bp + (-28));
+    PCODE_PUSH_BP_ADDR(-28);
     stk[sp++] = 0x0008u;
     { uint16_t _c = (sp > 0) ? stk[--sp] : 0u, _d = (sp > 0) ? stk[--sp] : 0u, _s = (sp > 0) ? stk[--sp] : 0u; uint32_t _sl = (((uint32_t)vm->ss) << 4) + _s, _dl = (((uint32_t)vm->ss) << 4) + _d; if (_sl + _c <= VM38CD_RAM_SIZE && _dl + _c <= VM38CD_RAM_SIZE && _c > 0u) memmove(vm->ram + _dl, vm->ram + _sl, _c); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 6u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(-26);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a - _b); }
     stk[sp++] = 0x0014u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; if (_b == 0u) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_DIV_ZERO; } stk[sp++] = (uint16_t)(_a / _b); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)), _w); }
+    PCODE_POP_BP16(-30);
     stk[sp++] = 0x0001u;
     stk[sp++] = 0x0007u;
     stk[sp++] = 0x0000u;
     stk[sp++] = 0x8CFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 6) ? sp : 6; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x4A08u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x4A08u, 6);
     stk[sp++] = 0x0001u;
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)));
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
+    PCODE_PUSH_BP16(-26);
+    PCODE_PUSH_BP16(-30);
     stk[sp++] = 0x0014u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)((int16_t)_a * (int16_t)_b); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), _w); }
+    PCODE_POP_BP16(-26);
 L_6CAD: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-62));
+    PCODE_PUSH_BP_ADDR(-62);
     vm->sp = (uint16_t)(vm->sp - 4u);
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)), _w); }
+    PCODE_POP_BP16(-36);
     stk[sp++] = 0x0001u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-36);
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-28))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-54));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E06u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-54);
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E06u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; uint32_t _l = vm38cd_rd32(vm, vm->ds, _a); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     vm->sp = (uint16_t)(vm->sp - 4u);
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)), _w); }
+    PCODE_POP_BP16(-34);
     stk[sp++] = 0x0002u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-34);
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-50));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x31B0u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-50);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x31B0u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; uint32_t _l = vm38cd_rd32(vm, vm->ds, _a); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-46));
-    { st = call_sub(vm, 0x3B1Au, 0x30C0u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-46);
+    PCODE_CALL_SUB0(0x3B1Au, 0x30C0u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0001u;
     stk[sp++] = 0x8CFCu;
-    { st = call_sub(vm, 0x3B1Au, 0x332Au, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x332Au);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
 L_6CD3: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (4));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-38));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-64));
+    PCODE_PUSH_BP_ADDR(-38);
+    PCODE_PUSH_BP_ADDR(-64);
     stk[sp++] = 0xDDFCu;
-    { st = call_sub(vm, 0x3B1Au, 0x3650u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-38)));
+    PCODE_CALL_SUB0(0x3B1Au, 0x3650u);
+    PCODE_PUSH_BP16(-38);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6CDF;
     goto L_6CD3;
 L_6CDF: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0001u;
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6CE4u; } goto L_6CAD; }
 L_6CE4: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-46));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-28));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-46);
+    PCODE_PUSH_BP_ADDR(-28);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _src = (sp > 0) ? stk[--sp] : 0u; for (int _k = 3; _k >= 0; _k--) stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)(_src + (uint16_t)_k * 2u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     { uint16_t _o = (sp > 0) ? stk[--sp] : 0u; uint32_t _l = vm38cd_rd32(vm, vm->ds, (uint16_t)(_o + 4u)); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    { st = call_sub(vm, 0x3B1Au, 0x20FAu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x20FAu);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6CF4;
     goto L_6D1A;
 L_6CF4: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 88u)); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x28FDu, 0x36D0u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)), _w); }
+    PCODE_CALL_SUB_POP(0x28FDu, 0x36D0u, 1);
+    PCODE_POP_BP16(-32);
     stk[sp++] = 0x0001u;
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)));
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
+    PCODE_PUSH_BP16(-30);
+    PCODE_PUSH_BP16(-32);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
     if (sp > 0) sp--;
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 80u)); }
     stk[sp++] = 0x0001u;
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_6D0D; }
@@ -2238,13 +2184,13 @@ L_6CF4: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, 0x08AAu, _w); }
 L_6D0D: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); uint32_t _l = vm38cd_rd32(vm, _sg, (uint16_t)((int32_t)_bo + (28))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-28));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 4) ? sp : 4; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x26E8u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-28));
+    PCODE_PUSH_BP_ADDR(-28);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x26E8u, 4);
+    PCODE_PUSH_BP_ADDR(-28);
     { uint16_t _src = (sp > 0) ? stk[--sp] : 0u; for (int _k = 3; _k >= 0; _k--) stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)(_src + (uint16_t)_k * 2u)); }
     stk[sp++] = 0x0000u;
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1822u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1822u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_6D1A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
@@ -2252,84 +2198,84 @@ L_6D1A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 204u), _v); }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _h = (sp > 0) ? stk[--sp] : 0u, _lo = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr32(vm, vm->ds, _a, ((uint32_t)_h << 16) | _lo); }
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-502)), _w); }
+    PCODE_POP_BP16(-502);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-28))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-440)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PEEK_BP16(-440);
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x61E8u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)));
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)), _w); }
+    PCODE_PUSH_BP16(-36);
+    PCODE_POP_BP16(-30);
     { uint16_t _a = (uint16_t)((int)vm->bp + (-30)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (2));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 94u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 94u)); }
     if (sp > 0) sp--;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { st = call_sub(vm, 0x1055u, 0x732Eu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB0(0x1055u, 0x732Eu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 0u), _v); }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x8054u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)));
+    PCODE_PUSH_BP16(-36);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (6))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)((int16_t)_a * (int16_t)_b); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (2));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-32));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 5) ? sp : 5; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x544Fu, 0x0290u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-32);
+    PCODE_CALL_SUB_POP(0x544Fu, 0x0290u, 5);
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); stk[sp++] = vm38cd_rd16(vm, _sg, (uint16_t)((int32_t)_bo + (60))); }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd8(vm, vm->ds, (uint16_t)((int)_a + (2))); }
     stk[sp++] = 0x0003u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a << (_b & 15u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 7u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 88u)); }
-    { st = call_sub(vm, 0x18A6u, 0x6850u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x18A6u, 0x6850u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 2u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 35u);
-    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
-    { st = call_sub(vm, 0x0000u, 0x0000u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-24);
+    PCODE_CALL_SUB0(0x0000u, 0x0000u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 90u)); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x28FDu, 0x36D0u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x28FDu, 0x36D0u, 1);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_POP_BP16(-36);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 66u)); }
 L_6D61: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); stk[sp++] = vm38cd_rd16(vm, _sg, (uint16_t)((int32_t)_bo + (62))); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)));
+    PCODE_PUSH_BP16(-36);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-42)), _w); }
+    PCODE_POP_BP16(-42);
     stk[sp++] = 0x0000u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-38)), _w); }
+    PCODE_POP_BP16(-38);
 L_6D6A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-38)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(-38);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 70u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b)); if (_tk) goto L_6DD3; }
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6D73u; } goto L_6D61; }
 L_6D73: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)), _w); }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-60));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_POP_BP16(-34);
+    PCODE_PUSH_BP_ADDR(-60);
+    PCODE_PUSH_BP16(-24);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 66u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)));
+    PCODE_PUSH_BP16(-34);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-42)));
+    PCODE_PUSH_BP16(-42);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a - _b); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); stk[sp++] = vm38cd_rd16(vm, _sg, (uint16_t)((int32_t)_bo + (60))); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)));
+    PCODE_PUSH_BP16(-34);
     stk[sp++] = 0x0006u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)((int16_t)_a * (int16_t)_b); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
@@ -2338,67 +2284,67 @@ L_6D73: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a << (_b & 15u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (2));
     stk[sp++] = 0x0022u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-50));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x43B3u, 0x429Au, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-50);
+    PCODE_CALL_SUB_POP(0x43B3u, 0x429Au, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = (uint16_t)((int)vm->bp + (-32));
+    PCODE_PUSH_BP_ADDR(-32);
     stk[sp++] = 0x0008u;
     { uint16_t _c = (sp > 0) ? stk[--sp] : 0u, _d = (sp > 0) ? stk[--sp] : 0u, _s = (sp > 0) ? stk[--sp] : 0u; uint32_t _sl = (((uint32_t)vm->ss) << 4) + _s, _dl = (((uint32_t)vm->ss) << 4) + _d; if (_sl + _c <= VM38CD_RAM_SIZE && _dl + _c <= VM38CD_RAM_SIZE && _c > 0u) memmove(vm->ram + _dl, vm->ram + _sl, _c); }
 L_6D94: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-32));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-32);
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _src = (sp > 0) ? stk[--sp] : 0u; for (int _k = 3; _k >= 0; _k--) stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)(_src + (uint16_t)_k * 2u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     { uint16_t _o = (sp > 0) ? stk[--sp] : 0u; uint32_t _l = vm38cd_rd32(vm, vm->ds, (uint16_t)(_o + 4u)); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
-    { st = call_sub(vm, 0x28FDu, 0x288Eu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x28FDu, 0x288Eu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6DCF;
     stk[sp++] = 0x0001u;
     stk[sp++] = 0x0007u;
     stk[sp++] = 0x0000u;
     stk[sp++] = 0x8CFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 6) ? sp : 6; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x4A08u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x4A08u, 6);
 L_6DA8: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0001u;
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-50));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-32));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
+    PCODE_PUSH_BP_ADDR(-50);
+    PCODE_PUSH_BP_ADDR(-32);
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0001u;
     stk[sp++] = 0x8CFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
 L_6DB5: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (4));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-40));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-52));
+    PCODE_PUSH_BP_ADDR(-40);
+    PCODE_PUSH_BP_ADDR(-52);
     stk[sp++] = 0xDDFCu;
-    { st = call_sub(vm, 0x3B1Au, 0x3650u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-40)));
+    PCODE_CALL_SUB0(0x3B1Au, 0x3650u);
+    PCODE_PUSH_BP16(-40);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6DC1;
     goto L_6DB5;
 L_6DC1: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6DC3u; } goto L_6DA8; }
 L_6DC3: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-50));
+    PCODE_PUSH_BP_ADDR(-50);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6DC7u; } goto L_6D94; }
 L_6DC7: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    { st = call_sub(vm, 0x3B1Au, 0x30C0u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x30C0u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6DCB;
     goto L_6DD3;
 L_6DCB: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-34);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
     goto L_6DD3;
 L_6DCF: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _a = (uint16_t)((int)vm->bp + (-36)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
@@ -2410,17 +2356,17 @@ L_6DD3: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 204u), _v); }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _h = (sp > 0) ? stk[--sp] : 0u, _lo = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr32(vm, vm->ds, _a, ((uint32_t)_h << 16) | _lo); }
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-498)), (sp > 0) ? stk[sp - 1] : 0u);
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)), _w); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-38)), _w); }
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
+    PCODE_PEEK_BP16(-498);
+    PCODE_POP_BP16(-30);
+    PCODE_POP_BP16(-38);
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x00A5u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-38)));
+    PCODE_PUSH_BP16(-38);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6DE5u; } { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } }
 L_6DE5: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (4));
     stk[sp++] = 0x0008u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 74u)); }
 L_6DEA: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)); stk[sp++] = vm38cd_rd16(vm, _sg, (uint16_t)((int32_t)_bo + (60))); }
@@ -2428,46 +2374,46 @@ L_6DEA: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     stk[sp++] = 0x0003u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a << (_b & 15u)); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 68u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 88u)); }
-    { st = call_sub(vm, 0x0000u, 0x0000u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x0000u, 0x0000u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 2u)); }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-36));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-36);
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6DFFu; } goto L_6DEA; }
 L_6DFF: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (8));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 88u)); }
-    { st = call_sub(vm, 0x18A6u, 0x6850u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x18A6u, 0x6850u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 2u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 34u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 68u)); }
     stk[sp++] = 0x0020u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-28));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-28);
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 0u)); }
     stk[sp++] = 0x0001u;
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_6E7E; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 2u)); }
     stk[sp++] = 0x0B00u;
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_6E22; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 82u)); }
     { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, 0x8CFCu, _w); }
     goto L_6E7C;
 L_6E22: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 2u)); }
     stk[sp++] = 0x0B01u;
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_6E2D; }
@@ -2475,94 +2421,94 @@ L_6E22: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, 0x08AAu, _w); }
     goto L_6E7C;
 L_6E2D: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 2u)); }
     stk[sp++] = 0x0B02u;
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_6E3E; }
 L_6E34: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0001u;
     stk[sp++] = 0xDDFCu;
-    { st = call_sub(vm, 0x3B1Au, 0x30C0u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x30C0u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
     goto L_6E7C;
 L_6E3E: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 2u)); }
     stk[sp++] = 0x0B03u;
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_6E4F; }
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6E47u; } goto L_6E34; }
 L_6E47: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    { st = call_sub(vm, 0x1055u, 0x004Cu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x004Cu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x27FAu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x27FAu, 2);
     goto L_6E7C;
 L_6E4F: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-44));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-36));
+    PCODE_PUSH_BP_ADDR(-44);
+    PCODE_PUSH_BP_ADDR(-36);
 L_6E52: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _src = (sp > 0) ? stk[--sp] : 0u; for (int _k = 3; _k >= 0; _k--) stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)(_src + (uint16_t)_k * 2u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     { uint16_t _o = (sp > 0) ? stk[--sp] : 0u; uint32_t _l = vm38cd_rd32(vm, vm->ds, (uint16_t)(_o + 4u)); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6E6F;
 L_6E5E: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 2u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_6E65; }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
 L_6E65: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-38)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PEEK_BP16(-38);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6E6F;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { st = call_sub(vm, 0x1055u, 0x005Du, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB0(0x1055u, 0x005Du);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     goto L_6E7C;
 L_6E6F: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-44));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-28));
+    PCODE_PUSH_BP_ADDR(-44);
+    PCODE_PUSH_BP_ADDR(-28);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6E74u; } goto L_6E52; }
 L_6E74: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6E7C;
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x6E77u; } goto L_6E5E; }
 L_6E77: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6E7C;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { st = call_sub(vm, 0x1055u, 0x0C73u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB0(0x1055u, 0x0C73u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_6E7C: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     goto L_6E92;
 L_6E7E: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 0u)); }
     stk[sp++] = 0x0002u;
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_6E92; }
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 76u)); }
     stk[sp++] = 0x0003u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b)); if (_tk) goto L_6E8C; }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
 L_6E8C: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-38)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PEEK_BP16(-38);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6E92;
     stk[sp++] = 0x0000u;
     { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, 0x08AAu, _w); }
@@ -2575,153 +2521,153 @@ L_6E92: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     { uint16_t _a = (uint16_t)((int)vm->bp + (-30)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
     stk[sp++] = 0x0009u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 14u), _v); }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x1FE8u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-40)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-40);
+    PCODE_PUSH_BP16(-22);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6EA4;
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (4));
 L_6EA4: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0001u;
     stk[sp++] = 0x8054u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_6EA8: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6EB8;
     stk[sp++] = 0xDDFCu;
     stk[sp++] = 0x7FFFu;
     stk[sp++] = 0x8044u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     { uint16_t _a = (uint16_t)((int)vm->bp + (6)); vm38cd_wr16(vm, vm->ss, _a, (uint16_t)((int)vm38cd_rd16(vm, vm->ss, _a) + (-1))); }
     goto L_6EA8;
 L_6EB8: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x8054u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 18u), _v); }
-    { st = call_sub(vm, 0x1055u, 0x2150u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x2150u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x588Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x588Eu, 3);
     stk[sp++] = 0x0008u;
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-28))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x4F8Du);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-40)));
+    PCODE_PUSH_BP16(-40);
     stk[sp++] = 0xDDFCu;
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_6ECB;
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (4));
     stk[sp++] = 0x0000u;
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    { st = call_sub(vm, 0x1055u, 0x2150u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x2150u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_6ECB: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x39E8u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-40)));
+    PCODE_PUSH_BP16(-40);
     stk[sp++] = 0xFFFFu;
     { uint16_t _bh = (sp > 0) ? stk[--sp] : 0u, _bl = (sp > 0) ? stk[--sp] : 0u, _ah = (sp > 0) ? stk[--sp] : 0u, _al = (sp > 0) ? stk[--sp] : 0u; uint32_t _r = (((uint32_t)_ah << 16) | _al) - (((uint32_t)_bh << 16) | _bl); stk[sp++] = (uint16_t)(_r & 0xFFFFu); stk[sp++] = (uint16_t)((_r >> 16) & 0xFFFFu); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (4));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     stk[sp++] = 0x0190u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a <  (uint32_t)cmp_b) : (cmp_a <  cmp_b)); if (_tk) goto L_6EDC; }
     stk[sp++] = 0x0000u;
     goto L_6EE3;
 L_6EDC: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6EE1;
     stk[sp++] = 0xFFFFu;
     goto L_6EE3;
 L_6EE1: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_6EE3: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    { st = call_sub(vm, 0x1055u, 0x2150u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x2150u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x000Au;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
+    PCODE_PUSH_BP_ADDR(-24);
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x0086u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-40)));
-    { st = call_sub(vm, 0x1055u, 0x1FBEu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-40);
+    PCODE_CALL_SUB0(0x1055u, 0x1FBEu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (6));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     stk[sp++] = 0x0190u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a <  (uint32_t)cmp_b) : (cmp_a <  cmp_b)); if (_tk) goto L_6EF8; }
     stk[sp++] = 0x0000u;
     goto L_6EFF;
 L_6EF8: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6EFD;
     stk[sp++] = 0xFFFFu;
     goto L_6EFF;
 L_6EFD: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
 L_6EFF: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    { st = call_sub(vm, 0x1055u, 0x2150u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x2150u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0006u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
+    PCODE_PUSH_BP_ADDR(-24);
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x0006u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-40)));
+    PCODE_PUSH_BP16(-40);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6F0C;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)), _w); }
+    PCODE_POP_BP16(-32);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (6));
     stk[sp++] = 0x0005u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-38)), _w); }
+    PCODE_POP_BP16(-38);
 L_6F0C: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0008u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)), _w); }
+    PCODE_POP_BP16(-36);
     stk[sp++] = 0x0007u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)), _w); }
+    PCODE_POP_BP16(-34);
     stk[sp++] = 0x0001u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)), _w); }
+    PCODE_POP_BP16(-32);
     stk[sp++] = 0x0002u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)), _w); }
+    PCODE_POP_BP16(-30);
     stk[sp++] = 0x0003u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)), _w); }
+    PCODE_POP_BP16(-28);
     stk[sp++] = 0x0004u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), _w); }
+    PCODE_POP_BP16(-26);
     stk[sp++] = 0x0000u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), _w); }
+    PCODE_POP_BP16(-24);
     stk[sp++] = 0x0006u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_POP_BP16(-22);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-40)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_POP_BP16(-40);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_6F2A;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-42)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PEEK_BP16(-42);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6F2A;
     stk[sp++] = 0x0008u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-40)), _w); }
+    PCODE_POP_BP16(-40);
 L_6F2A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-38));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-40)));
+    PCODE_PUSH_BP_ADDR(-38);
+    PCODE_PUSH_BP16(-40);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    { st = call_sub(vm, 0x1055u, 0x2150u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x2150u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = (uint16_t)((int)vm->bp + (-22));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-26));
+    PCODE_PUSH_BP_ADDR(-22);
+    PCODE_PUSH_BP_ADDR(-24);
+    PCODE_PUSH_BP_ADDR(-26);
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x80E0u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-40)));
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)), _w); }
+    PCODE_PUSH_BP16(-40);
+    PCODE_POP_BP16(-28);
     stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x05D0u);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (6));
     stk[sp++] = 0x5629u;
@@ -2729,28 +2675,28 @@ L_6F2A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     stk[sp++] = 0xDD0Fu;
     stk[sp++] = 0xDDFCu;
     stk[sp++] = 0x7849u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_6F47;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-50)));
-    { st = call_sub(vm, 0x1055u, 0x0AC6u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-50);
+    PCODE_CALL_SUB0(0x1055u, 0x0AC6u);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd8(vm, vm->ds, (uint16_t)((int)_a + (3))); }
 L_6F47: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x31E8u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-42)));
+    PCODE_PUSH_BP16(-42);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (8))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     stk[sp++] = 0x0008u;
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (6));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_6F52;
     goto L_6F63;
 L_6F52: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0000u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), _w); }
+    PCODE_POP_BP16(-22);
 L_6F54: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(-22);
+    PCODE_PUSH_BP16(8);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b)); if (_tk) goto L_6F63; }
     stk[sp++] = 0xFFFFu;
@@ -2762,19 +2708,19 @@ L_6F63: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0xFD23u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-42)));
+    PCODE_PUSH_BP16(-42);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd8(vm, vm->ds, (uint16_t)(_b + _i)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (6));
     stk[sp++] = 0x0000u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), _w); }
+    PCODE_POP_BP16(-22);
 L_6F6E: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(6);
+    PCODE_PUSH_BP16(-22);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
     stk[sp++] = 0xFFFFu;
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a == (uint32_t)cmp_b) : (cmp_a == cmp_b)); if (_tk) goto L_6F7E; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     stk[sp++] = 0x0190u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a <  (uint32_t)cmp_b) : (cmp_a <  cmp_b)); if (_tk) goto L_6F7B; }
@@ -2782,64 +2728,64 @@ L_6F7B: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint16_t _a = (uint16_t)((int)vm->bp + (-22)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
     goto L_6F6E;
 L_6F7E: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_6F81;
 L_6F81: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    { st = call_sub(vm, 0x1055u, 0x2150u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x2150u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x176Eu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-42)));
+    PCODE_PUSH_BP16(-42);
     { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; }
     { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(vm->tmp & 0xFFFFu), _w); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (6));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (14)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (20)));
-    { st = call_sub(vm, 0x1055u, 0x7A58u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(14);
+    PCODE_PUSH_BP16(20);
+    PCODE_CALL_SUB0(0x1055u, 0x7A58u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (16)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (12)));
+    PCODE_PUSH_BP16(16);
+    PCODE_PUSH_BP16(12);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (8))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     stk[sp++] = 0x01FEu;
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)), _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, _sg, (uint16_t)((int32_t)_bo + (0)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (20)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(20);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 96u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (18)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(18);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 98u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 80u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 98u)); }
-    { st = call_sub(vm, 0x1055u, 0x732Eu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x732Eu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    PCODE_PUSH_BP16(-28);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (8))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-46)));
+    PCODE_PUSH_BP16(-46);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x2955u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-42)));
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)), _w); }
+    PCODE_PUSH_BP16(-42);
+    PCODE_POP_BP16(-34);
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a <  (uint32_t)cmp_b) : (cmp_a <  cmp_b)); if (_tk) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } }
     stk[sp++] = 0x0000u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), _w); }
+    PCODE_POP_BP16(-22);
 L_6FBA: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(-22);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 82u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b)); if (_tk) goto L_6FCD; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 98u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_6FCA; }
     stk[sp++] = 0x0001u;
@@ -2853,57 +2799,57 @@ L_6FCE: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x1079u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-42)));
+    PCODE_PUSH_BP16(-42);
     stk[sp++] = 0x0008u;
     stk[sp++] = vm38cd_rd16(vm, vm->ds, 0x05D0u);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (8));
 L_6FD6: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x5629u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     stk[sp++] = 0x0006u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)((int16_t)_a * (int16_t)_b); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd8(vm, vm->ds, (uint16_t)((int)_a + (3))); }
     goto L_702C;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0xDD8Bu;
 L_6FE4: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 3) ? sp : 3; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x0000u, 0x0000u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x0000u, 0x0000u, 3);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     { uint16_t _jt = (sp > 0) ? stk[--sp] : 0u; switch (_jt) { case 0x7038u: goto L_7038; case 0x7096u: goto L_7096; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     stk[sp++] = 0x0007u;
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a == (uint32_t)cmp_b) : (cmp_a == cmp_b)); if (_tk) goto L_6FF8; }
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     stk[sp++] = 0x0002u;
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_6FF4; }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
 L_6FF4: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PEEK_BP16(-22);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_7007;
 L_6FF8: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
+    PCODE_PEEK_BP16(-22);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_7007;
     stk[sp++] = 0x2D55u;
 L_6FFF: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x7FFFu;
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     goto L_701A;
 L_7007: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     stk[sp++] = 0x8CFCu;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] << 1);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; uint32_t _l = vm38cd_rd32(vm, vm->ds, (uint16_t)(_b + _i * 2u)); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     { uint16_t _fs = (sp > 0) ? stk[--sp] : 0u, _fo = (sp > 0) ? stk[--sp] : 0u; uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; if (_fs != 0u || _fo != 0u) { st = call_sub(vm, _fs, _fo, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } stk[sp++] = (uint16_t)(cr & 0xFFFFu); } else { stk[sp++] = 0u; } }
@@ -2938,46 +2884,46 @@ L_702B: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
 L_702C: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x7038u;
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    { st = call_sub(vm, 0x1055u, 0x3852u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x3852u);
     { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 24u), _v); }
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_703A;
     { uint16_t _jt = (sp > 0) ? stk[--sp] : 0u; switch (_jt) { case 0x7038u: goto L_7038; case 0x7096u: goto L_7096; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } }
 L_7038: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)), _w); }
+    PCODE_POP_BP16(-30);
 L_703A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-46)));
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-46)));
+    PCODE_PUSH_BP16(-46);
+    PCODE_POP_BP16(-24);
+    PCODE_PUSH_BP16(-46);
     { uint16_t _a = (uint16_t)((int)vm->bp + (-30)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-46)));
+    PCODE_PUSH_BP16(-46);
     { uint16_t _a = (uint16_t)((int)vm->bp + (-36)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-46)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-48)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-48)));
+    PCODE_PUSH_BP16(-46);
+    PCODE_PUSH_BP16(-48);
+    PCODE_PUSH_BP16(-48);
     if (sp >= 2) { uint16_t _t = stk[sp - 1]; stk[sp - 1] = stk[sp - 2]; stk[sp - 2] = _t; }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 16u), _v); }
     stk[sp++] = 0x0008u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
+    PCODE_PUSH_BP_ADDR(-24);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x704Au; } goto L_704A; }
 L_704A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x7F81u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-44)));
+    PCODE_PUSH_BP16(-44);
     vm38cd_wr8(vm, vm->ss, (uint16_t)((int)vm->bp + (-148)), 0u);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (8));
 L_7050: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 96u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
+    PCODE_PUSH_BP16(10);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { st = call_sub(vm, 0x1055u, 0x7A58u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB0(0x1055u, 0x7A58u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_7061;
     stk[sp++] = 0x0007u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
+    PCODE_PUSH_BP16(10);
     stk[sp++] = 0x0002u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; if (_b == 0u) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_DIV_ZERO; } stk[sp++] = (uint16_t)(_a % _b); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a - _b); }
@@ -2988,39 +2934,39 @@ L_7062: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     stk[sp++] = 0x0000u;
     stk[sp++] = 0x0004u;
     stk[sp++] = 0x8044u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
+    PCODE_PUSH_BP16(8);
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x706Au; } goto L_7050; }
 L_706A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    { st = call_sub(vm, 0x1055u, 0x732Eu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x732Eu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-48)));
+    PCODE_PUSH_BP16(-48);
     stk[sp++] = 0x0008u;
-    { st = call_sub(vm, 0x1055u, 0x7A58u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x7A58u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)), _w); }
+    PCODE_POP_BP16(-34);
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0xC77Fu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-44)));
-    { st = call_sub(vm, 0x3B1Au, 0x332Au, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-44);
+    PCODE_CALL_SUB0(0x3B1Au, 0x332Au);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     { uint16_t _bh = (sp > 0) ? stk[--sp] : 0u, _bl = (sp > 0) ? stk[--sp] : 0u, _ah = (sp > 0) ? stk[--sp] : 0u, _al = (sp > 0) ? stk[--sp] : 0u; uint32_t _r = (((uint32_t)_ah << 16) | _al) + (((uint32_t)_bh << 16) | _bl); stk[sp++] = (uint16_t)(_r & 0xFFFFu); stk[sp++] = (uint16_t)((_r >> 16) & 0xFFFFu); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (8));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), _w); }
+    PCODE_PUSH_BP16(10);
+    PCODE_POP_BP16(-24);
 L_7078: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    PCODE_PUSH_BP16(-24);
     stk[sp++] = 0x000Au;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)((int16_t)_a * (int16_t)_b); }
     stk[sp++] = 0x000Du;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; if (_b == 0u) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_DIV_ZERO; } stk[sp++] = (uint16_t)(_a / _b); }
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PEEK_BP16(-24);
     goto L_708A;
     stk[sp++] = 0x0001u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), _w); }
+    PCODE_POP_BP16(-24);
     { uint16_t _jt = (sp > 0) ? stk[--sp] : 0u; switch (_jt) { case 0x7038u: goto L_7038; case 0x7096u: goto L_7096; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } }
     stk[sp++] = 0x000Bu;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), _w); }
+    PCODE_POP_BP16(-24);
 L_7089: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _jt = (sp > 0) ? stk[--sp] : 0u; switch (_jt) { case 0x7038u: goto L_7038; case 0x7096u: goto L_7096; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } }
 L_708A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
@@ -3028,135 +2974,135 @@ L_708A: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; }
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-50)));
+    PCODE_PUSH_BP16(-50);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (498))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     goto L_7089;
 L_7096: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0000u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    PCODE_POP_BP16(-28);
+    PCODE_PUSH_BP16(10);
+    PCODE_PUSH_BP16(-24);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a - _b); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)), _w); }
+    PCODE_POP_BP16(-34);
     stk[sp++] = 0x0000u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), _w); }
+    PCODE_POP_BP16(-22);
 L_709E: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-34)));
+    PCODE_PUSH_BP16(-22);
+    PCODE_PUSH_BP16(-34);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b)); if (_tk) goto L_70D0; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    PCODE_PUSH_BP16(-22);
+    PCODE_PUSH_BP16(-24);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a + _b); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_POP_BP16(-26);
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(-22);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(-26);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b)); if (_tk) goto L_70CD; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(-22);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_POP_BP16(-32);
+    PCODE_PUSH_BP16(6);
+    PCODE_PUSH_BP16(-22);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_POP_BP16(-30);
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(-26);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(-22);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(6);
+    PCODE_PUSH_BP16(-26);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(6);
+    PCODE_PUSH_BP16(-22);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(-32);
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(-26);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-30)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(-30);
+    PCODE_PUSH_BP16(6);
+    PCODE_PUSH_BP16(-26);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
     { uint16_t _a = (uint16_t)((int)vm->bp + (-28)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
 L_70CD: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     { uint16_t _a = (uint16_t)((int)vm->bp + (-22)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
     goto L_709E;
 L_70D0: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)));
+    PCODE_PUSH_BP16(-28);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_70D5;
     goto L_7078;
 L_70D5: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    PCODE_PUSH_BP16(-24);
     stk[sp++] = 0x0001u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a <= (uint32_t)cmp_b) : (cmp_a <= cmp_b)); if (_tk) goto L_70DC; }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
 L_70DC: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PEEK_BP16(-36);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_70E2;
     goto L_7078;
 L_70E2: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-48)));
+    PCODE_PUSH_BP16(-48);
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0xDD0Fu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-44)));
+    PCODE_PUSH_BP16(-44);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (1));
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_70EE;
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (8));
     stk[sp++] = 0x0001u;
     stk[sp++] = 0xBE8Bu;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
 L_70EE: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] << 1);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; uint32_t _l = vm38cd_rd32(vm, vm->ds, (uint16_t)(_b + _i * 2u)); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 96u)); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (3));
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x3A4Fu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-44)));
+    PCODE_PUSH_BP16(-44);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (29013));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 96u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), _w); }
+    PCODE_POP_BP16(-26);
     stk[sp++] = 0x0000u;
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (sp > 0) ? stk[sp - 1] : 0u);
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), _w); }
+    PCODE_PEEK_BP16(-24);
+    PCODE_POP_BP16(-22);
 L_7108: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(-22);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 82u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b)); if (_tk) goto L_7130; }
 L_710F: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 98u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     if (_lrsp > 0) { switch (_lret[--_lrsp]) { case 0x68DAu: goto L_68DA; case 0x68E3u: goto L_68E3; case 0x6923u: goto L_6923; case 0x6988u: goto L_6988; case 0x698Bu: goto L_698B; case 0x6994u: goto L_6994; case 0x69B1u: goto L_69B1; case 0x69B4u: goto L_69B4; case 0x69D0u: goto L_69D0; case 0x69D2u: goto L_69D2; case 0x69E3u: goto L_69E3; case 0x69EDu: goto L_69ED; case 0x69F6u: goto L_69F6; case 0x6A11u: goto L_6A11; case 0x6A4Cu: goto L_6A4C; case 0x6A50u: goto L_6A50; case 0x6A9Fu: goto L_6A9F; case 0x6AA2u: goto L_6AA2; case 0x6AA4u: goto L_6AA4; case 0x6AAAu: goto L_6AAA; case 0x6B07u: goto L_6B07; case 0x6B2Du: goto L_6B2D; case 0x6B38u: goto L_6B38; case 0x6B67u: goto L_6B67; case 0x6B95u: goto L_6B95; case 0x6BABu: goto L_6BAB; case 0x6BB8u: goto L_6BB8; case 0x6BBAu: goto L_6BBA; case 0x6CE4u: goto L_6CE4; case 0x6D73u: goto L_6D73; case 0x6DC3u: goto L_6DC3; case 0x6DC7u: goto L_6DC7; case 0x6DE5u: goto L_6DE5; case 0x6DFFu: goto L_6DFF; case 0x6E47u: goto L_6E47; case 0x6E74u: goto L_6E74; case 0x6E77u: goto L_6E77; case 0x7015u: goto L_7015; case 0x701Au: goto L_701A; case 0x701Du: goto L_701D; case 0x7023u: goto L_7023; case 0x7028u: goto L_7028; case 0x702Bu: goto L_702B; case 0x704Au: goto L_704A; case 0x706Au: goto L_706A; case 0x7128u: goto L_7128; case 0x712Cu: goto L_712C; case 0x7151u: goto L_7151; default: vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_UNHANDLED_OP; } } else if (!vm->enable_ret_quote) { *out_ret = (sp >= 2) ? (((uint32_t)stk[sp-1] << 16) | stk[sp-2]) : ((sp == 1) ? stk[0] : 0u); vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK; }
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(-26);
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_7119; }
     stk[sp++] = 0x0001u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), _w); }
+    PCODE_POP_BP16(-24);
 L_7119: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    PCODE_PUSH_BP16(-24);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_712D;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(-22);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 80u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] - 1u);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
@@ -3176,10 +3122,10 @@ L_712D: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint16_t _a = (uint16_t)((int)vm->bp + (-22)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
     goto L_7108;
 L_7130: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    PCODE_PUSH_BP16(-24);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_713E;
 L_7133: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] + 82u);
     stk[sp] = (sp > 0) ? stk[sp - 1] : 0u; sp++;
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 0u)); }
@@ -3189,16 +3135,16 @@ L_7133: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 0u), _v); }
     goto L_7154;
 L_713E: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 82u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 80u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b)); if (_tk) goto L_7154; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(-26);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 98u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 82u)); }
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
     { if (_lrsp < 32) { _lret[_lrsp++] = 0x7151u; } goto L_7133; }
@@ -3210,57 +3156,57 @@ L_7154: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (-24))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x0DBDu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-46)));
+    PCODE_PUSH_BP16(-46);
     { uint32_t _l = vm38cd_rd32(vm, vm->ss, (uint16_t)((int)vm->bp + (14))); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    { st = call_sub(vm, 0x3B1Au, 0x30C0u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x3B1Au, 0x30C0u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (10));
     stk[sp++] = 0x0000u;
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), _w); }
+    PCODE_POP_BP16(-26);
 L_715E: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(-26);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 82u)); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_a; cmp_b = (int32_t)(int16_t)_b; cmp_u = 0; cmp_v = 1; }
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b)); if (_tk) goto L_716E; }
     stk[sp++] = 0xFFFFu;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 98u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(-26);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
     { uint16_t _a = (uint16_t)((int)vm->bp + (-26)); uint16_t _pr = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _pr; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_pr + 1u)); }
     goto L_715E;
 L_716E: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 82u), _v); }
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x294Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x294Eu, 2);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; uint32_t _l = vm38cd_rd32(vm, vm->ds, _a); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
     { uint16_t _h = (sp > 0) ? stk[--sp] : 0u, _lo = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr32(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), ((uint32_t)_h << 16) | _lo); }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-34));
+    PCODE_PUSH_BP_ADDR(-34);
     stk[sp++] = 0xDDFCu;
-    { st = call_sub(vm, 0x0000u, 0x0000u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x0000u, 0x0000u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { st = call_sub(vm, 0x3B1Au, 0x30C0u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB0(0x3B1Au, 0x30C0u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0000u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { st = call_sub(vm, 0x3B1Au, 0x332Au, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB0(0x3B1Au, 0x332Au);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { st = call_sub(vm, 0x1055u, 0x0AC6u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB0(0x1055u, 0x0AC6u);
+    PCODE_PUSH_BP_ADDR(-24);
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x596Eu, 2);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
-    stk[sp++] = (uint16_t)((int)vm->bp + (-42));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-34));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-42);
+    PCODE_PUSH_BP_ADDR(-34);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     stk[sp++] = 0xDDFCu;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
     if (sp >= 2) { uint16_t _t = stk[sp - 1]; stk[sp - 1] = stk[sp - 2]; stk[sp - 2] = _t; }
@@ -3268,81 +3214,75 @@ L_716E: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved
     { uint16_t _ov = vm38cd_rd16(vm, vm->ds, 0x8054u); vm->tmp = _ov; vm38cd_wr16(vm, vm->ds, 0x8054u, (uint16_t)((int)_ov + (-105))); }
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 300u), _v); }
     { uint16_t _a = (uint16_t)((int)vm->bp + (-12288)); vm38cd_wr16(vm, vm->ss, _a, (uint16_t)((int)vm38cd_rd16(vm, vm->ss, _a) + (-92))); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-46)));
+    PCODE_PUSH_BP16(-46);
     { int _tk = 0; if (!cmp_v) { uint16_t _wb = (sp > 0) ? stk[--sp] : 0u; uint16_t _wa = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int32_t)(int16_t)_wa; cmp_b = (int32_t)(int16_t)_wb; cmp_u = 0; } else { cmp_v = 0; } _tk = (cmp_u ? ((uint32_t)cmp_a != (uint32_t)cmp_b) : (cmp_a != cmp_b)); if (_tk) goto L_719D; }
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_719F;
 L_719D: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (10));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
+    PCODE_PUSH_BP16(8);
 L_719F: if (++_guard > 20000 || sp >= 240) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
-    { st = call_sub(vm, 0x1055u, 0x7A58u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(10);
+    PCODE_CALL_SUB0(0x1055u, 0x7A58u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x0001u;
     stk[sp++] = 0x0002u;
     stk[sp++] = 0x0080u;
     stk[sp++] = 0x0020u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-24));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP_ADDR(-24);
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; uint32_t _l = vm38cd_rd32(vm, vm->ds, _a); stk[sp++] = (uint16_t)(_l & 0xFFFFu); stk[sp++] = (uint16_t)((_l >> 16) & 0xFFFFu); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x1055u, 0x0E28u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_SUB_POP(0x1055u, 0x0E28u, 1);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = 0x08A8u;
     { uint16_t _sg = vm->ss, _bo = vm38cd_rd16(vm, vm->ss, (uint16_t)(vm->bp + 6u)), _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, _sg, (uint16_t)((int32_t)_bo + (0)), _w); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(10);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 96u), _v); }
     stk[sp++] = 0x0002u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_a + 80u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-48)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-46)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-48)));
+    PCODE_PUSH_BP16(-48);
+    PCODE_PUSH_BP16(-46);
+    PCODE_PUSH_BP16(-48);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0x508Cu);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-46)));
-    { uint16_t _w = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-32)), _w); }
+    PCODE_PUSH_BP16(-46);
+    PCODE_POP_BP16(-32);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a >> (_b & 15u)); }
     if (sp > 0) stk[sp - 1] = (uint16_t)((int)stk[sp - 1] + (10));
     stk[sp++] = 0x0007u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
+    PCODE_PUSH_BP16(10);
     stk[sp++] = 0x0002u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; if (_b == 0u) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_DIV_ZERO; } stk[sp++] = (uint16_t)(_a % _b); }
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a - _b); }
     stk[sp++] = 0x0000u;
     stk[sp++] = 0x0004u;
     stk[sp++] = 0x8044u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub(vm, 0x3B1Au, 0x1B20u, _ca, (uint8_t)_an, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (8)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_CALL_SUB_POP(0x3B1Au, 0x1B20u, 2);
+    PCODE_PUSH_BP16(8);
+    PCODE_PUSH_BP16(6);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_a + 96u)); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (10)));
+    PCODE_PUSH_BP16(10);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = vm38cd_rd16(vm, vm->ds, (uint16_t)(_b + _i * 2u)); }
-    { st = call_sub(vm, 0x1055u, 0x732Eu, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x732Eu);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-48)));
+    PCODE_PUSH_BP16(-48);
     stk[sp++] = 0x0008u;
-    { st = call_sub(vm, 0x1055u, 0x7A58u, NULL, 0u, &cr); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_SUB0(0x1055u, 0x7A58u);
     stk[sp++] = (uint16_t)(cr & 0xFFFFu);
     stk[sp++] = vm38cd_rd8(vm, vm->ds, 0xDF10u);
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-46)));
+    PCODE_PUSH_BP16(-46);
     stk[sp++] = 0x0000u;
     *out_ret = (sp > 0) ? stk[sp - 1] : 0u; vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
 }
 
 Vm38cdStatus decomp_2078_5676(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
-    uint16_t stk[1024]; int sp = 0; int _guard = 0; (void)_guard;
-    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
-    uint16_t _nbp = (uint16_t)(_saved_sp - (uint16_t)nargs * 2u - 6u);
-    uint16_t _nsp = (uint16_t)(_nbp - 240u);
-    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
-    for (uint16_t _o = 0; _o < 240u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
-    vm->bp = _nbp; vm->sp = _nsp;
+    PCODE_FRAME_PROLOGUE(1024, 240u);
     int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; int cmp_u = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v; (void)cmp_u;
     uint16_t _lret[32] = {0}; int _lrsp = 0; (void)_lret; (void)_lrsp;
     Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
@@ -3365,77 +3305,77 @@ L_5688: if (++_guard > 100000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _sav
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)(_a | _b); }
     { uint16_t _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr8(vm, vm->ds, 0x9240u, (uint8_t)(_v & 0xFFu)); }
 L_5694: if (++_guard > 100000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x43B3u, 0x2ED6u, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (sp > 0) ? stk[sp - 1] : 0u);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_OSTK(0x43B3u, 0x2ED6u, 1, 1024, VM38CD_RET_W16);
+    PCODE_PEEK_BP16(-24);
     { uint16_t _v = (sp > 0) ? stk[--sp] : 0u; if (_v != 0u) goto L_569D; }
     stk[sp++] = 0x0000u;
     goto L_56FF;
 L_569D: if (++_guard > 100000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0191u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-838));
+    PCODE_PUSH_BP_ADDR(-838);
     { st = call_sub_ostk(vm, 0x1055u, 0x6F4Cu, NULL, 0u, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
     stk[sp++] = 0x0006u;
-    stk[sp++] = (uint16_t)((int)vm->bp + (-36));
+    PCODE_PUSH_BP_ADDR(-36);
     { st = call_sub_ostk(vm, 0x1055u, 0x6F4Cu, NULL, 0u, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x43B3u, 0x2238u, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_OSTK(0x43B3u, 0x2238u, 1, 1024, VM38CD_RET_W16);
     { uint16_t _v = (sp > 0) ? stk[sp - 1] : 0u; stk[sp++] = _v; }
     { uint16_t _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-422)), _v); }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x3B1Au, 0x750Au, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_OSTK(0x3B1Au, 0x750Au, 1, 1024, VM38CD_RET_W16);
     { uint16_t _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), _v); }
     stk[sp++] = 0x0000u;
     { uint16_t _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), _v); }
 L_56B2: if (++_guard > 100000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     stk[sp++] = 0xFFFFu;
     { int _tk = 0; if (cmp_v) { cmp_v = 0; _tk = cmp_u ? ((uint32_t)cmp_a == (uint32_t)cmp_b) : (cmp_a == cmp_b); } else { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; _tk = ((int16_t)_a == (int16_t)_b); } if (_tk) goto L_56C2; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-838));
+    PCODE_PUSH_BP16(-22);
+    PCODE_PUSH_BP_ADDR(-838);
     { uint16_t _a = (uint16_t)((int)vm->bp + (-24)); uint16_t _p = vm38cd_rd16(vm, vm->ss, _a); vm->tmp = _p; vm38cd_wr16(vm, vm->ss, _a, (uint16_t)(_p + 1u)); }
     stk[sp++] = (uint16_t)(vm->tmp & 0xFFFFu);
     { uint16_t _i = (sp > 0) ? stk[--sp] : 0u, _b = (sp > 0) ? stk[--sp] : 0u, _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ds, (uint16_t)(_b + _i * 2u), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x3B1Au, 0x750Au, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(-22);
+    PCODE_CALL_OSTK(0x3B1Au, 0x750Au, 1, 1024, VM38CD_RET_W16);
     { uint16_t _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), _v); }
     goto L_56B2;
 L_56C2: if (++_guard > 100000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-422)));
+    PCODE_PUSH_BP16(-422);
     { uint16_t _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-36)), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    PCODE_PUSH_BP16(-24);
     { uint16_t _v = (sp > 0) ? stk[--sp] : 0u; if (_v == 0u) goto L_56E4; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    PCODE_PUSH_BP16(-24);
     stk[sp++] = 0x0004u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_OSTK(0x3B1Au, 0x596Eu, 2, 1024, VM38CD_RET_W16);
     { uint16_t _v = (sp > 0) ? stk[sp - 1] : 0u; stk[sp++] = _v; }
     { uint16_t _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-421)), _v); }
     stk[sp++] = 0x4504u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x28FDu, 0x3F08u, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_OSTK(0x28FDu, 0x3F08u, 2, 1024, VM38CD_RET_W16);
     stk[sp++] = 0x0001u;
     stk[sp++] = 0x44F4u;
     stk[sp++] = 0x158Au;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-421)));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-34));
-    stk[sp++] = (uint16_t)((int)vm->bp + (-838));
+    PCODE_PUSH_BP16(-421);
+    PCODE_PUSH_BP_ADDR(-34);
+    PCODE_PUSH_BP_ADDR(-838);
     { st = call_sub_ostk(vm, 0x1055u, 0x7286u, NULL, 0u, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
 L_56E4: if (++_guard > 100000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0050u;
     { uint16_t _v = (sp > 0) ? stk[--sp] : 0u; vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-420)), _v); }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x43B3u, 0x2920u, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_OSTK(0x43B3u, 0x2920u, 1, 1024, VM38CD_RET_W16);
     stk[sp++] = 0x0000u;
     { uint16_t _v = (sp > 0) ? stk[sp - 1] : 0u; stk[sp++] = _v; }
     stk[sp++] = 0x4E20u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x43B3u, 0x2814u, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    { uint16_t _ca[16] = {0}; int _an = (sp < 2) ? sp : 2; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x3B1Au, 0x596Eu, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = (uint16_t)((int)vm->bp + (-36));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x43B3u, 0x217Cu, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x43B3u, 0x21A8u, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-420)));
-    { uint16_t _ca[16] = {0}; int _an = (sp < 7) ? sp : 7; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x43B3u, 0x405Cu, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_VOID); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_OSTK(0x43B3u, 0x2814u, 1, 1024, VM38CD_RET_W16);
+    PCODE_CALL_OSTK(0x3B1Au, 0x596Eu, 2, 1024, VM38CD_RET_W16);
+    PCODE_PUSH_BP_ADDR(-36);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_OSTK(0x43B3u, 0x217Cu, 1, 1024, VM38CD_RET_W16);
+    PCODE_PUSH_BP16(6);
+    PCODE_CALL_OSTK(0x43B3u, 0x21A8u, 1, 1024, VM38CD_RET_W16);
+    PCODE_PUSH_BP16(-420);
+    PCODE_CALL_OSTK(0x43B3u, 0x405Cu, 7, 1024, VM38CD_RET_VOID);
     stk[sp++] = 0x0001u;
 L_56FF: if (++_guard > 100000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     if (out_ret) { *out_ret = (sp > 0) ? stk[sp - 1] : 0u; } vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_OK;
@@ -3444,13 +3384,7 @@ L_56FF: if (++_guard > 100000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _sav
 
 Vm38cdStatus decomp_2078_1c04(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
-    uint16_t stk[1024]; int sp = 0; int _guard = 0; (void)_guard;
-    uint16_t _saved_sp = vm->sp, _saved_bp = vm->bp;
-    uint16_t _nbp = (uint16_t)(_saved_sp - (uint16_t)nargs * 2u - 6u);
-    uint16_t _nsp = (uint16_t)(_nbp - 128u);
-    for (uint8_t _i = 0; _i < nargs; _i++) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nbp + 6u + (uint16_t)_i * 2u), args[_i]);
-    for (uint16_t _o = 0; _o < 128u; _o += 2u) vm38cd_wr16(vm, vm->ss, (uint16_t)(_nsp + _o), 0u);
-    vm->bp = _nbp; vm->sp = _nsp;
+    PCODE_FRAME_PROLOGUE(1024, 128u);
     int32_t cmp_a = 0, cmp_b = 0; int cmp_v = 0; int cmp_u = 0; (void)cmp_a; (void)cmp_b; (void)cmp_v; (void)cmp_u;
     uint16_t _lret[32] = {0}; int _lrsp = 0; (void)_lret; (void)_lrsp;
     Vm38cdStatus st = VM38CD_OK; uint32_t cr = 0u; (void)st; (void)cr;
@@ -3465,20 +3399,20 @@ Vm38cdStatus decomp_2078_1c04(Vm38cd *vm, const uint16_t *args, uint8_t nargs, u
 L_1C16: if (++_guard > 200000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x1112u;
     stk[sp++] = 0x8790u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     stk[sp++] = 0x0008u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 5) ? sp : 5; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x28FDu, 0x63C6u, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_OSTK(0x28FDu, 0x63C6u, 5, 1024, VM38CD_RET_W16);
     if (sp > 0) vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)), stk[sp - 1]);
     if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_1C23;
     stk[sp++] = 0x0001u;
     goto L_1C5B;
 L_1C23: if (++_guard > 200000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-26)));
+    PCODE_PUSH_BP16(-26);
     stk[sp++] = 0x0005u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int16_t)_a; cmp_b = (int16_t)_b; cmp_v = 1; cmp_u = 0; }
     { int _t = 0; if (cmp_v) { _t = cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b); cmp_v = 0; } else { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; _t = ((int16_t)_a >= (int16_t)_b); } if (_t) goto L_1C30; }
     stk[sp++] = 0x0014u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x3B1Au, 0x5C02u, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_OSTK(0x3B1Au, 0x5C02u, 1, 1024, VM38CD_RET_W16);
     if (sp > 0) vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-28)), stk[sp - 1]);
     if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_1C30;
     goto L_1C37;
@@ -3492,19 +3426,19 @@ L_1C37: if (++_guard > 200000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _sav
     goto L_1C5B;
 L_1C3A: if (++_guard > 200000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
     stk[sp++] = 0x0004u;
-    { uint16_t _ca[16] = {0}; int _an = (sp < 1) ? sp : 1; for (int _k = 0; _k < _an; _k++) _ca[_k] = stk[--sp]; st = call_sub_ostk(vm, 0x3B1Au, 0x5C1Cu, _ca, (uint8_t)_an, stk, &sp, 1024, VM38CD_RET_W16); if (st != VM38CD_OK) { vm->sp = _saved_sp; vm->bp = _saved_bp; return st; } }
+    PCODE_CALL_OSTK(0x3B1Au, 0x5C1Cu, 1, 1024, VM38CD_RET_W16);
     if (sp > 0) vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)), stk[sp - 1]);
     { uint16_t _a = (sp > 0) ? stk[--sp] : 0u; stk[sp++] = (uint16_t)((int)_a + (4)); }
     vm38cd_wr16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)), (sp > 0) ? stk[--sp] : 0u);
 L_1C40: if (++_guard > 200000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_STEP_LIMIT; }
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-24)));
+    PCODE_PUSH_BP16(-22);
+    PCODE_PUSH_BP16(-24);
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; cmp_a = (int16_t)_a; cmp_b = (int16_t)_b; cmp_v = 1; cmp_u = 0; }
     { int _t = 0; if (cmp_v) { _t = cmp_u ? ((uint32_t)cmp_a >= (uint32_t)cmp_b) : (cmp_a >= cmp_b); cmp_v = 0; } else { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; _t = ((int16_t)_a >= (int16_t)_b); } if (_t) goto L_1C5A; }
     stk[sp++] = 0x8790u;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (6)));
+    PCODE_PUSH_BP16(6);
     stk[sp++] = 0x435Eu;
-    stk[sp++] = vm38cd_rd16(vm, vm->ss, (uint16_t)((int)vm->bp + (-22)));
+    PCODE_PUSH_BP16(-22);
     stk[sp++] = 0x0004u;
     { uint16_t _b = (sp > 0) ? stk[--sp] : 0u, _a = (sp > 0) ? stk[--sp] : 0u; if (_b == 0u) { vm->sp = _saved_sp; vm->bp = _saved_bp; return VM38CD_ERR_DIV_ZERO; } stk[sp++] = (uint16_t)(_a % _b); }
     if (sp > 0) stk[sp - 1] = (uint16_t)(stk[sp - 1] << 1);
@@ -3526,7 +3460,7 @@ L_1C5B: if (++_guard > 200000 || sp >= 1000) { vm->sp = _saved_sp; vm->bp = _sav
 }
 
 /* V88 mod07 2078:0E30 (0x215B0) fidx=1 bx=0x0ED2 */
-Vm38cdStatus decomp_2078_0e30(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
+Vm38cdStatus decomp_2078_0e30_cutscene_anim_mod07(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
     uint16_t stk[1024]; int sp = 0; int _guard = 0; (void)_guard;
     int _cb_stk[32]; int _cb_sp = 0;

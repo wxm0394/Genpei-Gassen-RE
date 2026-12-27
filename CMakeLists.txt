@@ -162,28 +162,28 @@ add_executable(yphz_engine
     src/pcode_decomp/mod02_battle_units.c
     src/pcode_decomp/mod03_officer_mgmt.c
     src/pcode_decomp/mod04_clan_ledger.c
-    src/pcode_decomp/mod05.c
-    src/pcode_decomp/mod06.c
-    src/pcode_decomp/mod07.c
-    src/pcode_decomp/mod08.c
-    src/pcode_decomp/mod09.c
-    src/pcode_decomp/mod10.c
-    src/pcode_decomp/mod11.c
-    src/pcode_decomp/mod12.c
-    src/pcode_decomp/mod13.c
-    src/pcode_decomp/mod14.c
-    src/pcode_decomp/mod15.c
+    src/pcode_decomp/mod05_dialog_flags.c
+    src/pcode_decomp/mod06_unit_messages.c
+    src/pcode_decomp/mod07_unit_ap_ui.c
+    src/pcode_decomp/mod08_clan_officers.c
+    src/pcode_decomp/mod09_faction_transfer.c
+    src/pcode_decomp/mod10_kassen_agitate.c
+    src/pcode_decomp/mod11_morale_qual.c
+    src/pcode_decomp/mod12_clan_roster.c
+    src/pcode_decomp/mod13_army_power.c
+    src/pcode_decomp/mod14_court_officers.c
+    src/pcode_decomp/mod15_officer_power.c
     src/pcode_decomp/mod16_turn_events.c
-    src/pcode_decomp/mod17.c
-    src/pcode_decomp/mod18.c
-    src/pcode_decomp/mod19.c
-    src/pcode_decomp/mod20.c
-    src/pcode_decomp/mod21.c
-    src/pcode_decomp/mod22.c
-    src/pcode_decomp/mod23.c
-    src/pcode_decomp/mod24.c
-    src/pcode_decomp/mod25.c
-    src/pcode_decomp/mod26.c)
+    src/pcode_decomp/mod17_domestic_train.c
+    src/pcode_decomp/mod18_rice_economy.c
+    src/pcode_decomp/mod19_castle_economy.c
+    src/pcode_decomp/mod20_officer_stats.c
+    src/pcode_decomp/mod21_geometry_ui.c
+    src/pcode_decomp/mod22_window_layout.c
+    src/pcode_decomp/mod23_struct_accessors.c
+    src/pcode_decomp/mod24_battle_sides.c
+    src/pcode_decomp/mod25_text_render.c
+    src/pcode_decomp/mod26_dos_file_io.c)
 
 target_include_directories(yphz_engine PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include")

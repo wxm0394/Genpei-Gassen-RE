@@ -1,19 +1,11 @@
-/* Main.exe 38CD P-Code 1:1 Pure-C Decompilation — mod25 (22 functions) */
+/* Main.exe 38CD P-Code 1:1 Pure-C Decompilation — mod25 (mod25_text_render: Text Scan Rendering, CWin Position & Present, 22 functions) */
 #include "../pcode_decomp_internal.h"
 
 /* 56) 4C33:20B2 (0x4E3E2, Mod 25, 7 insns) — crect_4arg(&DS:9510, 16, 280, 376, 216) (V49) */
-Vm38cdStatus decomp_4c33_20b2(Vm38cd *vm, const uint16_t *args,
-                                     uint8_t nargs, uint32_t *out_ret, void *ud) {
-    (void)args; (void)nargs; (void)ud;
-    uint16_t cargs[5] = { 0x9510u, 16u, 280u, 376u, 216u };
-    uint32_t r = 0u;
-    Vm38cdStatus st = vm38cd_call_native(vm, 0x3B1Au, 0x001Au, cargs, 5u, &r);
-    if (out_ret) *out_ret = r;
-    return st;
-}
+DEF_CRECT_4ARG(decomp_4c33_20b2_init_rect_9510, 0x9510u, 16u, 280u, 376u, 216u)
 
 /* 57) 4C33:20C8 (0x4E3F8, Mod 25, 7 insns) — DS:950C = 0x2BE00000 + 0xF5600000 (V49) */
-Vm38cdStatus decomp_4c33_20c8(Vm38cd *vm, const uint16_t *args,
+Vm38cdStatus decomp_4c33_20c8_init_ds_950c_const(Vm38cd *vm, const uint16_t *args,
                                      uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)args; (void)nargs; (void)ud;
     uint32_t sum = (uint32_t)(0x2BE00000u + 0xF5600000u);
@@ -23,18 +15,10 @@ Vm38cdStatus decomp_4c33_20c8(Vm38cd *vm, const uint16_t *args,
 }
 
 /* 58) 4C33:6998 (0x52CC8, Mod 25, 7 insns) — crect_4arg(&DS:953E, 16, 280, 376, 216) (V49) */
-Vm38cdStatus decomp_4c33_6998(Vm38cd *vm, const uint16_t *args,
-                                     uint8_t nargs, uint32_t *out_ret, void *ud) {
-    (void)args; (void)nargs; (void)ud;
-    uint16_t cargs[5] = { 0x953Eu, 16u, 280u, 376u, 216u };
-    uint32_t r = 0u;
-    Vm38cdStatus st = vm38cd_call_native(vm, 0x3B1Au, 0x001Au, cargs, 5u, &r);
-    if (out_ret) *out_ret = r;
-    return st;
-}
+DEF_CRECT_4ARG(decomp_4c33_6998_init_rect_953e, 0x953Eu, 16u, 280u, 376u, 216u)
 
 /* 59) 4C33:69AE (0x52CDE, Mod 25, 7 insns) — DS:953A = 0x2BE00000 + 0xF5600000 (V49) */
-Vm38cdStatus decomp_4c33_69ae(Vm38cd *vm, const uint16_t *args,
+Vm38cdStatus decomp_4c33_69ae_init_ds_953a_const(Vm38cd *vm, const uint16_t *args,
                                      uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)args; (void)nargs; (void)ud;
     uint32_t sum = (uint32_t)(0x2BE00000u + 0xF5600000u);
@@ -70,9 +54,9 @@ Vm38cdStatus decomp_4c33_239c(Vm38cd *vm, const uint16_t *args,
                                      uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)args; (void)nargs; (void)ud;
     uint32_t r = 0u;
-    Vm38cdStatus st = decomp_4c33_20b2(vm, NULL, 0u, &r, NULL);
+    Vm38cdStatus st = decomp_4c33_20b2_init_rect_9510(vm, NULL, 0u, &r, NULL);
     if (st != VM38CD_OK) return st;
-    st = decomp_4c33_20c8(vm, NULL, 0u, &r, NULL);
+    st = decomp_4c33_20c8_init_ds_950c_const(vm, NULL, 0u, &r, NULL);
     if (st != VM38CD_OK) return st;
     st = decomp_4c33_2262(vm, NULL, 0u, &r, NULL);
     if (out_ret) *out_ret = 0u;
@@ -84,9 +68,9 @@ Vm38cdStatus decomp_4c33_6b70(Vm38cd *vm, const uint16_t *args,
                                      uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)args; (void)nargs; (void)ud;
     uint32_t r = 0u;
-    Vm38cdStatus st = decomp_4c33_6998(vm, NULL, 0u, &r, NULL);
+    Vm38cdStatus st = decomp_4c33_6998_init_rect_953e(vm, NULL, 0u, &r, NULL);
     if (st != VM38CD_OK) return st;
-    st = decomp_4c33_69ae(vm, NULL, 0u, &r, NULL);
+    st = decomp_4c33_69ae_init_ds_953a_const(vm, NULL, 0u, &r, NULL);
     if (st != VM38CD_OK) return st;
     st = decomp_4c33_6a6c(vm, NULL, 0u, &r, NULL);
     if (out_ret) *out_ret = 0u;

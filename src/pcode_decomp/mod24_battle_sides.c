@@ -1,4 +1,4 @@
-/* Main.exe 38CD P-Code 1:1 Pure-C Decompilation — mod24 (45 functions) */
+/* Main.exe 38CD P-Code 1:1 Pure-C Decompilation — mod24 (mod24_battle_sides: Battle Side Troops, Struct Init & Video Present, 45 functions) */
 #include "../pcode_decomp_internal.h"
 
 /* 15) 43B3:4438 (0x47F68, Mod 24, 5 insns) */
@@ -40,7 +40,7 @@ Vm38cdStatus decomp_43b3_4532(Vm38cd *vm, const uint16_t *args,
 }
 
 /* 18) 43B3:4742 (0x48272, Mod 24, 9 insns) — init struct byte=0xFF, word@+1=0 (V47) */
-Vm38cdStatus decomp_43b3_4742(Vm38cd *vm, const uint16_t *args,
+Vm38cdStatus decomp_43b3_4742_init_entry_ff_0(Vm38cd *vm, const uint16_t *args,
                                      uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
     uint16_t obj = (nargs > 0) ? args[0] : 0u;
@@ -51,7 +51,7 @@ Vm38cdStatus decomp_43b3_4742(Vm38cd *vm, const uint16_t *args,
 }
 
 /* 19) 43B3:4754 (0x48284, Mod 24, 9 insns) — init struct byte=0xFF, word@+1=0 (V47) */
-Vm38cdStatus decomp_43b3_4754(Vm38cd *vm, const uint16_t *args,
+Vm38cdStatus decomp_43b3_4754_init_entry_ff_0_alt(Vm38cd *vm, const uint16_t *args,
                                      uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
     uint16_t obj = (nargs > 0) ? args[0] : 0u;
@@ -62,7 +62,7 @@ Vm38cdStatus decomp_43b3_4754(Vm38cd *vm, const uint16_t *args,
 }
 
 /* 20) 43B3:47B0 (0x482E0, Mod 24, 3 insns) — return *(u16*)DS:(arg0+0x64) (V47) */
-Vm38cdStatus decomp_43b3_47b0(Vm38cd *vm, const uint16_t *args,
+Vm38cdStatus decomp_43b3_47b0_get_obj_w64(Vm38cd *vm, const uint16_t *args,
                                      uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)ud;
     uint16_t obj = (nargs > 0) ? args[0] : 0u;
@@ -72,7 +72,7 @@ Vm38cdStatus decomp_43b3_47b0(Vm38cd *vm, const uint16_t *args,
 }
 
 /* 21) 43B3:47BC (0x482EC, Mod 24, 4 insns) — DS:08AA = 0x0B01; return 1 (V47) */
-Vm38cdStatus decomp_43b3_47bc(Vm38cd *vm, const uint16_t *args,
+Vm38cdStatus decomp_43b3_47bc_set_ds_08aa_0b01(Vm38cd *vm, const uint16_t *args,
                                      uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)args; (void)nargs; (void)ud;
     vm38cd_wr16(vm, vm->ds, 0x08AAu, 0x0B01u);
@@ -94,12 +94,7 @@ Vm38cdStatus decomp_43b3_48ac(Vm38cd *vm, const uint16_t *args,
 }
 
 /* 23) 43B3:49CC (0x484FC, Mod 24, 8 insns) — RET_LOCAL bottom value = 0 (V47) */
-Vm38cdStatus decomp_43b3_49cc(Vm38cd *vm, const uint16_t *args,
-                                     uint8_t nargs, uint32_t *out_ret, void *ud) {
-    (void)vm; (void)args; (void)nargs; (void)ud;
-    if (out_ret) *out_ret = 100u;
-    return VM38CD_OK;
-}
+DEF_RET_CONST(decomp_43b3_49cc, 100u)
 
 /* 24) 43B3:4D6A (0x4889A, Mod 24, 7 insns) — DS:94E8 = 0x00002BE0 + 0x0000F560 (V47) */
 Vm38cdStatus decomp_43b3_4d6a(Vm38cd *vm, const uint16_t *args,
@@ -288,34 +283,18 @@ Vm38cdStatus decomp_43b3_4726(Vm38cd *vm, const uint16_t *args,
     (void)args; (void)nargs; (void)ud;
     uint16_t p1 = 0x9388u, p2 = 0x938Cu;
     uint32_t r = 0u;
-    Vm38cdStatus st = decomp_43b3_4742(vm, &p1, 1u, &r, NULL);
+    Vm38cdStatus st = decomp_43b3_4742_init_entry_ff_0(vm, &p1, 1u, &r, NULL);
     if (st != VM38CD_OK) return st;
-    st = decomp_43b3_4754(vm, &p2, 1u, &r, NULL);
+    st = decomp_43b3_4754_init_entry_ff_0_alt(vm, &p2, 1u, &r, NULL);
     if (out_ret) *out_ret = r;
     return st;
 }
 
 /* 39) 43B3:4960 (0x48490, Mod 24, 7 insns) — crect_4arg(&DS:94D0, 16, 280, 376, 216) (V48) */
-Vm38cdStatus decomp_43b3_4960(Vm38cd *vm, const uint16_t *args,
-                                     uint8_t nargs, uint32_t *out_ret, void *ud) {
-    (void)args; (void)nargs; (void)ud;
-    uint16_t cargs[5] = { 0x94D0u, 16u, 280u, 376u, 216u };
-    uint32_t r = 0u;
-    Vm38cdStatus st = vm38cd_call_native(vm, 0x3B1Au, 0x001Au, cargs, 5u, &r);
-    if (out_ret) *out_ret = r;
-    return st;
-}
+DEF_CRECT_4ARG(decomp_43b3_4960, 0x94D0u, 16u, 280u, 376u, 216u)
 
 /* 40) 43B3:4D54 (0x48884, Mod 24, 7 insns) — crect_4arg(&DS:94DC, 16, 280, 376, 216) (V48) */
-Vm38cdStatus decomp_43b3_4d54(Vm38cd *vm, const uint16_t *args,
-                                     uint8_t nargs, uint32_t *out_ret, void *ud) {
-    (void)args; (void)nargs; (void)ud;
-    uint16_t cargs[5] = { 0x94DCu, 16u, 280u, 376u, 216u };
-    uint32_t r = 0u;
-    Vm38cdStatus st = vm38cd_call_native(vm, 0x3B1Au, 0x001Au, cargs, 5u, &r);
-    if (out_ret) *out_ret = r;
-    return st;
-}
+DEF_CRECT_4ARG(decomp_43b3_4d54, 0x94DCu, 16u, 280u, 376u, 216u)
 
 /* 41) 43B3:5388 (0x48EB8, Mod 24, 3 insns) — static init pair (4D54 + 4D6A) (V48) */
 Vm38cdStatus decomp_43b3_5388(Vm38cd *vm, const uint16_t *args,

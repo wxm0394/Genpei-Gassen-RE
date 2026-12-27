@@ -12,7 +12,7 @@ Vm38cdStatus decomp_18a6_002e(Vm38cd *vm, const uint16_t *args,
 Vm38cdStatus decomp_18a6_335e_fwd_18a6_2e0e(Vm38cd *vm, const uint16_t *args,
                                      uint8_t nargs, uint32_t *out_ret, void *ud) {
     (void)args; (void)nargs; (void)ud;
-    return decomp_18a6_2e0e(vm, NULL, 0u, out_ret, NULL);
+    return decomp_18a6_2e0e_init_rect_9166(vm, NULL, 0u, out_ret, NULL);
 }
 
 /* mod04 18A6:02C4 (0x18D24): empty stub */
