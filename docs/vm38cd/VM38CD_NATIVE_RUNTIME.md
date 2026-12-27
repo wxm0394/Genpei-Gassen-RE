@@ -1349,3 +1349,8 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Added 3 callee `nargs` rules in `src/vm38cd.c` (`0x164FE` -> 9, `0x1B396` -> 3, `0x3E1DE` -> 9 for caller `0x1D954`) and matched `18A6:2988`'s `0x7F RET_LOCAL` frame handoff in `decomp_18a6_2b0c`.
 - Harvested the **final 4 non-excluded bit-exact 1:1 pure-C functions** (`#2112..#2115`) in `src/pcode_decomp.c`, completing **`mod00` (199/199 = 100%)** and **`mod05` (97/97 = 100%)**.
 - Total 1:1 pure-C coverage reached **`2,115 / 2,118 (99.86%)`** (**100% of all non-excluded functions**, `24/27` modules at 100%, **ALL `27/27` >= 98.59%**, only the 3 excluded state-mutating functions `0x215B0`/`0x2183E`/`0x211EC` remaining), verified **`pass=2115/2115 fail=0 inst=2115`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21090 native_calls=1379 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
+
+### V88 (Batch 43 — GRAND COMPLETION 100.00% / ALL 27/27 Modules at 100%)
+- Added full 1 MB `vm->ram` + `vm->hal_video_ops` isolated snapshot/restore in `pcode_decomp_verify_oracle` for the final 3 state-mutating animation functions (`0x211EC`, `0x215B0`, `0x2183E`).
+- Harvested the **final 3 bit-exact 1:1 pure-C functions** (`#2116..#2118`) in `src/pcode_decomp.c`, completing **`mod07`**, **`mod08` (71/71)**, and **`mod09`** to **100%**.
+- Total 1:1 pure-C coverage reached **`2,118 / 2,118 (100.00%)`** (**ALL `27/27` modules at 100.00%**, zero excluded functions remaining), verified **`pass=2118/2118 fail=0 inst=2118`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21090 native_calls=1379 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
