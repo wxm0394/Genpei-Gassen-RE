@@ -237,25 +237,18 @@ L_237F: ;
     return VM38CD_OK;
 }
 
-/* mod00 1055:6618 (0x16B68) insns=11 */
+/* mod00 1055:6618 (0x16B68) insns=11: fill count u16 slots at ss:ptr with 0xFFFF */
 Vm38cdStatus decomp_1055_6618(Vm38cd *vm, const uint16_t *args, uint8_t nargs, uint32_t *out_ret, void *ud) {
-    (void)vm; (void)args; (void)nargs; (void)ud;
-    uint16_t stk[64] = {0}; int sp = 0; int _guard = 0; (void)stk; (void)sp; (void)_guard;
-    uint8_t lmem[512]; memset(lmem, 0, sizeof(lmem));
-    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
-    if (((sp > 0) ? stk[--sp] : 0u) != 0u) goto L_6622;
-    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_6632; }
-L_6622: ;
-    stk[sp++] = ((nargs > 1u) ? args[1] : 0u);
-    if (((sp > 0) ? stk[--sp] : 0u) == 0u) goto L_6632;
-    stk[sp++] = 0xFFFFu;
-    { uint16_t _v = ((sp > 0) ? stk[--sp] : 0u); vm38cd_wr16(vm, vm->ss, (uint16_t)((int32_t)((nargs > 0u) ? args[0] : 0u) + (0)), _v); }
-    { uint16_t _p = (uint16_t)((uint16_t)lmem[8] | ((uint16_t)lmem[9] << 8)); { uint16_t _v = (uint16_t)((int)_p + (-1)); lmem[8] = (uint8_t)(_v & 0xFFu); lmem[9] = (uint8_t)(_v >> 8); } }
-    { uint16_t _p = (uint16_t)((uint16_t)lmem[6] | ((uint16_t)lmem[7] << 8)); { uint16_t _v = (uint16_t)((int)_p + (2)); lmem[6] = (uint8_t)(_v & 0xFFu); lmem[7] = (uint8_t)(_v >> 8); } }
-    { if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT; goto L_6622; }
-L_6632: ;
-    if (out_ret) *out_ret = (sp > 0) ? stk[sp - 1] : 0u;
-    return VM38CD_OK;
+    (void)ud;
+    uint16_t ptr = (nargs > 0u) ? args[0] : 0u;
+    uint16_t cnt = (nargs > 1u) ? args[1] : 0u;
+    int _guard = 0;
+    while (cnt != 0u) {
+        if (++_guard > 20000) return VM38CD_ERR_STEP_LIMIT;
+        vm38cd_wr16(vm, vm->ss, ptr, 0xFFFFu);
+        cnt = (uint16_t)(cnt - 1u);
+        ptr = (uint16_t)(ptr + 2u);
+    }
     if (out_ret) *out_ret = 0u;
     return VM38CD_OK;
 }

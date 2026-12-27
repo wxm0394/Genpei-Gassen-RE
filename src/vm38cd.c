@@ -92,7 +92,33 @@ bool vm38cd_init(Vm38cd *vm) {
     vm->bp = 0xFE00u;
     vm->max_steps = VM38CD_DEFAULT_STEPS;
     vm->rng_state = 0x11800901u;
+    vm->exec_mode = VM38CD_EXEC_NATIVE_ONLY;
     return true;
+}
+
+void vm38cd_set_exec_mode(Vm38cd *vm, Vm38cdExecMode mode) {
+    if (!vm) return;
+    vm->exec_mode = mode;
+}
+
+Vm38cdExecMode vm38cd_get_exec_mode(const Vm38cd *vm) {
+    return vm ? vm->exec_mode : VM38CD_EXEC_NATIVE_ONLY;
+}
+
+const char *vm38cd_exec_mode_str(Vm38cdExecMode mode) {
+    switch (mode) {
+        case VM38CD_EXEC_NATIVE_ONLY:   return "NATIVE_ONLY";
+        case VM38CD_EXEC_VERIFY_INTERP: return "VERIFY_INTERP";
+        default:                        return "UNKNOWN";
+    }
+}
+
+bool vm38cd_interpreter_compiled_in(void) {
+#ifdef VM38CD_DISABLE_INTERPRETER
+    return false;
+#else
+    return true;
+#endif
 }
 
 void vm38cd_destroy(Vm38cd *vm) {
@@ -451,6 +477,22 @@ static const Vm38cdNativeHook *vm38cd_find_native(const Vm38cd *vm, uint16_t cs,
     return NULL;
 }
 
+static const Vm38cdNativeHook *vm38cd_find_native_by_lin(const Vm38cd *vm, uint32_t lin) {
+    if (!vm) return NULL;
+    const Vm38cdFunc *fn = vm38cd_find_func(vm, lin);
+    if (fn) {
+        const Vm38cdNativeHook *h = vm38cd_find_native(vm, fn->seg, fn->off);
+        if (h) return h;
+    }
+    for (int i = 0; i < vm->native_count; i++) {
+        uint32_t hlin = segoff_to_lin(vm->natives[i].cs, vm->natives[i].ip);
+        if (hlin == lin || (lin >= 4u && hlin == lin - 4u)) {
+            return &vm->natives[i];
+        }
+    }
+    return NULL;
+}
+
 /* ============================================================================
  * Default Verified Native 8086 Math / Utility Thunks (Segment 3B1A)
  * ============================================================================ */
@@ -517,6 +559,7 @@ static inline Vm38cdStatus push_w(Vm38cd *vm, uint16_t v) {
     return VM38CD_OK;
 }
 
+#ifndef VM38CD_DISABLE_INTERPRETER
 static inline Vm38cdStatus pop_w(Vm38cd *vm, uint16_t *out) {
     if (vm->osp <= 0) return VM38CD_ERR_STACK_UNDERFLOW;
     *out = vm->ostk[--vm->osp];
@@ -624,11 +667,12 @@ static void vm38cd_record_unhandled(Vm38cd *vm, uint16_t cs, uint16_t ip, uint8_
     }
 }
 
+#endif /* !VM38CD_DISABLE_INTERPRETER */
+
 void vm38cd_clear_unhandled(Vm38cd *vm) {
     if (!vm) return;
     vm->unhandled_count = 0;
 }
-
 static int cmp_unhandled_desc(const void *a, const void *b) {
     const Vm38cdUnhandled *ua = (const Vm38cdUnhandled *)a;
     const Vm38cdUnhandled *ub = (const Vm38cdUnhandled *)b;
@@ -658,6 +702,7 @@ void vm38cd_print_unhandled(const Vm38cd *vm) {
     }
 }
 
+#ifndef VM38CD_DISABLE_INTERPRETER
 static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
                                          uint16_t tgt_seg,
                                          uint16_t tgt_off,
@@ -2525,6 +2570,7 @@ static Vm38cdStatus vm38cd_run_loop(Vm38cd *vm,
                                    uint32_t *out_ret) {
     return vm38cd_run_loop_ex(vm, start_depth, start_osp, out_ret, false);
 }
+#endif /* !VM38CD_DISABLE_INTERPRETER */
 
 Vm38cdStatus vm38cd_call(Vm38cd *vm,
                          uint32_t func_lin,
@@ -2533,6 +2579,22 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
                          uint32_t *out_ret) {
     if (!vm || !vm->loaded) return VM38CD_ERR_BAD_IMAGE;
 
+    if (vm->exec_mode == VM38CD_EXEC_NATIVE_ONLY) {
+        const Vm38cdNativeHook *hook = vm38cd_find_native_by_lin(vm, func_lin);
+        if (!hook) return VM38CD_ERR_INTERP_DISABLED;
+        uint32_t rv = 0u;
+        vm->native_calls++;
+        vm->native_dispatch_hits++;
+        vm->steps++;
+        Vm38cdStatus st = hook->fn(vm, args, nargs, &rv, hook->user_data);
+        if (out_ret) *out_ret = rv;
+        return st;
+    }
+
+#ifdef VM38CD_DISABLE_INTERPRETER
+    (void)func_lin; (void)args; (void)nargs; (void)out_ret;
+    return VM38CD_ERR_INTERP_DISABLED;
+#else
     const Vm38cdFunc *entry = vm38cd_find_func(vm, func_lin);
     if (!entry) return VM38CD_ERR_FUNC_NOT_FOUND;
 
@@ -2545,6 +2607,7 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
     Vm38cdStatus st = push_pcode_frame(vm, entry, args, nargs);
     if (st != VM38CD_OK) return st;
 
+    vm->interp_exec_hits++;
     st = vm38cd_run_loop(vm, start_depth, start_osp, out_ret);
     if (st != VM38CD_OK && st != VM38CD_YIELD) {
         vm->depth = start_depth;
@@ -2553,6 +2616,7 @@ Vm38cdStatus vm38cd_call(Vm38cd *vm,
         vm->bp = start_bp;
     }
     return st;
+#endif
 }
 
 Vm38cdStatus vm38cd_call_pcode_ostk(Vm38cd *vm,
@@ -2561,6 +2625,29 @@ Vm38cdStatus vm38cd_call_pcode_ostk(Vm38cd *vm,
                                     uint8_t nargs) {
     if (!vm || !vm->loaded) return VM38CD_ERR_BAD_IMAGE;
 
+    if (vm->exec_mode == VM38CD_EXEC_NATIVE_ONLY) {
+        const Vm38cdNativeHook *hook = vm38cd_find_native_by_lin(vm, func_lin);
+        if (!hook) return VM38CD_ERR_INTERP_DISABLED;
+        uint32_t rv = 0u;
+        vm->native_calls++;
+        vm->native_dispatch_hits++;
+        vm->steps++;
+        Vm38cdStatus st = hook->fn(vm, args, nargs, &rv, hook->user_data);
+        if (st == VM38CD_OK) {
+            if (hook->ret_kind == VM38CD_RET_W16) {
+                st = push_w(vm, (uint16_t)(rv & 0xFFFFu));
+            } else if (hook->ret_kind == VM38CD_RET_L32) {
+                st = push_w(vm, (uint16_t)(rv & 0xFFFFu));
+                if (st == VM38CD_OK) st = push_w(vm, (uint16_t)((rv >> 16) & 0xFFFFu));
+            }
+        }
+        return st;
+    }
+
+#ifdef VM38CD_DISABLE_INTERPRETER
+    (void)func_lin; (void)args; (void)nargs;
+    return VM38CD_ERR_INTERP_DISABLED;
+#else
     const Vm38cdFunc *entry = vm38cd_find_func(vm, func_lin);
     if (!entry) return VM38CD_ERR_FUNC_NOT_FOUND;
 
@@ -2573,6 +2660,7 @@ Vm38cdStatus vm38cd_call_pcode_ostk(Vm38cd *vm,
     Vm38cdStatus st = push_pcode_frame(vm, entry, args, nargs);
     if (st != VM38CD_OK) return st;
 
+    vm->interp_exec_hits++;
     st = vm38cd_run_loop_ex(vm, start_depth, start_osp, NULL, true);
     if (st != VM38CD_OK && st != VM38CD_YIELD) {
         vm->depth = start_depth;
@@ -2581,6 +2669,7 @@ Vm38cdStatus vm38cd_call_pcode_ostk(Vm38cd *vm,
         vm->bp = start_bp;
     }
     return st;
+#endif
 }
 
 Vm38cdStatus vm38cd_start_resident(Vm38cd *vm,
@@ -2589,6 +2678,11 @@ Vm38cdStatus vm38cd_start_resident(Vm38cd *vm,
                                    uint8_t nargs,
                                    uint32_t *out_ret) {
     if (!vm || !vm->loaded) return VM38CD_ERR_BAD_IMAGE;
+    if (vm->exec_mode != VM38CD_EXEC_VERIFY_INTERP) return VM38CD_ERR_INTERP_DISABLED;
+#ifdef VM38CD_DISABLE_INTERPRETER
+    (void)func_lin; (void)args; (void)nargs; (void)out_ret;
+    return VM38CD_ERR_INTERP_DISABLED;
+#else
     if (vm->res_active) vm38cd_abort_resident(vm);
 
     const Vm38cdFunc *entry = vm38cd_find_func(vm, func_lin);
@@ -2620,6 +2714,7 @@ Vm38cdStatus vm38cd_start_resident(Vm38cd *vm,
         return st;
     }
 
+    vm->interp_exec_hits++;
     st = vm38cd_run_loop(vm, vm->res_base_depth, vm->res_base_osp, out_ret);
     if (st != VM38CD_YIELD) {
         vm->res_active = false;
@@ -2629,10 +2724,16 @@ Vm38cdStatus vm38cd_start_resident(Vm38cd *vm,
         vm->enable_switch_w = false;
     }
     return st;
+#endif
 }
 
 Vm38cdStatus vm38cd_resume_resident(Vm38cd *vm, uint32_t *out_ret) {
     if (!vm || !vm->loaded) return VM38CD_ERR_BAD_IMAGE;
+    if (vm->exec_mode != VM38CD_EXEC_VERIFY_INTERP) return VM38CD_ERR_INTERP_DISABLED;
+#ifdef VM38CD_DISABLE_INTERPRETER
+    (void)out_ret;
+    return VM38CD_ERR_INTERP_DISABLED;
+#else
     if (!vm->res_active || vm->depth <= vm->res_base_depth) {
         if (vm) vm->res_active = false;
         return VM38CD_OK;
@@ -2655,6 +2756,7 @@ Vm38cdStatus vm38cd_resume_resident(Vm38cd *vm, uint32_t *out_ret) {
         Vm38cdStatus pst = push_w(vm, kret);
         if (pst != VM38CD_OK) return pst;
     }
+    vm->interp_exec_hits++;
     Vm38cdStatus st = vm38cd_run_loop(vm, vm->res_base_depth, vm->res_base_osp, out_ret);
     if (st != VM38CD_YIELD) {
         vm->res_active = false;
@@ -2664,6 +2766,7 @@ Vm38cdStatus vm38cd_resume_resident(Vm38cd *vm, uint32_t *out_ret) {
         vm->enable_switch_w = false;
     }
     return st;
+#endif
 }
 
 void vm38cd_abort_resident(Vm38cd *vm) {
@@ -2720,6 +2823,7 @@ const char *vm38cd_status_str(Vm38cdStatus st) {
         case VM38CD_ERR_DIV_ZERO:         return "DIV_ZERO";
         case VM38CD_ERR_MEM_OOB:          return "MEM_OOB";
         case VM38CD_YIELD:                return "YIELD";
+        case VM38CD_ERR_INTERP_DISABLED:  return "INTERP_DISABLED";
         default:                          return "UNKNOWN";
     }
 }

@@ -75,8 +75,14 @@ typedef enum {
     VM38CD_ERR_STEP_LIMIT,
     VM38CD_ERR_DIV_ZERO,
     VM38CD_ERR_MEM_OOB,
-    VM38CD_YIELD
+    VM38CD_YIELD,
+    VM38CD_ERR_INTERP_DISABLED
 } Vm38cdStatus;
+
+typedef enum {
+    VM38CD_EXEC_NATIVE_ONLY   = 0, /* Default: pure native C execution; bytecode interpreter disabled */
+    VM38CD_EXEC_VERIFY_INTERP = 1  /* Standalone verification mode: allow VM38CD P-Code interpreter */
+} Vm38cdExecMode;
 
 typedef enum {
     VM38CD_RET_VOID = 0,
@@ -279,12 +285,20 @@ struct Vm38cd {
     Vm38cdUnhandled  unhandled[VM38CD_MAX_UNHANDLED];
     int              unhandled_count;
 
+    Vm38cdExecMode exec_mode;
+    uint64_t       native_dispatch_hits;
+    uint64_t       interp_exec_hits;
+
     bool           trace;
 };
 
-/* Lifecycle */
-bool vm38cd_init(Vm38cd *vm);
-void vm38cd_destroy(Vm38cd *vm);
+/* Lifecycle & execution mode (default: VM38CD_EXEC_NATIVE_ONLY) */
+bool           vm38cd_init(Vm38cd *vm);
+void           vm38cd_destroy(Vm38cd *vm);
+void           vm38cd_set_exec_mode(Vm38cd *vm, Vm38cdExecMode mode);
+Vm38cdExecMode vm38cd_get_exec_mode(const Vm38cd *vm);
+const char    *vm38cd_exec_mode_str(Vm38cdExecMode mode);
+bool           vm38cd_interpreter_compiled_in(void);
 
 /* Unpack games/yphz/Main.exe into 1 MB real-mode RAM and discover all modules/functions. */
 Vm38cdStatus vm38cd_load_main_exe(Vm38cd *vm, const char *exe_path);

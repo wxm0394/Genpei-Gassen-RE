@@ -2419,11 +2419,13 @@ bool pcode_decomp_verify_oracle(Vm38cd *vm, PcodeDecompOracleReport *out_report)
     rep.total_registered = pcode_decomp_count();
     rep.first_fail_idx   = -1;
 
-    if (!vm || !vm->loaded || !vm->ram) {
+    if (!vm || !vm->loaded || !vm->ram || !vm38cd_interpreter_compiled_in()) {
         rep.oracle_failed = rep.total_registered;
         if (out_report) *out_report = rep;
         return false;
     }
+    Vm38cdExecMode prev_exec_mode = vm38cd_get_exec_mode(vm);
+    vm38cd_set_exec_mode(vm, VM38CD_EXEC_VERIFY_INTERP);
 
     uint32_t dg_base = ((uint32_t)vm->ds) << 4;
     const uint32_t sn_base = 0x556F0u;
@@ -2555,6 +2557,7 @@ bool pcode_decomp_verify_oracle(Vm38cd *vm, PcodeDecompOracleReport *out_report)
     vm->enable_ret_quote = saved_rq;
     vm->yield_on_event_poll = saved_y0efc;
     vm->max_steps = saved_ms;
+    vm38cd_set_exec_mode(vm, prev_exec_mode);
     memcpy(vm->ram + dg_base + 0xC000u, scratch_save, sizeof(scratch_save));
     free(dg_snap);
     free(sn_snap);

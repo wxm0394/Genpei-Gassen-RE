@@ -3334,6 +3334,7 @@ static void vm38cd_selftest_run(void) {
         printf("[VM38CD-SELFTEST] FAIL (init)\n");
         return;
     }
+    vm38cd_set_exec_mode(&vm, VM38CD_EXEC_VERIFY_INTERP);
 
     Vm38cdStatus st = vm38cd_load_main_exe(&vm, "games/yphz/Main.exe");
     bool unpack_ok = (st == VM38CD_OK && vm.module_count == 27 && vm.func_count == 2118 &&
@@ -3430,6 +3431,7 @@ static void vm38cd_hal_selftest_run(void) {
         return;
     }
 
+    vm38cd_set_exec_mode(&vm, VM38CD_EXEC_VERIFY_INTERP);
     vm38cd_register_data_thunks(&vm);
     vm38cd_register_hal_thunks(&vm);
     (void)vm38cd_hal_attach_messages(&vm, "games/yphz/Message.gp");
@@ -3529,7 +3531,80 @@ static void vm38cd_hal_selftest_run(void) {
 }
 
 
-static void run_vm38cd_turn(void) {
+
+static void run_vm38cd_native_smoke(void) {
+    Vm38cd vm;
+    Scenario sc;
+    if (!vm38cd_init(&vm) ||
+        vm38cd_load_main_exe(&vm, "games/yphz/Main.exe") != VM38CD_OK ||
+        !scenario_load("games/yphz/Sndata.gp", 0, &sc) ||
+        !vm38cd_map_sndata_file(&vm, "games/yphz/Sndata.gp", 0)) {
+        printf("[VM38CD-NATIVE-SMOKE] ok=0 reason=init_load\n");
+        vm38cd_destroy(&vm);
+        return;
+    }
+
+    bool default_native = (vm38cd_get_exec_mode(&vm) == VM38CD_EXEC_NATIVE_ONLY);
+    /* Before installing overrides, calling a P-Code entry must fail with INTERP_DISABLED */
+    uint32_t probe_ret = 0u;
+    uint16_t probe_arg[1] = { 0u };
+    Vm38cdStatus guard_st = vm38cd_call(&vm, 0x18A8Eu, probe_arg, 1u, &probe_ret);
+    bool guard_ok = (guard_st == VM38CD_ERR_INTERP_DISABLED && vm.interp_exec_hits == 0u);
+
+    FmdrvPlayer fmdrv;
+    memset(&fmdrv, 0, sizeof(fmdrv));
+    fmdrv_player_init(&fmdrv, 44100u, false);
+    Vm38cdHal hal = { &sc, NULL, &fmdrv, false, true };
+    vm38cd_attach_hal(&vm, &hal);
+    vm38cd_register_data_thunks(&vm);
+    vm38cd_register_hal_thunks(&vm);
+    int installed = pcode_decomp_install_overrides(&vm);
+    vm.probe_mode = true;
+    vm.max_steps = 25000u;
+
+    vm38cd_wr16(&vm, vm.ds, 0x9000u, 0u);
+    vm38cd_wr16(&vm, vm.ds, 0x9002u, 1u);
+    vm38cd_wr16(&vm, vm.ds, 0x9004u, 2u);
+    vm38cd_wr16(&vm, vm.ds, 0x9006u, 0xFFFFu);
+    vm38cd_set_unit(&vm, 0, 40u, 0u, 450u, 90u, 1u);
+    vm38cd_set_unit(&vm, 1,  1u, 1u, 500u, 75u, 1u);
+
+    static const struct { uint32_t lin; uint8_t nargs; uint16_t a[4]; } smoke_fns[] = {
+        { 0x18A8Eu, 1, { 0x1337u, 0u, 0u, 0u } },
+        { 0x1207Cu, 2, { 0u, 0xC000u, 0u, 0u } },
+        { 0x26FEEu, 2, { 0u, 1u, 0u, 0u } },
+        { 0x2A7DEu, 1, { 0u, 0u, 0u, 0u } },
+        { 0x31CE6u, 2, { 0u, 100u, 0u, 0u } },
+        { 0x2932Eu, 1, { 0u, 0u, 0u, 0u } },
+        { 0x292F6u, 1, { 0u, 0u, 0u, 0u } },
+        { 0x1CED8u, 0, { 0u, 0u, 0u, 0u } },
+        { 0x1D04Cu, 0, { 0u, 0u, 0u, 0u } },
+        { 0x1D150u, 0, { 0u, 0u, 0u, 0u } },
+    };
+    int ran = 0, ok_cnt = 0;
+    for (size_t i = 0; i < sizeof(smoke_fns) / sizeof(smoke_fns[0]); i++) {
+        uint32_t r = 0u;
+        Vm38cdStatus st = vm38cd_call(&vm, smoke_fns[i].lin, smoke_fns[i].a, smoke_fns[i].nargs, &r);
+        ran++;
+        if (st == VM38CD_OK) ok_cnt++;
+    }
+
+    bool all_ok = (default_native && guard_ok && installed == 2118 &&
+                   ok_cnt == ran && vm.interp_exec_hits == 0u &&
+                   vm.native_dispatch_hits >= (uint64_t)ran && vm.unhandled_count == 0);
+    printf("[VM38CD-NATIVE-SMOKE] ok=%d mode=%s interp_compiled=%d guard=%d inst=%d ran=%d/%d native_hits=%llu interp_hits=%llu unh=%d\n",
+           all_ok ? 1 : 0,
+           vm38cd_exec_mode_str(vm38cd_get_exec_mode(&vm)),
+           vm38cd_interpreter_compiled_in() ? 1 : 0,
+           guard_ok ? 1 : 0,
+           installed, ok_cnt, ran,
+           (unsigned long long)vm.native_dispatch_hits,
+           (unsigned long long)vm.interp_exec_hits,
+           vm.unhandled_count);
+    vm38cd_destroy(&vm);
+}
+
+static void run_vm38cd_turn(bool verify_interp) {
     Vm38cd vm;
     Scenario sc;
     if (!vm38cd_init(&vm) ||
@@ -3548,6 +3623,11 @@ static void run_vm38cd_turn(void) {
     vm38cd_attach_hal(&vm, &hal);
     vm38cd_register_data_thunks(&vm);
     vm38cd_register_hal_thunks(&vm);
+    if (verify_interp) {
+        vm38cd_set_exec_mode(&vm, VM38CD_EXEC_VERIFY_INTERP);
+    } else {
+        (void)pcode_decomp_install_overrides(&vm);
+    }
     vm.probe_mode = true;
     vm.max_steps = 25000u;
     /* Seed 0xFFFF-terminated ID list at DS:0x9000 for mod00/mod01 castle/officer list selectors */
@@ -3638,12 +3718,14 @@ static void run_vm38cd_turn(void) {
 
     vm38cd_sync_scenario_from_ram(&vm, &sc);
     vm38cd_print_unhandled(&vm);
-    printf("[VM38CD-TURN] summary ran=%d ok=%d total_steps=%u native_calls=%u unhandled=%d\n",
-           ran, ok_cnt, (unsigned)vm.steps, (unsigned)vm.native_calls, vm.unhandled_count);
+    printf("[VM38CD-TURN] summary ran=%d ok=%d total_steps=%u native_calls=%u unhandled=%d mode=%s interp_hits=%llu\n",
+           ran, ok_cnt, (unsigned)vm.steps, (unsigned)vm.native_calls, vm.unhandled_count,
+           vm38cd_exec_mode_str(vm38cd_get_exec_mode(&vm)),
+           (unsigned long long)vm.interp_exec_hits);
     vm38cd_destroy(&vm);
 }
 
-static void run_vm38cd_battle(void) {
+static void run_vm38cd_battle(bool verify_interp) {
     Vm38cd vm;
     Scenario sc;
     if (!vm38cd_init(&vm) ||
@@ -3662,6 +3744,11 @@ static void run_vm38cd_battle(void) {
     vm38cd_attach_hal(&vm, &hal);
     vm38cd_register_data_thunks(&vm);
     vm38cd_register_hal_thunks(&vm);
+    if (verify_interp) {
+        vm38cd_set_exec_mode(&vm, VM38CD_EXEC_VERIFY_INTERP);
+    } else {
+        (void)pcode_decomp_install_overrides(&vm);
+    }
     vm.probe_mode = true;
     vm.max_steps = 25000u;
 
@@ -3729,14 +3816,16 @@ static void run_vm38cd_battle(void) {
     }
 
     vm38cd_print_unhandled(&vm);
-    printf("[VM38CD-BATTLE] summary ran=%d ok=%d total_steps=%u native_calls=%u unhandled=%d\n",
-           ran, ok_cnt, (unsigned)vm.steps, (unsigned)vm.native_calls, vm.unhandled_count);
+    printf("[VM38CD-BATTLE] summary ran=%d ok=%d total_steps=%u native_calls=%u unhandled=%d mode=%s interp_hits=%llu\n",
+           ran, ok_cnt, (unsigned)vm.steps, (unsigned)vm.native_calls, vm.unhandled_count,
+           vm38cd_exec_mode_str(vm38cd_get_exec_mode(&vm)),
+           (unsigned long long)vm.interp_exec_hits);
     vm38cd_destroy(&vm);
 }
 
 
 
-static void run_vm38cd_campaign(int months) {
+static void run_vm38cd_campaign(int months, bool verify_interp) {
     if (months < 1) months = 6;
     if (months > 60) months = 60;
 
@@ -3758,6 +3847,11 @@ static void run_vm38cd_campaign(int months) {
     vm38cd_attach_hal(&vm, &hal);
     vm38cd_register_data_thunks(&vm);
     vm38cd_register_hal_thunks(&vm);
+    if (verify_interp) {
+        vm38cd_set_exec_mode(&vm, VM38CD_EXEC_VERIFY_INTERP);
+    } else {
+        (void)pcode_decomp_install_overrides(&vm);
+    }
     vm.probe_mode = true;
     vm.max_steps = 5000u;
 
@@ -7991,9 +8085,13 @@ static void run_vm38cd_sdl(bool selftest_mode) {
     memset(&fmdrv, 0, sizeof(fmdrv));
     fmdrv_player_init(&fmdrv, 44100u, !selftest_mode);
     Vm38cdHal hal = { &sc, &inp, &fmdrv, true, true };
+    vm38cd_set_exec_mode(&vm, VM38CD_EXEC_VERIFY_INTERP);
     vm38cd_attach_hal(&vm, &hal);
     vm38cd_register_data_thunks(&vm);
     vm38cd_register_hal_thunks(&vm);
+    if (!selftest_mode) {
+        (void)pcode_decomp_install_overrides(&vm);
+    }
     (void)vm38cd_hal_attach_messages(&vm, "games/yphz/Message.gp");
     vm.probe_mode = true;
     vm.max_steps = 25000u;
@@ -13255,6 +13353,8 @@ int main(int argc, char *argv[]) {
     bool        do_run_vm38cd_battle = false;  // --run-vm38cd-battle
     bool        do_vm38cd_sdl = false;         // --vm38cd-sdl
     bool        do_vm38cd_sdl_selftest = false;// --vm38cd-sdl-selftest
+    bool        do_vm38cd_verify       = false;// --vm38cd-verify (standalone interpreter verification mode)
+    bool        do_vm38cd_native_smoke = false;// --vm38cd-native-smoke (pure native C smoke check)
     int         vm38cd_campaign_months = 0;    // --run-vm38cd-campaign [N]
     bool        dump_kisetsu = false;          // --dump-kisetsu
     bool        dump_music = false;            // --dump-music
@@ -13583,6 +13683,10 @@ int main(int argc, char *argv[]) {
             do_vm38cd_sdl = true;
         } else if (strcmp(argv[i], "--vm38cd-sdl-selftest") == 0) {
             do_vm38cd_sdl_selftest = true;
+        } else if (strcmp(argv[i], "--vm38cd-verify") == 0) {
+            do_vm38cd_verify = true;
+        } else if (strcmp(argv[i], "--vm38cd-native-smoke") == 0) {
+            do_vm38cd_native_smoke = true;
         } else if (strcmp(argv[i], "--run-vm38cd-campaign") == 0) {
             vm38cd_campaign_months = 6;
             if (i + 1 < argc && argv[i + 1][0] >= '1' && argv[i + 1][0] <= '9') {
@@ -13711,12 +13815,16 @@ int main(int argc, char *argv[]) {
         vm38cd_hal_selftest_run();
         return 0;
     }
+    if (do_vm38cd_native_smoke) {
+        run_vm38cd_native_smoke();
+        return 0;
+    }
     if (do_run_vm38cd_turn) {
-        run_vm38cd_turn();
+        run_vm38cd_turn(do_vm38cd_verify);
         return 0;
     }
     if (do_run_vm38cd_battle) {
-        run_vm38cd_battle();
+        run_vm38cd_battle(do_vm38cd_verify);
         return 0;
     }
     if (do_vm38cd_sdl_selftest) {
@@ -13728,7 +13836,7 @@ int main(int argc, char *argv[]) {
         return 0;
     }
     if (vm38cd_campaign_months > 0) {
-        run_vm38cd_campaign(vm38cd_campaign_months);
+        run_vm38cd_campaign(vm38cd_campaign_months, do_vm38cd_verify);
         return 0;
     }
     if (dump_kisetsu) {

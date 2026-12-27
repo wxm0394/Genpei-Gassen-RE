@@ -196,3 +196,8 @@ set_target_properties(yphz_engine PROPERTIES
 
 message(STATUS "host ABI .......... ${YPHZ_ARCH}")
 message(STATUS "output binary ..... ${CMAKE_CURRENT_SOURCE_DIR}/bin/yphz_engine")
+
+option(YPHZ_DISABLE_VM38CD_INTERPRETER "Build pure-native C engine with VM38CD bytecode interpreter compiled out" OFF)
+if(YPHZ_DISABLE_VM38CD_INTERPRETER)
+    target_compile_definitions(yphz_engine PRIVATE VM38CD_DISABLE_INTERPRETER)
+endif()

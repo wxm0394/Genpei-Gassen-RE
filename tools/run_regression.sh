@@ -498,6 +498,12 @@ check "VM38CD-CAMPAIGN 6-month 180/180 OK (0 unh)" "\[VM38CD-CAMPAIGN\] summary 
 check "VM38CD-CAMPAIGN live Sndata army census"   "\[VM38CD-CAMPAIGN\] Starting 6-month Main\.exe 38CD campaign \(1180/9, clans=15, troops=196500\)" --run-vm38cd-campaign 6
 check "VM38CD-CAMPAIGN 0 unhandled CS:IP"        "\[VM38CD\] Unhandled native CS:IP: 0 \(all calls resolved\)" --run-vm38cd-campaign 6
 
+echo "== sub-task 45 (VM38CD-NATIVE): Pure Native C Default Mode & Standalone Verification Guard =="
+check "VM38CD-NATIVE pure-C default smoke (0 interp)" "\[VM38CD-NATIVE-SMOKE\] ok=1 mode=NATIVE_ONLY interp_compiled=[01] guard=1 inst=2118 ran=10/10 native_hits=[1-9][0-9]* interp_hits=0 unh=0" --vm38cd-native-smoke
+check "VM38CD-TURN default pure-C (0 interp)"        "\[VM38CD-TURN\] summary ran=50 ok=50 total_steps=[1-9][0-9]* native_calls=[1-9][0-9]* unhandled=0 mode=NATIVE_ONLY interp_hits=0" --run-vm38cd-turn
+check "VM38CD-BATTLE default pure-C (0 interp)"      "\[VM38CD-BATTLE\] summary ran=30 ok=30 total_steps=[1-9][0-9]* native_calls=[1-9][0-9]* unhandled=0 mode=NATIVE_ONLY interp_hits=0" --run-vm38cd-battle
+check "VM38CD-TURN standalone --vm38cd-verify mode"  "\[VM38CD-TURN\] summary ran=50 ok=50 total_steps=[1-9][0-9]* native_calls=[1-9][0-9]* unhandled=0 mode=VERIFY_INTERP interp_hits=[1-9][0-9]*" --run-vm38cd-turn --vm38cd-verify
+
 echo "-------------------------------------------------------------------"
 printf 'TOTAL %d checks: %d passed, %d failed\n' "$((pass + fail))" "$pass" "$fail"
 [ "$fail" -eq 0 ]
