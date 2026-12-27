@@ -153,7 +153,37 @@ add_executable(yphz_engine
     src/hud.c
     src/movie.c
     src/opl2.c
-    src/fmdrv.c)
+    src/fmdrv.c
+    src/vm38cd.c
+    src/vm38cd_hal.c
+    src/pcode_decomp.c
+    src/pcode_decomp/mod00.c
+    src/pcode_decomp/mod01.c
+    src/pcode_decomp/mod02.c
+    src/pcode_decomp/mod03.c
+    src/pcode_decomp/mod04.c
+    src/pcode_decomp/mod05.c
+    src/pcode_decomp/mod06.c
+    src/pcode_decomp/mod07.c
+    src/pcode_decomp/mod08.c
+    src/pcode_decomp/mod09.c
+    src/pcode_decomp/mod10.c
+    src/pcode_decomp/mod11.c
+    src/pcode_decomp/mod12.c
+    src/pcode_decomp/mod13.c
+    src/pcode_decomp/mod14.c
+    src/pcode_decomp/mod15.c
+    src/pcode_decomp/mod16.c
+    src/pcode_decomp/mod17.c
+    src/pcode_decomp/mod18.c
+    src/pcode_decomp/mod19.c
+    src/pcode_decomp/mod20.c
+    src/pcode_decomp/mod21.c
+    src/pcode_decomp/mod22.c
+    src/pcode_decomp/mod23.c
+    src/pcode_decomp/mod24.c
+    src/pcode_decomp/mod25.c
+    src/pcode_decomp/mod26.c)
 
 target_include_directories(yphz_engine PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include")
