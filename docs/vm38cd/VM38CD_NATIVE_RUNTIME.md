@@ -1338,3 +1338,9 @@ Wired the verified V40, V42, V43, and V44 bit-exact `Main.exe` P-Code formulas d
 - Added **2 authentic 16-bit x86 HAL thunks** in `src/vm38cd_hal.c` (`28FD:6EB2` `pick_commander`, `18A6:1AFC` `map_noop_1afc`; total `648` registered natives).
 - Harvested **+15 bit-exact 1:1 pure-C functions** (`#2085..#2099`) across 8 modules in `src/pcode_decomp.c`, completing **`mod10` (79/79)**, **`mod18` (105/105)**, and **`mod22` (107/107)** and lifting `mod09` from `91/96` to `95/96 (98.96%)`.
 - Total 1:1 pure-C coverage reached **`2,099 / 2,118 (99.10%)`** (`16/27` at 100%, **ALL `27/27` >= 95.71%**, lowest `mod03` `67/70`), verified **`pass=2099/2099 fail=0 inst=2099`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21090 native_calls=1379 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.
+
+### V86 (Batch 41 — 99.67% / 22/27 at 100% / ALL 27/27 >= 97.94%)
+
+- Implemented `0x4F` (`LEA_G meta`) far-pointer push (`idx >= near_cnt`), `0xE6 0x83` (`ADDF_L_8_B`), and 7 P-Code `nargs` overrides (`0x20AF0`, `0x1C630`, `0x32E5C`, `0x1C844`, `0x1C6EC`, `0x1C798`, `0x1C71E`) in `src/vm38cd.c`.
+- Synchronized 10 pre-existing functions and harvested **+12 bit-exact 1:1 pure-C functions** (`#2100..#2111`) across 7 modules in `src/pcode_decomp.c`, completing **`mod02` (76/76)**, **`mod03` (70/70)**, **`mod04` (111/111)**, **`mod17` (88/88)**, **`mod19` (93/93, `main()`)**, and **`mod23` (70/70)**, plus the final non-excluded function in `mod08` (`70/71 = 98.59%`).
+- Total 1:1 pure-C coverage reached **`2,111 / 2,118 (99.67%)`** (`22/27` at 100%, **ALL `27/27` >= 97.94%**, only 4 non-excluded + 3 excluded remaining), verified **`pass=2111/2111 fail=0 inst=2111`**, **`--run-vm38cd-turn` `ran=50 ok=50 total_steps=21090 native_calls=1379 unhandled=0`**, `-std=c11 -Wall -Wextra -O2` zero warnings, and **`278/278 PASS`**.

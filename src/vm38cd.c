@@ -840,7 +840,14 @@ static Vm38cdStatus dispatch_call_target(Vm38cd *vm,
     else if (nargs == 0 && callee->lin == 0x2E800u && vm->osp >= 1) nargs = 1; /* 28FD:5830 (5834) */
     else if (nargs == 0 && callee->lin == 0x21ACEu && vm->osp >= 5) nargs = 5; /* 2078:134E (1352) */
     else if (nargs == 0 && callee->lin == 0x21794u && vm->osp >= 5) nargs = 5; /* 2078:1014 (1018) */
-    else if (nargs == 0 && callee->lin == 0x20AF0u && vm->osp >= 3) nargs = 3; /* 2078:0370 (0374) */
+    else if (nargs == 0 && callee->lin == 0x20AF0u && vm->osp >= 4) nargs = 4; /* 2078:0370 (0374) */
+    /* V86 Batch 41 P-Code nargs overrides */
+    else if (nargs == 0 && callee->lin == 0x1C630u && vm->osp >= 4) nargs = 4; /* 18A6:3BD0 */
+    else if (nargs == 0 && callee->lin == 0x32E5Cu && vm->osp >= 3) nargs = 3; /* 31CA:11BC */
+    else if (nargs == 0 && callee->lin == 0x1C844u && vm->osp >= 1) nargs = 1; /* 18A6:3DE4 */
+    else if (nargs == 0 && callee->lin == 0x1C6ECu && vm->osp >= 2) nargs = 2; /* 18A6:3C8C */
+    else if (nargs == 0 && callee->lin == 0x1C798u && vm->osp >= 3) nargs = 3; /* 18A6:3D38 */
+    else if (nargs == 0 && callee->lin == 0x1C71Eu && vm->osp >= 2) nargs = 2; /* 18A6:3CBE */
     else if (nargs == 0 && callee->lin == 0x26CACu && vm->osp >= 1) nargs = 1; /* 2078:652C (6530) */
     else if (nargs == 0 && callee->lin == 0x22006u && vm->osp >= 2) nargs = 2; /* 2078:1886 (188A) */
     else if (nargs == 0 && callee->lin == 0x2203Au && vm->osp >= 1) nargs = 1; /* 2078:18BA (18BE) */
@@ -1436,6 +1443,17 @@ static Vm38cdStatus exec_ext_e6(Vm38cd *vm, Vm38cdFrame *fr, uint8_t sub, uint32
             vm38cd_wr8(vm, vm->ds, addr, (uint8_t)(old_v + 1));
             break;
         }
+        case 0x83: { /* ADDF_L_8_B (DOS 38CD:1172): far ptr local SS:[bp + (u8-256)*2] post-add s8 */
+            int loc = ((int)vm->ram[p++] - 256) * 2;
+            int16_t d = (int16_t)(int8_t)vm->ram[p++];
+            uint16_t addr = (uint16_t)((int)vm->bp + loc);
+            uint16_t lo = vm38cd_rd16(vm, vm->ss, addr);
+            uint16_t hi = vm38cd_rd16(vm, vm->ss, (uint16_t)(addr + 2u));
+            vm->tmp = (uint32_t)lo;
+            vm->tmp_seg = hi;
+            vm38cd_wr16(vm, vm->ss, addr, (uint16_t)(lo + (uint16_t)d));
+            break;
+        }
         case 0x8D: { /* ADDF_G_B: far ptr global post-add s8 -> tmp=lo, tmp_seg=hi, [g] += s8 */
             uint8_t idx = vm->ram[p++];
             int16_t d = (int16_t)(int8_t)vm->ram[p++];
@@ -1750,9 +1768,20 @@ static Vm38cdStatus vm38cd_run_loop_ex(Vm38cd *vm,
             int loc = (int)vm->ram[p++] - 256;
             vm38cd_wr8(vm, vm->ss, (uint16_t)((int)vm->bp + loc), 0);
         } else if (op == 0x4Fu) {
-            /* LEA_G meta */
+            /* LEA_G meta (DOS 38CD:136E): push far [seg, off] if idx >= near_cnt */
             uint8_t idx = vm->ram[p++];
-            st = push_w(vm, resolve_meta_global_off(vm, mod, idx));
+            uint32_t mlin = mod->seg_base + (uint32_t)mod->meta_off;
+            uint8_t near_cnt = vm->ram[mlin + 1u];
+            if (idx < near_cnt) {
+                st = push_w(vm, rd_le16(vm->ram + mlin + 4u + (uint32_t)idx * 2u));
+            } else {
+                uint32_t flin = mlin + 4u + ((uint32_t)idx * 2u - (uint32_t)near_cnt) * 2u;
+                uint16_t foff = rd_le16(vm->ram + flin);
+                uint16_t fseg = rd_le16(vm->ram + flin + 2u);
+                if ((st = push_w(vm, fseg)) == VM38CD_OK) {
+                    st = push_w(vm, foff);
+                }
+            }
         } else if (op >= 0x50u && op <= 0x54u) {
             /* LEA_G bx */
             int disp = 0x9E - (int)op * 2;
